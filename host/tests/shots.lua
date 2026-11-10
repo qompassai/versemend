@@ -92,13 +92,13 @@ function Shots.run(factory)
     click(476, 543) -- the codex
     beat("16-codex")
     click(640, 602) -- back to the hall
-    click(912, 543) -- the guest book, kept by the player's own ledger
+    click(736, 543) -- the guest book, kept by the player's own ledger
     beat("17-guestbook")
     click(936, 493) -- the absent name, received at the door
     beat("18-guestbook-absence")
     click(640, 602) -- back to the hall
     -- Domain 2: the Registrar's board, a commission, the second seal.
-    click(153, 570) -- the Registrar's tab
+    click(112, 570) -- the Registrar's tab
     beat("19-hub-domain2")
     click(700, 247) -- The Missing Plank
     beat("20-commission-d2")
@@ -121,12 +121,12 @@ function Shots.run(factory)
     click(476, 543) -- the codex, two leaves filled
     beat("25-codex-two-leaves")
     click(640, 602) -- back to the hall
-    click(1120, 543) -- the inn desk, kept by the player's own keys
+    click(872, 543) -- the inn desk, kept by the player's own keys
     beat("26-inndesk")
     click(360, 493) -- let Ada the first room
     beat("27-inndesk-evening")
     click(640, 602) -- back to the hall
-    click(187, 570) -- the Keeper's third tab
+    click(158, 570) -- the Keeper's third tab
     beat("28-hub-domain3")
     seal(Levels[7], 171, 2, { F.d3l1.solution })
     seal(Levels[8], 247, 3, { F.d3l2.solution })
@@ -145,7 +145,7 @@ function Shots.run(factory)
     click(360, 493) -- Ada lets the rope go; the bell rings for two
     beat("33-letterbox-bell")
     click(640, 602) -- back to the hall
-    click(243, 570) -- the Keeper of Mirrors' tab
+    click(204, 570) -- the Keeper of Mirrors' tab
     beat("34-hub-domain4")
     seal(Levels[10], 171, 3, { F.d4l1.solution })
     seal(Levels[11], 247, 3, { F.d4l2.solution })
@@ -166,7 +166,7 @@ function Shots.run(factory)
     click(360, 493) -- Pip is touched; its own count moves
     beat("40-mirrorroom-touch")
     click(640, 602) -- back to the hall
-    click(299, 570) -- the Ferryman's tab
+    click(250, 570) -- the Ferryman's tab
     beat("41-hub-domain5")
     seal(Levels[13], 171, 3, { F.d5l1.solution })
     seal(Levels[14], 247, 3, { F.d5l2.solution })
@@ -180,10 +180,30 @@ function Shots.run(factory)
     click(476, 543) -- the codex, five leaves filled; leaf V open
     beat("44-codex-five-leaves")
     click(640, 602) -- back to the hall
-    click(1148, 543) -- the ferry, kept by the player's own toolkit
+    click(1008, 543) -- the ferry, kept by the player's own toolkit
     beat("45-ferry")
     click(330, 493) -- Ada crosses; the woven order holds
     beat("46-ferry-crossing")
+    click(640, 602) -- back to the hall
+    click(296, 570) -- the Ferryman's second tab
+    beat("47-hub-domain6")
+    seal(Levels[16], 171, 2, { F.d6l1.solution })
+    seal(Levels[17], 247, 3, { F.d6l2.solution })
+    seal(Levels[18], 323, 2, { F.d6l3.solution })
+    local Boss6 = require("boss6")
+    seal(Boss6, 399, 2, { F.boss6_act1.solution, F.boss6_act2.solution })
+    beat("48-completion-d6")
+    click(480, 664) -- the chronicle, six domains
+    beat("49-chronicle-d6")
+    click(640, 658) -- back to the hall
+    click(476, 543) -- the codex, six leaves filled; leaf VI open
+    beat("50-codex-six-leaves")
+    click(640, 602) -- back to the hall
+    click(1144, 543) -- the timetable, kept by the player's own scheduler
+    beat("51-timetable")
+    click(486, 571) -- transform is cancelled; its cleanup counts once
+    click(824, 571) -- the timetable runs without it
+    beat("52-timetable-run")
     return true
 end
 

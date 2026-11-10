@@ -3399,4 +3399,1093 @@ end
     }
 }
 
+
+-- Domain 6 entry d6l1: First Crossing / The Ferry Queue
+-- Master: The Ferryman
+-- Mechanism: The crossing; producer-consumer, bounded
+-- Verb: Carry
+
+Levels[#Levels + 1] = {
+    id = "d6l1",
+    domain = 6,
+    number = 1,
+    title = "First Crossing",
+    mechanism = "The crossing & the bounded queue",
+    verb = "Carry",
+    master = "The Ferryman",
+    brief = {
+        "My second craft, Apprentice: carrying a thought",
+        "across. A coroutine is a thread of control that",
+        "can stop mid-sentence and be resumed where it",
+        "left off — and its four states are honest ones:",
+        "suspended, running, normal, dead.",
+        "",
+        "First, a single crossing, reported transition by",
+        "transition. Then the river's daily work: a queue",
+        "of loads between the bank and the boat, bounded,",
+        "with a producer who waits by yielding — never",
+        "by spinning in place."
+    },
+    demo = {
+        {
+            title = "A thought, carried across",
+            lines = {
+                "The producer yields its counted sequence, one",
+                "value per resume. The consumer resumes it to",
+                "exhaustion — and makes one last resume, the",
+                "one that finds the coroutine dead, and says so."
+            },
+            boxes = {
+                { text = "create", sub = "a thread of control" },
+                { text = "yield", sub = "the hand-off" },
+                { text = "dead", sub = "the last report" }
+            }
+        },
+        {
+            title = "The bounded queue",
+            lines = {
+                "Source, transform, sink: three coroutines and",
+                "one queue between them, bounded by QUEUE_MAX.",
+                "When the queue is full the producer waits by",
+                "yielding a named signal — the step counter",
+                "proves no one spun."
+            },
+            boxes = {
+                { text = "source", sub = "yields the loads" },
+                { text = "queue", sub = "bounded, kept" },
+                { text = "sink", sub = "receives in order" }
+            }
+        }
+    },
+    contract = [[
+QUEUE_MAX is 4.
+
+crossing_trace(count) -> trace string
+  A producer coroutine yields 1, 2, ..., count. The
+  consumer resumes it to exhaustion and reports every
+  transition: for each resume that yields a value v,
+  "yield:<v>:suspended"; the resume on which the
+  producer returns is reported "finished"; and the
+  consumer then resumes once more — the resume that
+  finds the producer already dead — reported "dead".
+  Entries joined by ",". count 3 traces
+  "yield:1:suspended,yield:2:suspended,yield:3:suspended,finished,dead";
+  count 0 traces "finished,dead".
+
+pipeline_run(items, queue_max) -> result, steps
+    | nil, err
+  A three-stage pipeline over coroutines — source,
+  transform, sink — with the queue between source and
+  transform bounded by queue_max (a whole number from
+  1 to QUEUE_MAX; anything else is answered nil, err).
+  The transform doubles each value. result joins the
+  sink's received values by ",", in the order the
+  items were given. steps counts the pipeline's
+  resumes: the no-busy-wait law states steps is at
+  most 6 * #items + 6, at any legal queue size. When
+  the queue is full the producer is not resumed until
+  the queue has room — it waits, it never spins.
+]],
+    starter = [[
+-- First Crossing / The Ferry Queue (Domain 6, Level 1) — repair
+-- Contract: crossing_trace / pipeline_run / QUEUE_MAX
+QUEUE_MAX = 4
+
+function crossing_trace(count)
+  local producer = coroutine.create(function()
+    for i = 1, count do coroutine.yield(i) end
+  end)
+  local parts = {}
+  while coroutine.status(producer) ~= "dead" do
+    local ok, value = coroutine.resume(producer)
+    if not ok then break end
+    if coroutine.status(producer) == "dead" then
+      parts[#parts + 1] = "finished"
+    else
+      parts[#parts + 1] = "yield:" .. value .. ":suspended"
+    end
+  end
+  -- the seam is here: the loop stops the moment the
+  -- producer finishes, so the trace never carries the
+  -- consumer's own last resume — the one that finds
+  -- the coroutine already dead and must say so. As
+  -- written, the finish is reported but the finding
+  -- is not: the two are different transitions.
+  return table.concat(parts, ",")
+end
+
+function pipeline_run(items, queue_max)
+  if type(queue_max) ~= "number" or queue_max % 1 ~= 0
+      or queue_max < 1 or queue_max > QUEUE_MAX then
+    return nil, "the queue size is a whole number from one to QUEUE_MAX"
+  end
+  local steps = 0
+  local received = {}
+  local transform = coroutine.create(function()
+    local value = coroutine.yield()
+    while value ~= nil do
+      -- the seam is here: the transform adds one
+      -- instead of doubling — the sink receives a
+      -- different river than the source sent
+      value = coroutine.yield(value + 1)
+    end
+  end)
+  local sink = coroutine.create(function()
+    while true do
+      local value = coroutine.yield()
+      if value == nil then return end
+      received[#received + 1] = value
+    end
+  end)
+  steps = steps + 1
+  coroutine.resume(transform)
+  steps = steps + 1
+  coroutine.resume(sink)
+  local source = coroutine.create(function()
+    for _, item in ipairs(items) do coroutine.yield(item) end
+  end)
+  local queue = {}
+  while true do
+    if #queue < queue_max
+        and coroutine.status(source) ~= "dead" then
+      steps = steps + 1
+      local ok, item = coroutine.resume(source)
+      if ok and coroutine.status(source) ~= "dead" then
+        queue[#queue + 1] = item
+      end
+    end
+    if #queue == 0
+        and coroutine.status(source) == "dead" then
+      break
+    end
+    if #queue > 0 then
+      local item = table.remove(queue, 1)
+      steps = steps + 1
+      local _, doubled = coroutine.resume(transform, item)
+      steps = steps + 1
+      coroutine.resume(sink, doubled)
+    end
+  end
+  steps = steps + 1
+  coroutine.resume(sink, nil)
+  return table.concat(received, ","), steps
+end
+]],
+    provides = { "crossing_trace", "pipeline_run", "QUEUE_MAX" },
+    tests = {
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The crossing of three is reported transition by transition, ending with the resume that finds it dead.",
+            run = function(env)
+                return env.crossing_trace(3)
+                    == "yield:1:suspended,yield:2:suspended,yield:3:suspended,finished,dead"
+            end
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "A crossing of one yields its single value, suspended, and then is found dead.",
+            run = function(env)
+                return env.crossing_trace(1) == "yield:1:suspended,finished,dead"
+            end
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "The pipeline at queue size 1 delivers the doubled loads in order, inside the step bound.",
+            run = function(env)
+                local result, steps = env.pipeline_run({ 1, 2, 3 }, 1)
+                return result == "2,4,6" and steps <= 6 * 3 + 6
+            end
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "A single load crosses the pipeline whole.",
+            run = function(env)
+                local result = env.pipeline_run({ 5 }, 4)
+                return result == "10"
+            end
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "An empty river delivers an empty result, at a small and stated cost.",
+            run = function(env)
+                local result, steps = env.pipeline_run({}, 2)
+                return result == "" and steps <= 6
+            end
+        },
+        {
+            id = "v6",
+            kind = "validation",
+            say = "At QUEUE_MAX itself the pipeline runs five loads through, doubled and in order.",
+            run = function(env)
+                if env.QUEUE_MAX ~= 4 then return false end
+                local result = env.pipeline_run({ 1, 2, 3, 4, 5 },
+                    env.QUEUE_MAX)
+                return result == "2,4,6,8,10"
+            end
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A crossing of none is two reports only: finished, and then found dead, honestly and immediately.",
+            run = function(env)
+                return env.crossing_trace(0) == "finished,dead"
+            end
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "Five yields stand suspended in the trace before the dead report — none is merged, none is lost.",
+            run = function(env)
+                return env.crossing_trace(5)
+                    == "yield:1:suspended,yield:2:suspended,"
+                    .. "yield:3:suspended,yield:4:suspended,"
+                    .. "yield:5:suspended,finished,dead"
+            end
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "No busy-wait: at queue size 1, eight loads cost no more than the stated linear bound in steps.",
+            run = function(env)
+                local _, steps = env.pipeline_run(
+                    { 1, 2, 3, 4, 5, 6, 7, 8 }, 1)
+                return steps <= 6 * 8 + 6
+            end
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "Queue sizes outside the law — none, and one past QUEUE_MAX — are answered nil with the reason.",
+            run = function(env)
+                local r1, e1 = env.pipeline_run({ 1 }, 0)
+                local r2, e2 = env.pipeline_run({ 1 },
+                    env.QUEUE_MAX + 1)
+                return r1 == nil and type(e1) == "string"
+                    and r2 == nil and type(e2) == "string"
+            end
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "The pipeline keeps the river's order under a mixed load: nothing is sorted, nothing is dropped.",
+            run = function(env)
+                local result = env.pipeline_run({ 3, 1, 4 }, 2)
+                return result == "6,2,8"
+            end
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "Every load is doubled, including the ones whose doubling crosses a digit: the transform is arithmetic, not echo.",
+            run = function(env)
+                local result = env.pipeline_run({ 7, 25 }, 3)
+                return result == "14,50"
+            end
+        }
+    },
+    hints = {
+        "The last transition is the consumer's, not the producer's: after the producer's final return, resume once more — resume itself reports the dead coroutine, and the trace names it.",
+        "The transform's law is one line: what the sink receives is twice what the source sent. Read the seam's comment and set the arithmetic right.",
+        "The queue's bound is kept by the driver: the source is resumed only while the queue has room, so waiting costs no steps at all."
+    }
+}
+
+-- Domain 6 entry d6l2: The Timetable / The Narrow Bridge
+-- Master: The Ferryman
+-- Mechanism: A cooperative scheduler; yielding across boundaries
+-- Verb: Schedule
+
+Levels[#Levels + 1] = {
+    id = "d6l2",
+    domain = 6,
+    number = 2,
+    title = "The Timetable",
+    mechanism = "A cooperative scheduler & the narrow bridge",
+    verb = "Schedule",
+    master = "The Ferryman",
+    brief = {
+        "One river, many crossings, one Ferryman: that is",
+        "a scheduler. Tasks are registered, and the road",
+        "resumes them round-robin — each task's work sliced",
+        "by a stated budget, each task's state reported",
+        "honestly, and a task that fails fails in the",
+        "report, never as a crash of the road.",
+        "",
+        "And one bridge on this river is narrow: a yield",
+        "may cross some boundaries and not others. You",
+        "will map exactly which, on this runtime, and",
+        "fence the rest behind collect-then-yield."
+    },
+    demo = {
+        {
+            title = "Fairness by rotation",
+            lines = {
+                "Registered tasks run round-robin: one resume",
+                "each per round, in registration order, until",
+                "every task has finished or failed. The",
+                "interleaving trace is the fairness proof."
+            },
+            boxes = {
+                { text = "register", sub = "name and body" },
+                { text = "rotate", sub = "one resume each" },
+                { text = "report", sub = "honest states" }
+            }
+        },
+        {
+            title = "Failure is a report, not a crash",
+            lines = {
+                "A failed task's error is captured from",
+                "resume's own return and recorded with its",
+                "object intact. The road does not fall",
+                "because one traveller did."
+            },
+            boxes = {
+                { text = "resume", sub = "returns the error" },
+                { text = "failed", sub = "a state, recorded" },
+                { text = "others", sub = "complete regardless" }
+            }
+        },
+        {
+            title = "The narrow bridge",
+            lines = {
+                "On this runtime a yield inside pcall and",
+                "inside an iterator is legal; a yield inside",
+                "a metamethod-driven loop is fenced — the",
+                "values are collected first, then yielded",
+                "from open ground."
+            },
+            boxes = {
+                { text = "pcall", sub = "legal" },
+                { text = "iterator", sub = "legal" },
+                { text = "metamethod", sub = "fenced: collect first" }
+            }
+        }
+    },
+    contract = [[
+SLICE_MAX is 32: no task is resumed more than
+SLICE_MAX times in one run; a task past its budget is
+failed with "slice budget exceeded".
+
+Scheduler.new() -> scheduler
+Scheduler:add(name, fn) -> true | nil, err
+  Registers a task body (a function that yields its
+  values). A name already registered is refused.
+Scheduler:run() -> trace string
+  Round-robin in registration order, one resume per
+  live task per round. Each yielded value is recorded
+  "name:value"; entries joined by ",". A task that
+  errors is marked failed, its error captured from
+  resume's return and recorded — never propagated.
+Scheduler:status(name) -> "suspended" | "dead" |
+  "failed" | nil, err (an unknown name is answered
+  nil, err, by name's absence)
+Scheduler:error_of(name) -> the recorded error | nil
+Scheduler:report() -> "name:status" entries in
+  registration order, joined by ",".
+
+bridge_report() -> the yield-boundary map for this
+  runtime, exactly: "iterator:legal,metamethod:fenced,pcall:legal"
+  (sites sorted by name; legal = the yield crosses,
+  fenced = collect-then-yield is the road's pattern).
+
+collect_then_yield(source_fn) -> iterator | nil, err
+  The fenced pattern, as a tool: source_fn is called
+  first (in whatever boundary it lives in) and returns
+  an array; only then is a coroutine minted to yield
+  the collected values, one per call of the returned
+  iterator function. If source_fn errors or returns no
+  array, the answer is nil, err — before any yield.
+]],
+    starter = [[
+-- The Timetable / The Narrow Bridge (Domain 6, Level 2) — repair
+-- Contract: Scheduler / SLICE_MAX / bridge_report /
+-- collect_then_yield
+SLICE_MAX = 32
+
+Scheduler = {}
+local SchedulerMT = { __index = Scheduler }
+
+function Scheduler.new()
+  local s = setmetatable({}, SchedulerMT)
+  s.tasks = {}
+  s.order = {}
+  return s
+end
+
+function Scheduler:add(name, fn)
+  if type(name) ~= "string" or name == "" then
+    return nil, "a task needs a name"
+  end
+  if type(fn) ~= "function" then
+    return nil, "a task needs a function"
+  end
+  if self.tasks[name] ~= nil then
+    return nil, "that task is already registered"
+  end
+  self.order[#self.order + 1] = name
+  self.tasks[name] = {
+    co = coroutine.create(fn), state = "suspended",
+    resumes = 0, err = nil,
+  }
+  return true
+end
+
+function Scheduler:run()
+  local trace = {}
+  while true do
+    local any = false
+    for _, name in ipairs(self.order) do
+      local task = self.tasks[name]
+      if task.state == "suspended" then
+        any = true
+        if task.resumes >= SLICE_MAX then
+          task.state = "failed"
+          task.err = "slice budget exceeded"
+        else
+          task.resumes = task.resumes + 1
+          local ok, value = coroutine.resume(task.co)
+          if not ok then
+            -- the seam is here: the task's error is
+            -- raised onward as the road's own crash —
+            -- one poisoned task ends every crossing
+            error(value)
+          end
+          if coroutine.status(task.co) == "dead" then
+            task.state = "dead"
+          elseif value ~= nil then
+            trace[#trace + 1] = name .. ":" .. tostring(value)
+          end
+        end
+      end
+    end
+    if not any then break end
+  end
+  return table.concat(trace, ",")
+end
+
+function Scheduler:status(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  return task.state
+end
+
+function Scheduler:error_of(name)
+  local task = self.tasks[name]
+  if task == nil then return nil end
+  return task.err
+end
+
+function Scheduler:report()
+  local parts = {}
+  for _, name in ipairs(self.order) do
+    parts[#parts + 1] = name .. ":" .. self.tasks[name].state
+  end
+  return table.concat(parts, ",")
+end
+
+function bridge_report()
+  -- the seam is here: the map calls the metamethod
+  -- site legal, which this runtime does not allow —
+  -- the bridge is fenced, and the map must say so
+  return "iterator:legal,metamethod:legal,pcall:legal"
+end
+
+function collect_then_yield(source_fn)
+  if type(source_fn) ~= "function" then
+    return nil, "the collection needs a function"
+  end
+  local ok, values = pcall(source_fn)
+  if not ok then return nil, tostring(values) end
+  if type(values) ~= "table" then
+    return nil, "the collection did not return an array"
+  end
+  return coroutine.wrap(function()
+    for _, value in ipairs(values) do
+      coroutine.yield(value)
+    end
+  end)
+end
+]],
+    provides = {
+        "Scheduler", "SLICE_MAX", "bridge_report",
+        "collect_then_yield"
+    },
+    tests = {
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The rotation interleaves fairly: A, B, A — one resume each per round, in registration order.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                s:add("a", function()
+                    coroutine.yield("a1")
+                    coroutine.yield("a2")
+                end)
+                s:add("b", function()
+                    coroutine.yield("b1")
+                end)
+                return s:run() == "a:a1,b:b1,a:a2"
+            end
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "Three tasks keep the stated rotation through two full rounds.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                for _, name in ipairs({ "a", "b", "c" }) do
+                    s:add(name, function()
+                        coroutine.yield(name .. "1")
+                        coroutine.yield(name .. "2")
+                    end)
+                end
+                return s:run() == "a:a1,b:b1,c:c1,a:a2,b:b2,c:c2"
+            end
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "After the run the report is honest: both tasks dead, in registration order.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                s:add("a", function() coroutine.yield("x") end)
+                s:add("b", function() coroutine.yield("y") end)
+                s:run()
+                return s:report() == "a:dead,b:dead"
+                    and s:status("a") == "dead"
+            end
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "One poisoned task fails in the report, its error object intact, and the others complete.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                s:add("bad", function() error("the rope snaps") end)
+                s:add("good", function()
+                    coroutine.yield("g1")
+                    coroutine.yield("g2")
+                end)
+                local trace = s:run()
+                local err = s:error_of("bad")
+                return trace == "good:g1,good:g2"
+                    and s:status("bad") == "failed"
+                    and tostring(err):find("the rope snaps", 1, true) ~= nil
+            end
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "The bridge map exists, exact and sorted: iterator and pcall legal, the metamethod site fenced.",
+            run = function(env)
+                return env.bridge_report()
+                    == "iterator:legal,metamethod:fenced,pcall:legal"
+            end
+        },
+        {
+            id = "v6",
+            kind = "validation",
+            say = "Collect-then-yield delivers the collected values in order, one per call.",
+            run = function(env)
+                local it, err = env.collect_then_yield(function()
+                    return { 10, 20, 30 }
+                end)
+                if it == nil then return false end
+                local got = {}
+                for value in it do got[#got + 1] = value end
+                return table.concat(got, ",") == "10,20,30"
+            end
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A name registered twice is refused, nil with the reason — the road keeps one task per name.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                s:add("a", function() coroutine.yield("x") end)
+                local ok, err = s:add("a", function()
+                    coroutine.yield("y")
+                end)
+                return ok == nil and type(err) == "string"
+            end
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "An unknown name's status is answered nil, err — absence received calmly, by the house law.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                local status, err = s:status("ghost")
+                return status == nil and type(err) == "string"
+            end
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "A task that yields past SLICE_MAX is failed by name — slice budget exceeded — while its neighbour completes.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                s:add("greedy", function()
+                    for i = 1, 100 do coroutine.yield(i) end
+                end)
+                s:add("calm", function()
+                    coroutine.yield("c1")
+                end)
+                s:run()
+                return env.SLICE_MAX == 32
+                    and s:status("greedy") == "failed"
+                    and s:error_of("greedy") == "slice budget exceeded"
+                    and s:status("calm") == "dead"
+            end
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "An empty scheduler runs to an empty trace and an empty report — nothing invented.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                return s:run() == "" and s:report() == ""
+            end
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "A task that never yields is dead after its one resume, with no trace entry — the schedule does not fabricate its values.",
+            run = function(env)
+                local s = env.Scheduler.new()
+                s:add("stone", function() return 9 end)
+                return s:run() == "" and s:status("stone") == "dead"
+            end
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "A collection that errors is answered nil, err before any yield — the fence refuses at design time, with the reason named.",
+            run = function(env)
+                local it, err = env.collect_then_yield(function()
+                    error("the basket tears")
+                end)
+                return it == nil
+                    and tostring(err):find("the basket tears", 1, true) ~= nil
+            end
+        }
+    },
+    hints = {
+        "resume returns the task's error as a value: capture it, record it against the task, and walk on — the road's crash is the one thing the failure must never become.",
+        "The bridge map is a statement about this runtime, not a wish: the metamethod site is fenced, and its entry in the map says so.",
+        "The slice budget is checked before the resume, not after: a task at SLICE_MAX resumes is failed without another crossing."
+    }
+}
+
+-- Domain 6 entry d6l3: The Ferryman's Ledger, Closed
+-- Master: The Ferryman
+-- Mechanism: Death and cleanup — cancellation and teardown
+-- Verb: Close
+
+Levels[#Levels + 1] = {
+    id = "d6l3",
+    domain = 6,
+    number = 3,
+    title = "The Ledger, Closed",
+    mechanism = "Death & cleanup",
+    verb = "Close",
+    master = "The Ferryman",
+    brief = {
+        "A coroutine that is never resumed again is",
+        "garbage with a pulse: whatever it holds belongs",
+        "to someone, and the someone is its creator. This",
+        "last work of the domain gives the scheduler the",
+        "ledger's closing entries — cancellation, with",
+        "cleanup that runs exactly once, by explicit",
+        "close and never by the collector's mercy.",
+        "",
+        "Cancel mid-yield. Cancel twice. Tear the whole",
+        "book down with tasks in every state. The",
+        "counters must be exact, or the ledger is fiction."
+    },
+    demo = {
+        {
+            title = "Cleanup, exactly once",
+            lines = {
+                "A cancelled task's cleanup runs exactly",
+                "once — an explicit close, proven by",
+                "counters, with no __gc in the design. A",
+                "second cancel is refused, and changes",
+                "nothing."
+            },
+            boxes = {
+                { text = "cancel", sub = "the explicit close" },
+                { text = "cleanup", sub = "runs once" },
+                { text = "counter", sub = "the proof" }
+            }
+        },
+        {
+            title = "Teardown, in a stated order",
+            lines = {
+                "The scheduler's own teardown cancels all",
+                "that remain, in registration order — tasks",
+                "that already left, in any state, are not",
+                "touched again."
+            },
+            boxes = {
+                { text = "every state", sub = "the adversarial book" },
+                { text = "registration", sub = "the stated order" },
+                { text = "closed", sub = "the ledger balances" }
+            }
+        }
+    },
+    contract = [[
+FerryLedger.new() -> ledger
+FerryLedger:add(name, fn, cleanup?) -> true | nil, err
+  Registers a task. cleanup, when given, is a function
+  that runs exactly once when the task leaves the
+  ledger — by finishing, failing, cancellation, or
+  teardown, whichever comes first. No cleanup is ever
+  run by a metatable: the design is __gc-free, and the
+  counters are the proof. A duplicate name is refused.
+FerryLedger:step() -> true while any task is live
+  Resumes each live task once, in registration order.
+FerryLedger:run() -> trace string
+  Steps to the end; each yielded value is recorded
+  "name:value", entries joined by ",".
+FerryLedger:cancel(name) -> true | nil, err
+  Cancels a live task now: its cleanup runs, once.
+  A task that has already left — finished, failed, or
+  cancelled — is refused with nil, err, and its
+  cleanup does not run again. An unknown name is
+  refused the same way.
+FerryLedger:teardown() -> names string
+  Cancels every task still live, in registration
+  order, and answers their names joined by "," (""
+  when none remain). Idempotent: a second teardown
+  cancels nothing and changes no counter.
+FerryLedger:status(name) -> "suspended" | "dead" |
+  "failed" | "cancelled" | nil, err
+FerryLedger:cleanups(name) -> the task's cleanup
+  count (0 when it named none, or is unknown).
+]],
+    starter = [[
+-- The Ferryman's Ledger, Closed (Domain 6, Level 3) — repair
+-- Contract: FerryLedger (see the level's contract)
+FerryLedger = {}
+local FerryLedgerMT = { __index = FerryLedger }
+
+function FerryLedger.new()
+  local l = setmetatable({}, FerryLedgerMT)
+  l.tasks = {}
+  l.order = {}
+  return l
+end
+
+function FerryLedger:add(name, fn, cleanup)
+  if type(name) ~= "string" or name == "" then
+    return nil, "a task needs a name"
+  end
+  if type(fn) ~= "function" then
+    return nil, "a task needs a function"
+  end
+  if self.tasks[name] ~= nil then
+    return nil, "that task is already registered"
+  end
+  self.order[#self.order + 1] = name
+  self.tasks[name] = {
+    co = coroutine.create(fn), state = "suspended",
+    cleanup = cleanup, cleanups = 0,
+  }
+  return true
+end
+
+function FerryLedger:_leave(task, state)
+  task.state = state
+  if task.cleanup then
+    -- the seam is here: the cleanup runs on every
+    -- leaving, with no guard — a task cancelled after
+    -- it finished is cleaned twice, and the counter,
+    -- which should be the proof, becomes the lie
+    task.cleanups = task.cleanups + 1
+    task.cleanup()
+  end
+end
+
+function FerryLedger:step()
+  local any = false
+  local trace = {}
+  for _, name in ipairs(self.order) do
+    local task = self.tasks[name]
+    if task.state == "suspended" then
+      any = true
+      local ok, value = coroutine.resume(task.co)
+      if not ok then
+        self:_leave(task, "failed")
+        task.err = tostring(value)
+      elseif coroutine.status(task.co) == "dead" then
+        self:_leave(task, "dead")
+      elseif value ~= nil then
+        trace[#trace + 1] = name .. ":" .. tostring(value)
+      end
+    end
+  end
+  self._last_trace = trace
+  return any
+end
+
+function FerryLedger:run()
+  local parts = {}
+  while true do
+    local any = self:step()
+    for _, entry in ipairs(self._last_trace) do
+      parts[#parts + 1] = entry
+    end
+    if not any then break end
+  end
+  return table.concat(parts, ",")
+end
+
+function FerryLedger:cancel(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  -- the seam is here: a task that already left can be
+  -- cancelled again — its state rewritten, its
+  -- cleanup run a second time by the unguarded door
+  self:_leave(task, "cancelled")
+  return true
+end
+
+function FerryLedger:teardown()
+  local gone = {}
+  for _, name in ipairs(self.order) do
+    local task = self.tasks[name]
+    if task.state == "suspended" then
+      self:_leave(task, "cancelled")
+      gone[#gone + 1] = name
+    end
+  end
+  return table.concat(gone, ",")
+end
+
+function FerryLedger:status(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  return task.state
+end
+
+function FerryLedger:cleanups(name)
+  local task = self.tasks[name]
+  if task == nil then return 0 end
+  return task.cleanups
+end
+]],
+    provides = { "FerryLedger" },
+    tests = {
+        {
+            id = "v1",
+            kind = "validation",
+            say = "A run to completion cleans each finished task exactly once — the close is part of finishing.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                local count = 0
+                l:add("a", function()
+                    coroutine.yield("x")
+                end, function() count = count + 1 end)
+                l:run()
+                return count == 1 and l:cleanups("a") == 1
+                    and l:status("a") == "dead"
+            end
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "A task cancelled before the run never crosses, and its cleanup stands at exactly one.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                l:add("a", function()
+                    coroutine.yield("x")
+                end, function() end)
+                l:add("b", function()
+                    coroutine.yield("y")
+                end)
+                if l:cancel("a") ~= true then return false end
+                return l:run() == "b:y" and l:cleanups("a") == 1
+                    and l:status("a") == "cancelled"
+            end
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "Teardown cancels what remains in registration order, and names them in that order.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                for _, name in ipairs({ "a", "b", "c" }) do
+                    l:add(name, function()
+                        coroutine.yield("x")
+                        coroutine.yield("y")
+                    end, function() end)
+                end
+                return l:teardown() == "a,b,c"
+                    and l:cleanups("b") == 1
+            end
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "Cancel mid-yield: one step taken, then the close — the task yields nothing more, ever.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                l:add("a", function()
+                    coroutine.yield("first")
+                    coroutine.yield("second")
+                end, function() end)
+                l:step()
+                if l:cancel("a") ~= true then return false end
+                return l:run() == "" and l:cleanups("a") == 1
+            end
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "The ledger's states are kept apart: dead, cancelled, and suspended stand side by side, each true.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                l:add("done", function() coroutine.yield("x") end)
+                l:add("cut", function()
+                    coroutine.yield("x")
+                    coroutine.yield("y")
+                end)
+                l:add("waiting", function()
+                    coroutine.yield("x")
+                    coroutine.yield("y")
+                end)
+                l:cancel("cut")
+                l:run()
+                return l:status("done") == "dead"
+                    and l:status("cut") == "cancelled"
+                    and l:status("waiting") == "dead"
+            end
+        },
+        {
+            id = "v6",
+            kind = "validation",
+            say = "Teardown with tasks in every state cancels only the living, and every cleanup counter is exact.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                local noop = function() end
+                l:add("done", function()
+                    coroutine.yield("x")
+                end, noop)
+                l:add("bad", function() error("boom") end, noop)
+                l:add("cut", function()
+                    coroutine.yield("x")
+                    coroutine.yield("y")
+                end, noop)
+                l:add("live", function()
+                    coroutine.yield("x")
+                    coroutine.yield("y")
+                end, noop)
+                l:cancel("cut")
+                l:step()
+                local gone = l:teardown()
+                return gone == "done,live"
+                    and l:cleanups("done") == 1
+                    and l:cleanups("bad") == 1
+                    and l:cleanups("cut") == 1
+                    and l:cleanups("live") == 1
+            end
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "Cancel twice: the second is refused by name, and the cleanup counter does not move.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                l:add("a", function()
+                    coroutine.yield("x")
+                end, function() end)
+                l:cancel("a")
+                local ok, err = l:cancel("a")
+                return ok == nil and type(err) == "string"
+                    and l:cleanups("a") == 1
+            end
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "Cancelling a name the ledger does not hold is refused calmly, nil with the reason.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                local ok, err = l:cancel("ghost")
+                return ok == nil and type(err) == "string"
+                    and l:cleanups("ghost") == 0
+            end
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "Teardown is idempotent: the second call cancels nothing, names nothing, and moves no counter.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                l:add("a", function()
+                    coroutine.yield("x")
+                    coroutine.yield("y")
+                end, function() end)
+                l:teardown()
+                return l:teardown() == "" and l:cleanups("a") == 1
+            end
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "A finished task cannot be cancelled after the fact: refused, and its one cleanup stands alone.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                l:add("a", function()
+                    coroutine.yield("x")
+                end, function() end)
+                l:run()
+                local ok = l:cancel("a")
+                return ok == nil and l:cleanups("a") == 1
+                    and l:status("a") == "dead"
+            end
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "A failed task's cleanup runs exactly once: failure is a leaving, and the ledger closes it like any other.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                l:add("bad", function() error("boom") end,
+                    function() end)
+                l:run()
+                return l:status("bad") == "failed"
+                    and l:cleanups("bad") == 1
+            end
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "A duplicate registration is refused, and the first task's book is untouched by the attempt.",
+            run = function(env)
+                local l = env.FerryLedger.new()
+                l:add("a", function()
+                    coroutine.yield("x")
+                end, function() end)
+                local ok = l:add("a", function()
+                    coroutine.yield("z")
+                end)
+                return ok == nil and l:run() == "a:x"
+                    and l:cleanups("a") == 1
+            end
+        }
+    },
+    hints = {
+        "One door, one guard: every leaving walks through a single close that checks a cleaned flag before it runs the cleanup — the counter can then only ever reach one.",
+        "Cancel is a state question first: a task not suspended has already left, and the honest answer is a refusal, not a second closing.",
+        "Teardown touches only the suspended: finished, failed, and cancelled tasks are already closed entries, and the stated order is the registration order."
+    }
+}
+
 return Levels

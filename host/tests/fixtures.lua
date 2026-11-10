@@ -3106,4 +3106,1113 @@ end
     wrong_first_fail = "a5",
 }
 
+
+-- Domain 6 fixtures: the Ferryman's second craft.
+F.d6l1 = {
+    solution = [=[
+-- First Crossing / The Ferry Queue (Domain 6, Level 1) — repair
+-- Contract: crossing_trace / pipeline_run / QUEUE_MAX
+QUEUE_MAX = 4
+
+function crossing_trace(count)
+  local producer = coroutine.create(function()
+    for i = 1, count do coroutine.yield(i) end
+  end)
+  local parts = {}
+  while true do
+    local ok, value = coroutine.resume(producer)
+    if not ok then break end
+    if coroutine.status(producer) == "dead" then
+      parts[#parts + 1] = "finished"
+      -- the last resume: this one finds the producer
+      -- already dead, and the trace says so
+      coroutine.resume(producer)
+      parts[#parts + 1] = "dead"
+      break
+    end
+    parts[#parts + 1] = "yield:" .. value .. ":suspended"
+  end
+  return table.concat(parts, ",")
+end
+
+function pipeline_run(items, queue_max)
+  if type(queue_max) ~= "number" or queue_max % 1 ~= 0
+      or queue_max < 1 or queue_max > QUEUE_MAX then
+    return nil, "the queue size is a whole number from one to QUEUE_MAX"
+  end
+  local steps = 0
+  local received = {}
+  local transform = coroutine.create(function()
+    local value = coroutine.yield()
+    while value ~= nil do
+      value = coroutine.yield(value * 2)
+    end
+  end)
+  local sink = coroutine.create(function()
+    while true do
+      local value = coroutine.yield()
+      if value == nil then return end
+      received[#received + 1] = value
+    end
+  end)
+  steps = steps + 1
+  coroutine.resume(transform)
+  steps = steps + 1
+  coroutine.resume(sink)
+  local source = coroutine.create(function()
+    for _, item in ipairs(items) do coroutine.yield(item) end
+  end)
+  local queue = {}
+  while true do
+    if #queue < queue_max
+        and coroutine.status(source) ~= "dead" then
+      steps = steps + 1
+      local ok, item = coroutine.resume(source)
+      if ok and coroutine.status(source) ~= "dead" then
+        queue[#queue + 1] = item
+      end
+    end
+    if #queue == 0
+        and coroutine.status(source) == "dead" then
+      break
+    end
+    if #queue > 0 then
+      local item = table.remove(queue, 1)
+      steps = steps + 1
+      local _, doubled = coroutine.resume(transform, item)
+      steps = steps + 1
+      coroutine.resume(sink, doubled)
+    end
+  end
+  steps = steps + 1
+  coroutine.resume(sink, nil)
+  return table.concat(received, ","), steps
+end
+]=],
+    wrong = [=[
+-- First Crossing / The Ferry Queue (Domain 6, Level 1) — repair
+-- Contract: crossing_trace / pipeline_run / QUEUE_MAX
+QUEUE_MAX = 4
+
+function crossing_trace(count)
+  local producer = coroutine.create(function()
+    for i = 1, count do coroutine.yield(i) end
+  end)
+  local parts = {}
+  while coroutine.status(producer) ~= "dead" do
+    local ok, value = coroutine.resume(producer)
+    if not ok then break end
+    if coroutine.status(producer) == "dead" then
+      parts[#parts + 1] = "finished"
+    else
+      parts[#parts + 1] = "yield:" .. value .. ":suspended"
+    end
+  end
+  -- the seam is here: the loop stops the moment the
+  -- producer finishes, so the trace never carries the
+  -- consumer's own last resume — the one that finds
+  -- the coroutine already dead and must say so. As
+  -- written, the finish is reported but the finding
+  -- is not: the two are different transitions.
+  return table.concat(parts, ",")
+end
+
+function pipeline_run(items, queue_max)
+  if type(queue_max) ~= "number" or queue_max % 1 ~= 0
+      or queue_max < 1 or queue_max > QUEUE_MAX then
+    return nil, "the queue size is a whole number from one to QUEUE_MAX"
+  end
+  local steps = 0
+  local received = {}
+  local transform = coroutine.create(function()
+    local value = coroutine.yield()
+    while value ~= nil do
+      -- the seam is here: the transform adds one
+      -- instead of doubling — the sink receives a
+      -- different river than the source sent
+      value = coroutine.yield(value + 1)
+    end
+  end)
+  local sink = coroutine.create(function()
+    while true do
+      local value = coroutine.yield()
+      if value == nil then return end
+      received[#received + 1] = value
+    end
+  end)
+  steps = steps + 1
+  coroutine.resume(transform)
+  steps = steps + 1
+  coroutine.resume(sink)
+  local source = coroutine.create(function()
+    for _, item in ipairs(items) do coroutine.yield(item) end
+  end)
+  local queue = {}
+  while true do
+    if #queue < queue_max
+        and coroutine.status(source) ~= "dead" then
+      steps = steps + 1
+      local ok, item = coroutine.resume(source)
+      if ok and coroutine.status(source) ~= "dead" then
+        queue[#queue + 1] = item
+      end
+    end
+    if #queue == 0
+        and coroutine.status(source) == "dead" then
+      break
+    end
+    if #queue > 0 then
+      local item = table.remove(queue, 1)
+      steps = steps + 1
+      local _, doubled = coroutine.resume(transform, item)
+      steps = steps + 1
+      coroutine.resume(sink, doubled)
+    end
+  end
+  steps = steps + 1
+  coroutine.resume(sink, nil)
+  return table.concat(received, ","), steps
+end
+]=],
+    wrong_first_fail = "v1",
+}
+
+F.d6l2 = {
+    solution = [=[
+-- The Timetable / The Narrow Bridge (Domain 6, Level 2) — repair
+-- Contract: Scheduler / SLICE_MAX / bridge_report /
+-- collect_then_yield
+SLICE_MAX = 32
+
+Scheduler = {}
+local SchedulerMT = { __index = Scheduler }
+
+function Scheduler.new()
+  local s = setmetatable({}, SchedulerMT)
+  s.tasks = {}
+  s.order = {}
+  return s
+end
+
+function Scheduler:add(name, fn)
+  if type(name) ~= "string" or name == "" then
+    return nil, "a task needs a name"
+  end
+  if type(fn) ~= "function" then
+    return nil, "a task needs a function"
+  end
+  if self.tasks[name] ~= nil then
+    return nil, "that task is already registered"
+  end
+  self.order[#self.order + 1] = name
+  self.tasks[name] = {
+    co = coroutine.create(fn), state = "suspended",
+    resumes = 0, err = nil,
+  }
+  return true
+end
+
+function Scheduler:run()
+  local trace = {}
+  while true do
+    local any = false
+    for _, name in ipairs(self.order) do
+      local task = self.tasks[name]
+      if task.state == "suspended" then
+        any = true
+        if task.resumes >= SLICE_MAX then
+          task.state = "failed"
+          task.err = "slice budget exceeded"
+        else
+          task.resumes = task.resumes + 1
+          local ok, value = coroutine.resume(task.co)
+          if not ok then
+            task.state = "failed"
+            task.err = value
+          end
+          if task.state == "failed" then
+            -- the failure is recorded; the road walks on
+          elseif coroutine.status(task.co) == "dead" then
+            task.state = "dead"
+          elseif value ~= nil then
+            trace[#trace + 1] = name .. ":" .. tostring(value)
+          end
+        end
+      end
+    end
+    if not any then break end
+  end
+  return table.concat(trace, ",")
+end
+
+function Scheduler:status(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  return task.state
+end
+
+function Scheduler:error_of(name)
+  local task = self.tasks[name]
+  if task == nil then return nil end
+  return task.err
+end
+
+function Scheduler:report()
+  local parts = {}
+  for _, name in ipairs(self.order) do
+    parts[#parts + 1] = name .. ":" .. self.tasks[name].state
+  end
+  return table.concat(parts, ",")
+end
+
+function bridge_report()
+  return "iterator:legal,metamethod:fenced,pcall:legal"
+end
+
+function collect_then_yield(source_fn)
+  if type(source_fn) ~= "function" then
+    return nil, "the collection needs a function"
+  end
+  local ok, values = pcall(source_fn)
+  if not ok then return nil, tostring(values) end
+  if type(values) ~= "table" then
+    return nil, "the collection did not return an array"
+  end
+  return coroutine.wrap(function()
+    for _, value in ipairs(values) do
+      coroutine.yield(value)
+    end
+  end)
+end
+]=],
+    wrong = [=[
+-- The Timetable / The Narrow Bridge (Domain 6, Level 2) — repair
+-- Contract: Scheduler / SLICE_MAX / bridge_report /
+-- collect_then_yield
+SLICE_MAX = 32
+
+Scheduler = {}
+local SchedulerMT = { __index = Scheduler }
+
+function Scheduler.new()
+  local s = setmetatable({}, SchedulerMT)
+  s.tasks = {}
+  s.order = {}
+  return s
+end
+
+function Scheduler:add(name, fn)
+  if type(name) ~= "string" or name == "" then
+    return nil, "a task needs a name"
+  end
+  if type(fn) ~= "function" then
+    return nil, "a task needs a function"
+  end
+  if self.tasks[name] ~= nil then
+    return nil, "that task is already registered"
+  end
+  self.order[#self.order + 1] = name
+  self.tasks[name] = {
+    co = coroutine.create(fn), state = "suspended",
+    resumes = 0, err = nil,
+  }
+  return true
+end
+
+function Scheduler:run()
+  local trace = {}
+  while true do
+    local any = false
+    for _, name in ipairs(self.order) do
+      local task = self.tasks[name]
+      if task.state == "suspended" then
+        any = true
+        if task.resumes >= SLICE_MAX then
+          task.state = "failed"
+          task.err = "slice budget exceeded"
+        else
+          task.resumes = task.resumes + 1
+          local ok, value = coroutine.resume(task.co)
+          if not ok then
+            -- the seam is here: the task's error is
+            -- raised onward as the road's own crash —
+            -- one poisoned task ends every crossing
+            error(value)
+          end
+          if coroutine.status(task.co) == "dead" then
+            task.state = "dead"
+          elseif value ~= nil then
+            trace[#trace + 1] = name .. ":" .. tostring(value)
+          end
+        end
+      end
+    end
+    if not any then break end
+  end
+  return table.concat(trace, ",")
+end
+
+function Scheduler:status(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  return task.state
+end
+
+function Scheduler:error_of(name)
+  local task = self.tasks[name]
+  if task == nil then return nil end
+  return task.err
+end
+
+function Scheduler:report()
+  local parts = {}
+  for _, name in ipairs(self.order) do
+    parts[#parts + 1] = name .. ":" .. self.tasks[name].state
+  end
+  return table.concat(parts, ",")
+end
+
+function bridge_report()
+  -- the seam is here: the map calls the metamethod
+  -- site legal, which this runtime does not allow —
+  -- the bridge is fenced, and the map must say so
+  return "iterator:legal,metamethod:legal,pcall:legal"
+end
+
+function collect_then_yield(source_fn)
+  if type(source_fn) ~= "function" then
+    return nil, "the collection needs a function"
+  end
+  local ok, values = pcall(source_fn)
+  if not ok then return nil, tostring(values) end
+  if type(values) ~= "table" then
+    return nil, "the collection did not return an array"
+  end
+  return coroutine.wrap(function()
+    for _, value in ipairs(values) do
+      coroutine.yield(value)
+    end
+  end)
+end
+]=],
+    wrong_first_fail = "v4",
+}
+
+F.d6l3 = {
+    solution = [=[
+-- The Ferryman's Ledger, Closed (Domain 6, Level 3) — repair
+-- Contract: FerryLedger (see the level's contract)
+FerryLedger = {}
+local FerryLedgerMT = { __index = FerryLedger }
+
+function FerryLedger.new()
+  local l = setmetatable({}, FerryLedgerMT)
+  l.tasks = {}
+  l.order = {}
+  return l
+end
+
+function FerryLedger:add(name, fn, cleanup)
+  if type(name) ~= "string" or name == "" then
+    return nil, "a task needs a name"
+  end
+  if type(fn) ~= "function" then
+    return nil, "a task needs a function"
+  end
+  if self.tasks[name] ~= nil then
+    return nil, "that task is already registered"
+  end
+  self.order[#self.order + 1] = name
+  self.tasks[name] = {
+    co = coroutine.create(fn), state = "suspended",
+    cleanup = cleanup, cleanups = 0, cleaned = false,
+  }
+  return true
+end
+
+function FerryLedger:_leave(task, state)
+  task.state = state
+  if task.cleanup and not task.cleaned then
+    task.cleaned = true
+    task.cleanups = task.cleanups + 1
+    task.cleanup()
+  end
+end
+
+function FerryLedger:step()
+  local any = false
+  local trace = {}
+  for _, name in ipairs(self.order) do
+    local task = self.tasks[name]
+    if task.state == "suspended" then
+      any = true
+      local ok, value = coroutine.resume(task.co)
+      if not ok then
+        self:_leave(task, "failed")
+        task.err = tostring(value)
+      elseif coroutine.status(task.co) == "dead" then
+        self:_leave(task, "dead")
+      elseif value ~= nil then
+        trace[#trace + 1] = name .. ":" .. tostring(value)
+      end
+    end
+  end
+  self._last_trace = trace
+  return any
+end
+
+function FerryLedger:run()
+  local parts = {}
+  while true do
+    local any = self:step()
+    for _, entry in ipairs(self._last_trace) do
+      parts[#parts + 1] = entry
+    end
+    if not any then break end
+  end
+  return table.concat(parts, ",")
+end
+
+function FerryLedger:cancel(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  if task.state ~= "suspended" then
+    return nil, "that task has already left"
+  end
+  self:_leave(task, "cancelled")
+  return true
+end
+
+function FerryLedger:teardown()
+  local gone = {}
+  for _, name in ipairs(self.order) do
+    local task = self.tasks[name]
+    if task.state == "suspended" then
+      self:_leave(task, "cancelled")
+      gone[#gone + 1] = name
+    end
+  end
+  return table.concat(gone, ",")
+end
+
+function FerryLedger:status(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  return task.state
+end
+
+function FerryLedger:cleanups(name)
+  local task = self.tasks[name]
+  if task == nil then return 0 end
+  return task.cleanups
+end
+]=],
+    wrong = [=[
+-- The Ferryman's Ledger, Closed (Domain 6, Level 3) — repair
+-- Contract: FerryLedger (see the level's contract)
+FerryLedger = {}
+local FerryLedgerMT = { __index = FerryLedger }
+
+function FerryLedger.new()
+  local l = setmetatable({}, FerryLedgerMT)
+  l.tasks = {}
+  l.order = {}
+  return l
+end
+
+function FerryLedger:add(name, fn, cleanup)
+  if type(name) ~= "string" or name == "" then
+    return nil, "a task needs a name"
+  end
+  if type(fn) ~= "function" then
+    return nil, "a task needs a function"
+  end
+  if self.tasks[name] ~= nil then
+    return nil, "that task is already registered"
+  end
+  self.order[#self.order + 1] = name
+  self.tasks[name] = {
+    co = coroutine.create(fn), state = "suspended",
+    cleanup = cleanup, cleanups = 0,
+  }
+  return true
+end
+
+function FerryLedger:_leave(task, state)
+  task.state = state
+  if task.cleanup then
+    -- the seam is here: the cleanup runs on every
+    -- leaving, with no guard — a task cancelled after
+    -- it finished is cleaned twice, and the counter,
+    -- which should be the proof, becomes the lie
+    task.cleanups = task.cleanups + 1
+    task.cleanup()
+  end
+end
+
+function FerryLedger:step()
+  local any = false
+  local trace = {}
+  for _, name in ipairs(self.order) do
+    local task = self.tasks[name]
+    if task.state == "suspended" then
+      any = true
+      local ok, value = coroutine.resume(task.co)
+      if not ok then
+        self:_leave(task, "failed")
+        task.err = tostring(value)
+      elseif coroutine.status(task.co) == "dead" then
+        self:_leave(task, "dead")
+      elseif value ~= nil then
+        trace[#trace + 1] = name .. ":" .. tostring(value)
+      end
+    end
+  end
+  self._last_trace = trace
+  return any
+end
+
+function FerryLedger:run()
+  local parts = {}
+  while true do
+    local any = self:step()
+    for _, entry in ipairs(self._last_trace) do
+      parts[#parts + 1] = entry
+    end
+    if not any then break end
+  end
+  return table.concat(parts, ",")
+end
+
+function FerryLedger:cancel(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  -- the seam is here: a task that already left can be
+  -- cancelled again — its state rewritten, its
+  -- cleanup run a second time by the unguarded door
+  self:_leave(task, "cancelled")
+  return true
+end
+
+function FerryLedger:teardown()
+  local gone = {}
+  for _, name in ipairs(self.order) do
+    local task = self.tasks[name]
+    if task.state == "suspended" then
+      self:_leave(task, "cancelled")
+      gone[#gone + 1] = name
+    end
+  end
+  return table.concat(gone, ",")
+end
+
+function FerryLedger:status(name)
+  local task = self.tasks[name]
+  if task == nil then return nil, "no such task" end
+  return task.state
+end
+
+function FerryLedger:cleanups(name)
+  local task = self.tasks[name]
+  if task == nil then return 0 end
+  return task.cleanups
+end
+]=],
+    wrong_first_fail = "a1",
+}
+
+F.boss6_act1 = {
+    solution = [=[
+-- The Scheduler That Lied (Boss of Domain 6, first act) — repair
+-- Contract: make_task / resume_task / task_status /
+-- invalidate_task / wake_task (see the act's contract)
+function make_task(source)
+    local body
+    if type(source) == "function" then
+        body = source
+    else
+        body = function()
+            for _, value in ipairs(source) do
+                coroutine.yield(value)
+            end
+        end
+    end
+    return { co = coroutine.create(body), generation = 1 }
+end
+
+function resume_task(handle)
+    if coroutine.status(handle.co) == "dead" then
+        return nil, "task is dead"
+    end
+    local ok, value = coroutine.resume(handle.co)
+    if not ok then return nil, tostring(value) end
+    return true, value
+end
+
+function task_status(handle)
+    return coroutine.status(handle.co)
+end
+
+function invalidate_task(handle)
+    handle.generation = handle.generation + 1
+    return handle.generation
+end
+
+function wake_task(handle, generation)
+    if generation ~= handle.generation then
+        return nil, "stale handle"
+    end
+    return true
+end
+]=],
+}
+
+F.boss6_act2 = {
+    solution = [=[
+-- The Timetable (Boss of Domain 6, second act) — repair
+-- Contract: Timetable (see the act's contract)
+Timetable = { QUEUE_MAX = 4, SLICE_MAX = 32 }
+
+function Timetable.contract_note()
+    return "This scheduler cannot preempt a task that never yields. "
+        .. "Cooperation is the tasks' duty: a task yields, or it "
+        .. "holds the river. The slice budget is the road's "
+        .. "provided means — a task past it is failed, by name."
+end
+
+local TimetableMT = { __index = Timetable }
+
+function Timetable.new()
+    local tt = setmetatable({}, TimetableMT)
+    tt.tasks = {}
+    tt.order = {}
+    tt.queue = {}
+    tt.handlers = {}
+    tt.next_token = 0
+    return tt
+end
+
+function Timetable:add(name, priority, fn, cleanup)
+    if type(name) ~= "string" or name == "" then
+        return nil, "a task needs a name"
+    end
+    if type(priority) ~= "number" or priority % 1 ~= 0 then
+        return nil, "a priority is a whole number"
+    end
+    if type(fn) ~= "function" then
+        return nil, "a task needs a function"
+    end
+    local existing = self.tasks[name]
+    if existing and existing.state == "suspended" then
+        return nil, "that task is already registered"
+    end
+    local generation = existing and (existing.generation + 1) or 1
+    if not existing then
+        self.order[#self.order + 1] = name
+    end
+    self.tasks[name] = {
+        name = name, priority = priority,
+        co = coroutine.create(fn), cleanup = cleanup,
+        state = "suspended", resumes = 0, cleanups = 0,
+        generation = generation, err = nil, cleaned = false,
+    }
+    return true
+end
+
+function Timetable:_leave(task, state, err)
+    task.state = state
+    task.err = err
+    if task.cleanup and not task.cleaned then
+        task.cleaned = true
+        task.cleanups = task.cleanups + 1
+        task.cleanup()
+    end
+    local event = (state == "dead" and "task_done")
+        or (state == "failed" and "task_failed")
+        or (state == "cancelled" and "task_cancelled")
+    if event then
+        for _, h in ipairs(self.handlers) do
+            if h.event == event then h.fn(event, task.name) end
+        end
+    end
+end
+
+function Timetable:resume_one(name)
+    local task = self.tasks[name]
+    if task == nil then return nil, "no such task" end
+    if task.state ~= "suspended" then
+        return nil, "task is dead"
+    end
+    if task.resumes >= Timetable.SLICE_MAX then
+        self:_leave(task, "failed", "slice budget exceeded")
+        return nil, "slice budget exceeded"
+    end
+    task.resumes = task.resumes + 1
+    local ok, value = coroutine.resume(task.co)
+    if not ok then
+        self:_leave(task, "failed", tostring(value))
+        return nil, tostring(value)
+    end
+    if coroutine.status(task.co) == "dead" then
+        self:_leave(task, "dead")
+        return true, nil
+    end
+    return true, value
+end
+
+function Timetable:_round_order()
+    local live = {}
+    for _, name in ipairs(self.order) do
+        local task = self.tasks[name]
+        if task.state == "suspended" then live[#live + 1] = task end
+    end
+    local seq = {}
+    for i, name in ipairs(self.order) do seq[name] = i end
+    table.sort(live, function(a, b)
+        if a.priority ~= b.priority then
+            return a.priority < b.priority
+        end
+        return seq[a.name] < seq[b.name]
+    end)
+    return live
+end
+
+function Timetable:run()
+    local trace = {}
+    while true do
+        local live = self:_round_order()
+        if #live == 0 then break end
+        for _, task in ipairs(live) do
+            if task.state == "suspended" then
+                local ok, value = self:resume_one(task.name)
+                if ok and value ~= nil then
+                    trace[#trace + 1] = task.name .. ":" .. tostring(value)
+                end
+            end
+        end
+    end
+    return table.concat(trace, ",")
+end
+
+function Timetable:status(name)
+    local task = self.tasks[name]
+    if task == nil then return nil, "no such task" end
+    return task.state
+end
+
+function Timetable:error_of(name)
+    local task = self.tasks[name]
+    if task == nil then return nil end
+    return task.err
+end
+
+function Timetable:ledger()
+    local parts = {}
+    for _, name in ipairs(self.order) do
+        parts[#parts + 1] = name .. ":" .. self.tasks[name].state
+    end
+    return table.concat(parts, ",")
+end
+
+function Timetable:cleanups(name)
+    local task = self.tasks[name]
+    if task == nil then return 0 end
+    return task.cleanups
+end
+
+function Timetable:cancel(name)
+    local task = self.tasks[name]
+    if task == nil then return nil, "no such task" end
+    if task.state ~= "suspended" then
+        return nil, "that task has already left"
+    end
+    self:_leave(task, "cancelled")
+    return true
+end
+
+function Timetable:generation(name)
+    local task = self.tasks[name]
+    if task == nil then return nil end
+    return task.generation
+end
+
+function Timetable:check_handle(name, generation)
+    local task = self.tasks[name]
+    if task == nil then return nil, "no such task" end
+    if generation ~= task.generation then
+        return nil, "stale handle"
+    end
+    return true
+end
+
+function Timetable:enqueue(item)
+    if #self.queue >= Timetable.QUEUE_MAX then
+        return nil, "queue full"
+    end
+    self.queue[#self.queue + 1] = item
+    return true
+end
+
+function Timetable:dequeue()
+    if #self.queue == 0 then return nil end
+    return table.remove(self.queue, 1)
+end
+
+function Timetable:queue_size()
+    return #self.queue
+end
+
+function Timetable:on(event, handler)
+    self.next_token = self.next_token + 1
+    self.handlers[#self.handlers + 1] = {
+        token = self.next_token, event = event, fn = handler,
+    }
+    return self.next_token
+end
+
+function Timetable:off(token)
+    for i, h in ipairs(self.handlers) do
+        if h.token == token then
+            table.remove(self.handlers, i)
+            return true
+        end
+    end
+    return true
+end
+
+function Timetable:teardown()
+    local gone = {}
+    for _, name in ipairs(self.order) do
+        local task = self.tasks[name]
+        if task.state == "suspended" then
+            self:_leave(task, "cancelled")
+            gone[#gone + 1] = name
+        end
+    end
+    return table.concat(gone, ",")
+end
+]=],
+    wrong = [=[
+-- The Timetable (Boss of Domain 6, second act) — repair
+-- Contract: Timetable (see the act's contract)
+Timetable = { QUEUE_MAX = 4, SLICE_MAX = 32 }
+
+function Timetable.contract_note()
+    return "This scheduler cannot preempt a task that never yields. "
+        .. "Cooperation is the tasks' duty: a task yields, or it "
+        .. "holds the river. The slice budget is the road's "
+        .. "provided means — a task past it is failed, by name."
+end
+
+local TimetableMT = { __index = Timetable }
+
+function Timetable.new()
+    local tt = setmetatable({}, TimetableMT)
+    tt.tasks = {}
+    tt.order = {}
+    tt.queue = {}
+    tt.handlers = {}
+    tt.next_token = 0
+    return tt
+end
+
+function Timetable:add(name, priority, fn, cleanup)
+    if type(name) ~= "string" or name == "" then
+        return nil, "a task needs a name"
+    end
+    if type(priority) ~= "number" or priority % 1 ~= 0 then
+        return nil, "a priority is a whole number"
+    end
+    if type(fn) ~= "function" then
+        return nil, "a task needs a function"
+    end
+    local existing = self.tasks[name]
+    if existing and existing.state == "suspended" then
+        return nil, "that task is already registered"
+    end
+    local generation = existing and (existing.generation + 1) or 1
+    if not existing then
+        self.order[#self.order + 1] = name
+    end
+    self.tasks[name] = {
+        name = name, priority = priority,
+        co = coroutine.create(fn), cleanup = cleanup,
+        state = "suspended", resumes = 0, cleanups = 0,
+        generation = generation, err = nil, cleaned = false,
+    }
+    return true
+end
+
+function Timetable:_leave(task, state, err)
+    task.state = state
+    task.err = err
+    if task.cleanup and not task.cleaned then
+        task.cleaned = true
+        task.cleanups = task.cleanups + 1
+        task.cleanup()
+    end
+    local event = (state == "dead" and "task_done")
+        or (state == "failed" and "task_failed")
+        or (state == "cancelled" and "task_cancelled")
+    if event then
+        for _, h in ipairs(self.handlers) do
+            if h.event == event then h.fn(event, task.name) end
+        end
+    end
+end
+
+function Timetable:resume_one(name)
+    local task = self.tasks[name]
+    if task == nil then return nil, "no such task" end
+    if task.state ~= "suspended" then
+        return nil, "task is dead"
+    end
+    if task.resumes >= Timetable.SLICE_MAX then
+        self:_leave(task, "failed", "slice budget exceeded")
+        return nil, "slice budget exceeded"
+    end
+    task.resumes = task.resumes + 1
+    local ok, value = coroutine.resume(task.co)
+    if not ok then
+        self:_leave(task, "failed", tostring(value))
+        return nil, tostring(value)
+    end
+    if coroutine.status(task.co) == "dead" then
+        self:_leave(task, "dead")
+        return true, nil
+    end
+    return true, value
+end
+
+function Timetable:_round_order()
+    local live = {}
+    for _, name in ipairs(self.order) do
+        local task = self.tasks[name]
+        if task.state == "suspended" then live[#live + 1] = task end
+    end
+    -- the seam is here: the round runs in registration
+    -- order alone — priority, the timetable's whole
+    -- law of precedence, is never consulted
+    return live
+end
+
+function Timetable:run()
+    local trace = {}
+    while true do
+        local live = self:_round_order()
+        if #live == 0 then break end
+        for _, task in ipairs(live) do
+            if task.state == "suspended" then
+                local ok, value = self:resume_one(task.name)
+                if ok and value ~= nil then
+                    trace[#trace + 1] = task.name .. ":" .. tostring(value)
+                end
+            end
+        end
+    end
+    return table.concat(trace, ",")
+end
+
+function Timetable:status(name)
+    local task = self.tasks[name]
+    if task == nil then return nil, "no such task" end
+    return task.state
+end
+
+function Timetable:error_of(name)
+    local task = self.tasks[name]
+    if task == nil then return nil end
+    return task.err
+end
+
+function Timetable:ledger()
+    local parts = {}
+    for _, name in ipairs(self.order) do
+        parts[#parts + 1] = name .. ":" .. self.tasks[name].state
+    end
+    return table.concat(parts, ",")
+end
+
+function Timetable:cleanups(name)
+    local task = self.tasks[name]
+    if task == nil then return 0 end
+    return task.cleanups
+end
+
+function Timetable:cancel(name)
+    local task = self.tasks[name]
+    if task == nil then return nil, "no such task" end
+    if task.state ~= "suspended" then
+        return nil, "that task has already left"
+    end
+    self:_leave(task, "cancelled")
+    return true
+end
+
+function Timetable:generation(name)
+    local task = self.tasks[name]
+    if task == nil then return nil end
+    return task.generation
+end
+
+function Timetable:check_handle(name, generation)
+    local task = self.tasks[name]
+    if task == nil then return nil, "no such task" end
+    if generation ~= task.generation then
+        return nil, "stale handle"
+    end
+    return true
+end
+
+function Timetable:enqueue(item)
+    if #self.queue >= Timetable.QUEUE_MAX then
+        return nil, "queue full"
+    end
+    self.queue[#self.queue + 1] = item
+    return true
+end
+
+function Timetable:dequeue()
+    if #self.queue == 0 then return nil end
+    return table.remove(self.queue, 1)
+end
+
+function Timetable:queue_size()
+    return #self.queue
+end
+
+function Timetable:on(event, handler)
+    self.next_token = self.next_token + 1
+    self.handlers[#self.handlers + 1] = {
+        token = self.next_token, event = event, fn = handler,
+    }
+    return self.next_token
+end
+
+function Timetable:off(token)
+    for i, h in ipairs(self.handlers) do
+        if h.token == token then
+            table.remove(self.handlers, i)
+            return true
+        end
+    end
+    return true
+end
+
+function Timetable:teardown()
+    local gone = {}
+    for _, name in ipairs(self.order) do
+        local task = self.tasks[name]
+        if task.state == "suspended" then
+            self:_leave(task, "cancelled")
+            gone[#gone + 1] = name
+        end
+    end
+    return table.concat(gone, ",")
+end
+]=],
+    wrong_first_fail = "v1",
+}
+
+
 return F

@@ -92,6 +92,8 @@ Content.hub = {
     domain_tab_d3 = "D3",
     domain_tab_d4 = "D4",
     domain_tab_d5 = "D5",
+    domain_tab_d6 = "D6",
+    timetable_button = "The Timetable",
     board_note_d2 = "Domain 2 — Tables, the one structure, kept by the Registrar.",
     board_note_d3 = "Domain 3 — Functions & closures, kept by the Keeper of Lamps.",
     boss_locked_d2 = "The Borderless Inn — silent until the three works are sealed",
@@ -105,6 +107,10 @@ Content.hub = {
     boss_locked_d5 = "The Stair That Forgets Its Steps — silent until the three works are sealed",
     boss_open_d5 = "The Stair That Forgets Its Steps — the boss of Domain 5",
     domain_locked_note_d5 = "Domain 5 waits on the fourth seal: the Mirror That Answers has not fallen.",
+    board_note_d6 = "Domain 6 — Coroutines, kept by the Ferryman.",
+    boss_locked_d6 = "The Ferryman Asleep — silent until the three works are sealed",
+    boss_open_d6 = "The Ferryman Asleep — the boss of Domain 6",
+    domain_locked_note_d6 = "Domain 6 waits on the fifth seal: the Stair That Forgets Its Steps has not fallen.",
     domain_locked_note = "Domain 1 stands first: the Hollow Guest has not fallen.",
 }
 
@@ -318,6 +324,7 @@ Content.seal = {
     boss_d3 = "The boss has fallen. Domain 3 is sealed.",
     boss_d4 = "The boss has fallen. Domain 4 is sealed.",
     boss_d5 = "The boss has fallen. Domain 5 is sealed.",
+    boss_d6 = "The boss has fallen. Domain 6 is sealed.",
 }
 
 Content.codex_empty = {
@@ -385,6 +392,23 @@ Content.codex_five = {
     spread = "The spread: leaves I, II, III, IV and V are filled. Nine leaves wait, blank.",
 }
 
+Content.codex_six = {
+    spread = "The spread: leaves I, II, III, IV, V and VI are filled. Eight leaves wait, blank.",
+}
+
+Content.codex_d6 = {
+    title = "Domain 6 — the technique is yours",
+    spread = "The spread: leaf VI is filled. Thirteen leaves wait, blank.",
+    entry_title = "Check the shore before you push off.",
+    lines = {
+        "Look at what a resume will actually meet before",
+        "you trust its answer: a dead task, a stale",
+        "handle, a full queue. It works because the",
+        "check is cheap and the crossing is not.",
+    },
+    loot_line = "Kept in the grimoire: The Timetable — the scheduler library.",
+}
+
 Content.codex_d5 = {
     title = "Domain 5 — the technique is yours",
     spread = "The spread: leaf V is filled. Thirteen leaves wait, blank.",
@@ -435,6 +459,10 @@ Content.chronicle = {
     d5l2 = "Domain 5, second work — Windows and Chunks. Sealed at the gate.",
     d5l3 = "Domain 5, third work — The Iterable Inn. Sealed at the gate.",
     d5boss = "Domain 5, the boss — The Stair That Forgets Its Steps has fallen. The Ferryman's Token is kept.",
+    d6l1 = "Domain 6, first work — First Crossing. Sealed at the gate.",
+    d6l2 = "Domain 6, second work — The Timetable. Sealed at the gate.",
+    d6l3 = "Domain 6, third work — The Ledger, Closed. Sealed at the gate.",
+    d6boss = "Domain 6, the boss — The Ferryman Asleep has fallen. The Timetable is kept.",
     closing = "The chronicle's next pages are blank — honestly. The road continues beyond this slice of the kingdom.",
 }
 
@@ -486,6 +514,57 @@ Content.completion_d5 = {
         "\"A journey states its length, Apprentice. Walk",
         "nothing you cannot finish — and finish everything",
         "you walk. The river is yours now, both banks.\"",
+    },
+    to_title = "Return to the Title",
+}
+
+Content.timetable = {
+    title = "The Timetable",
+    closed_lines = {
+        "At the ferry landing a great board stands, its",
+        "rows chalked by habit: crossings with no keeper,",
+        "tasks with no stated order, and cancellations",
+        "nobody counted.",
+        "",
+        "When the Timetable is kept — the Ferryman Asleep",
+        "faced, the technique sealed — this board will be",
+        "kept by your own scheduler, and its ledger will",
+        "say what actually ran.",
+    },
+    open_intro = {
+        "The board is kept now by your own Timetable —",
+        "the program you proved at the gate, working at",
+        "the landing. Three ferry tasks wait on it: run",
+        "the timetable, or cancel a task — its cleanup",
+        "is counted, exactly once:",
+    },
+    broken_lines = {
+        "The kept timetable does not turn. The inscription",
+        "in the chronicle no longer runs — a later hand",
+        "has overwritten the sealed draft. Seal the",
+        "Ferryman Asleep again, and the board will keep",
+        "itself once more.",
+    },
+    ledger_label = "The ledger:",
+    trace_label = "The crossing, as it ran:",
+    run_button = "Run the Timetable",
+    cleanups = "cleanups",
+    cancelled_line = "was cancelled; its cleanup is counted, exactly once.",
+    ran_line = "The timetable has run.",
+    back = "Return to the Hall",
+}
+
+Content.completion_d6 = {
+    title = "DOMAIN 6 — SEALED",
+    lines = {
+        "The Ferryman wakes, reads the board, and sets",
+        "his Timetable on the great table, beside the",
+        "census, the roll, the letter kit, the mirror,",
+        "and the token.",
+        "",
+        "\"Check the shore before you push off,",
+        "Apprentice. A resume is a promise — know what",
+        "it will meet before you let it speak for you.\"",
     },
     to_title = "Return to the Title",
 }

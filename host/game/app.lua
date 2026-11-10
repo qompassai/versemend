@@ -1,4 +1,4 @@
--- Versemend — the playable game: Domains 1–5 of the Old Tongue.
+-- Versemend — the playable game: Domains 1–6 of the Old Tongue.
 -- The whole game flow lives here, in plain Lua, against a small
 -- platform interface (draw primitives, events, sound cues, one save
 -- file). Any host that implements the interface runs the same game:
@@ -13,6 +13,7 @@ local Boss2 = require("boss2")
 local Boss3 = require("boss3")
 local Boss4 = require("boss4")
 local Boss5 = require("boss5")
+local Boss6 = require("boss6")
 local Gate = require("gate")
 local Save = require("save")
 local Effects = require("effects")
@@ -22,7 +23,7 @@ local W, H = 1280, 800
 local App = {}
 App.__index = App
 
-local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5 }
+local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6 }
 local function level_by_id(id)
     for _, l in ipairs(Levels) do
         if l.id == id then return l end
@@ -206,7 +207,8 @@ function App:on_key(key)
             or self.screen == "guestbook" or self.screen == "inndesk"
             or self.screen == "letterbox"
             or self.screen == "mirrorroom"
-            or self.screen == "ferry" then
+            or self.screen == "ferry"
+            or self.screen == "timetable" then
             self:go("hub")
         elseif self.screen == "gate" then
             self:go("hub")
@@ -349,22 +351,24 @@ function App:render_hub()
     self:plate(36, 36, 300, 560)
     self.p.draw_image("keeper", 52, 52, 268, 335, 255)
     self:text_block(52, 392, Content.hub.keeper_idle, "body", "ink", 268)
-    -- The domain tabs: whose board the hall shows. Five of
+    -- The domain tabs: whose board the hall shows. Six of
     -- them stand side by side at the plate's foot, labelled
-    -- short (D1..D5) so five fit the plate the four once
+    -- short (D1..D6) so six fit the plate the four once
     -- shared. The letter box and the mirror room share the
-    -- row above them, half and half; the Ferry is reached
-    -- from the board's own station row.
-    self:button(48, 552, 54, 36, "hub_domain_1",
+    -- row above them, half and half; the Ferry and the
+    -- Timetable are reached from the board's station row.
+    self:button(44, 552, 44, 36, "hub_domain_1",
         Content.hub.domain_tab_d1, "small")
-    self:button(104, 552, 54, 36, "hub_domain_2",
+    self:button(90, 552, 44, 36, "hub_domain_2",
         Content.hub.domain_tab_d2, "small")
-    self:button(160, 552, 54, 36, "hub_domain_3",
+    self:button(136, 552, 44, 36, "hub_domain_3",
         Content.hub.domain_tab_d3, "small")
-    self:button(216, 552, 54, 36, "hub_domain_4",
+    self:button(182, 552, 44, 36, "hub_domain_4",
         Content.hub.domain_tab_d4, "small")
-    self:button(272, 552, 54, 36, "hub_domain_5",
+    self:button(228, 552, 44, 36, "hub_domain_5",
         Content.hub.domain_tab_d5, "small")
+    self:button(274, 552, 44, 36, "hub_domain_6",
+        Content.hub.domain_tab_d6, "small")
     self:button(52, 520, 130, 30, "hub_letterbox",
         Content.hub.letter_box_button, "small")
     self:button(190, 520, 130, 30, "hub_mirrorroom",
@@ -375,7 +379,8 @@ function App:render_hub()
     self.p.draw_text(bx + 28, by + 18, Content.hub.board_title,
         "display", "ink_blue")
     self.p.draw_text(bx + 28, by + 64,
-        self.hub_domain == 5 and Content.hub.board_note_d5
+        self.hub_domain == 6 and Content.hub.board_note_d6
+            or self.hub_domain == 5 and Content.hub.board_note_d5
             or self.hub_domain == 4 and Content.hub.board_note_d4
             or self.hub_domain == 3 and Content.hub.board_note_d3
             or self.hub_domain == 2 and Content.hub.board_note_d2
@@ -388,7 +393,9 @@ function App:render_hub()
         local label, status
         local locked = domain_locked
         if e.boss then
-            local open_text = (l.id == Boss5.id
+            local open_text = (l.id == Boss6.id
+                and Content.hub.boss_open_d6)
+                or (l.id == Boss5.id
                 and Content.hub.boss_open_d5)
                 or (l.id == Boss4.id
                 and Content.hub.boss_open_d4)
@@ -396,7 +403,9 @@ function App:render_hub()
                 and Content.hub.boss_open_d3)
                 or (l.id == Boss2.id and Content.hub.boss_open_d2)
                 or Content.hub.boss_open
-            local locked_text = (l.id == Boss5.id
+            local locked_text = (l.id == Boss6.id
+                and Content.hub.boss_locked_d6)
+                or (l.id == Boss5.id
                 and Content.hub.boss_locked_d5)
                 or (l.id == Boss4.id
                 and Content.hub.boss_locked_d4)
@@ -410,7 +419,9 @@ function App:render_hub()
                 locked = false
             elseif domain_locked then
                 label = locked_text
-                status = (self.hub_domain == 5
+                status = (self.hub_domain == 6
+                    and Content.hub.domain_locked_note_d6)
+                    or (self.hub_domain == 5
                     and Content.hub.domain_locked_note_d5)
                     or Content.hub.domain_locked_note
             elseif self:boss_unlocked(l) then
@@ -425,7 +436,9 @@ function App:render_hub()
         else
             label = ("Level %d — %s (%s)"):format(l.number, l.title, l.mechanism)
             if domain_locked then
-                status = (self.hub_domain == 5
+                status = (self.hub_domain == 6
+                    and Content.hub.domain_locked_note_d6)
+                    or (self.hub_domain == 5
                     and Content.hub.domain_locked_note_d5)
                     or Content.hub.domain_locked_note
             else
@@ -442,15 +455,18 @@ function App:render_hub()
         end
         y = y + 76
     end
-    self:button(bx + 28, 520, 152, 46, "hub_codex", Content.hub.codex_button)
-    self:button(bx + 196, 520, 152, 46, "hub_chronicle",
-        Content.hub.chronicle_button)
-    self:button(bx + 364, 520, 152, 46, "hub_guestbook",
-        Content.hub.guest_book_button)
-    self:button(bx + 532, 520, 152, 46, "hub_inndesk",
-        Content.hub.inn_desk_button)
-    self:button(bx + 700, 520, 152, 46, "hub_ferry_board",
-        Content.hub.ferry_button)
+    self:button(bx + 28, 520, 128, 46, "hub_codex",
+        Content.hub.codex_button, "small")
+    self:button(bx + 164, 520, 128, 46, "hub_chronicle",
+        Content.hub.chronicle_button, "small")
+    self:button(bx + 300, 520, 128, 46, "hub_guestbook",
+        Content.hub.guest_book_button, "small")
+    self:button(bx + 436, 520, 128, 46, "hub_inndesk",
+        Content.hub.inn_desk_button, "small")
+    self:button(bx + 572, 520, 128, 46, "hub_ferry_board",
+        Content.hub.ferry_button, "small")
+    self:button(bx + 708, 520, 128, 46, "hub_timetable_board",
+        Content.hub.timetable_button, "small")
     -- The standing-gates board, at the door.
     self:plate(36, 640, 1208, 120)
     self:text_block(60, 664, {
@@ -1405,6 +1421,130 @@ function App:render_ferry()
         Content.ferry.back, "body")
 end
 
+
+-- ---------- the timetable: the sixth leaf, working ----------
+--
+-- The ferry landing's great board, kept by the player's own
+-- Timetable once the Ferryman Asleep has fallen: three named
+-- ferry tasks — producer, transform, sink, in the Ferry
+-- Queue's shape — are scheduled by the player's program,
+-- and the board shows the honest status ledger and the
+-- rotation the scheduler actually ran. A cancelled task's
+-- cleanup is counted, exactly once, on the board.
+
+local TIMETABLE_TASKS = { "producer", "transform", "sink" }
+
+function App:open_timetable()
+    local tb = { state = "closed", result = nil }
+    if self.state.sealed[Boss6.id] then
+        local act = Boss6.acts[2]
+        local source = self.state.drafts[act.id]
+        local env = source and Gate.load_program(act, source)
+        if env then
+            local ok, kept = pcall(function()
+                local tt = env.Timetable.new()
+                local function task(name, values)
+                    local cleaned = 0
+                    tt:add(name, 1, function()
+                        for _, v in ipairs(values) do
+                            coroutine.yield(v)
+                        end
+                    end, function() cleaned = cleaned + 1 end)
+                    return function() return cleaned end
+                end
+                local probes = {}
+                probes.producer = task("producer", { "rope", "lamp" })
+                probes.transform = task("transform", { "coiled" })
+                probes.sink = task("sink", { "stored" })
+                return { tt = tt, probes = probes }
+            end)
+            if ok and type(kept) == "table" then
+                tb.state = "open"
+                tb.tt = kept.tt
+                tb.probes = kept.probes
+                tb.trace = nil
+            else
+                tb.state = "broken"
+            end
+        else
+            tb.state = "broken"
+        end
+    end
+    self.timetable = tb
+    self:log("timetable " .. tb.state)
+    self:go("timetable")
+end
+
+function App:timetable_cancel(name)
+    local tb = self.timetable
+    local ok = tb.tt:cancel(name)
+    if ok == true then
+        tb.result = name
+        self:log("timetable cancel " .. name)
+    end
+end
+
+function App:timetable_run()
+    local tb = self.timetable
+    tb.trace = tb.tt:run()
+    tb.result = "ran"
+    self:log("timetable run")
+end
+
+function App:render_timetable()
+    local tb = self.timetable
+    self.p.draw_image("town", 0, 0, W, H, 255)
+    self.p.draw_rect(0, 0, W, H, "ink", 150)
+    self:plate(240, 90, 800, 560)
+    self.p.draw_text(276, 120, Content.timetable.title,
+        "display", "ink_blue")
+    if tb.state == "closed" then
+        self:text_block(276, 176, Content.timetable.closed_lines,
+            "body", "ink", 730)
+    elseif tb.state == "broken" then
+        self:text_block(276, 176, Content.timetable.broken_lines,
+            "body", "ink", 730)
+    else
+        local y = self:text_block(276, 176,
+            Content.timetable.open_intro, "body", "ink", 730, 28)
+        y = self:text_block(276, y + 10,
+            { Content.timetable.ledger_label }, "body", "ink", 730, 28)
+        y = self:text_block(276, y + 2,
+            { tb.tt:ledger() }, "body_bold", "ink_blue", 730, 28)
+        local counts = {}
+        for _, name in ipairs(TIMETABLE_TASKS) do
+            counts[#counts + 1] = name .. " "
+                .. Content.timetable.cleanups .. " "
+                .. tb.tt:cleanups(name)
+        end
+        y = self:text_block(276, y + 2,
+            { table.concat(counts, " · ") }, "body", "ink", 730, 28)
+        if tb.trace then
+            y = self:text_block(276, y + 10,
+                { Content.timetable.trace_label }, "body", "ink", 730, 28)
+            y = self:text_block(276, y + 2,
+                { tb.trace }, "body_bold", "ink_blue", 730, 28)
+        end
+        if tb.result == "ran" then
+            self:text_block(276, y + 6,
+                { Content.timetable.ran_line },
+                "body_bold", "ink_blue", 730, 28)
+        elseif tb.result then
+            self:text_block(276, y + 6,
+                { tb.result .. " " .. Content.timetable.cancelled_line },
+                "body_bold", "ink_blue", 730, 28)
+        end
+        for i, name in ipairs(TIMETABLE_TASKS) do
+            self:button(256 + (i - 1) * 156, 530, 148, 46,
+                "tt_name_" .. i, name, "small")
+        end
+        self:button(724, 530, 200, 46, "tt_run",
+            Content.timetable.run_button, "small")
+    end
+    self:button(520, 584, 240, 44, "page_back",
+        Content.timetable.back, "body")
+end
+
 -- ---------- codex, chronicle, completion ----------
 
 function App:render_codex()
@@ -1416,8 +1556,9 @@ function App:render_codex()
     local have3 = self.state.sealed[Boss3.id] or false
     local have4 = self.state.sealed[Boss4.id] or false
     local have5 = self.state.sealed[Boss5.id] or false
+    local have6 = self.state.sealed[Boss6.id] or false
     if not have1 and not have2 and not have3 and not have4
-        and not have5 then
+        and not have5 and not have6 then
         self.p.draw_text(276, 120, Content.codex_empty.title,
             "display", "ink_blue")
         self.p.draw_text(276, 152, Content.codex_empty.spread,
@@ -1431,8 +1572,11 @@ function App:render_codex()
         if have3 then leaves[#leaves + 1] = Content.codex_d3 end
         if have4 then leaves[#leaves + 1] = Content.codex_d4 end
         if have5 then leaves[#leaves + 1] = Content.codex_d5 end
+        if have6 then leaves[#leaves + 1] = Content.codex_d6 end
         local spread
-        if #leaves >= 5 then
+        if #leaves >= 6 then
+            spread = Content.codex_six.spread
+        elseif #leaves >= 5 then
             spread = Content.codex_five.spread
         elseif #leaves >= 4 then
             spread = Content.codex_all.spread
@@ -1451,9 +1595,9 @@ function App:render_codex()
         local leaf = leaves[sel]
         self.p.draw_text(276, 120, leaf.title, "display", "ink_blue")
         self.p.draw_text(276, 152, spread, "small", "ink")
-        local numerals = { "I", "II", "III", "IV", "V" }
+        local numerals = { "I", "II", "III", "IV", "V", "VI" }
         for i = 1, #leaves do
-            self:button(276 + (i - 1) * 132, 172, 124, 34,
+            self:button(276 + (i - 1) * 122, 172, 114, 34,
                 "codex_leaf_" .. i, "Leaf " .. numerals[i], "small")
         end
         local y = 232
@@ -1469,10 +1613,10 @@ end
 function App:render_chronicle()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
-    self:plate(240, 60, 800, 640)
-    self.p.draw_text(276, 120, Content.chronicle.title,
+    self:plate(240, 40, 800, 680)
+    self.p.draw_text(276, 100, Content.chronicle.title,
         "display", "ink_blue")
-    local y = 150
+    local y = 130
     local any = false
     local keys = {
         "d1l1", "d1l2", "d1l3", "d1boss",
@@ -1480,6 +1624,7 @@ function App:render_chronicle()
         "d3l1", "d3l2", "d3l3", "d3boss",
         "d4l1", "d4l2", "d4l3", "d4boss",
         "d5l1", "d5l2", "d5l3", "d5boss",
+        "d6l1", "d6l2", "d6l3", "d6boss",
     }
     for _, id in ipairs(keys) do
         local done = (id == "d1boss") and self.state.boss_done
@@ -1488,19 +1633,20 @@ function App:render_chronicle()
             any = true
             y = self:text_block(276, y,
                 { "✓ " .. Content.chronicle[id] }, "small", "ink",
-                730, 19)
+                730, 18)
         end
     end
     if not any then
         y = self:text_block(276, y, { Content.chronicle.empty },
             "body", "ink", 730)
     elseif self.state.boss_done or self.state.sealed[Boss2.id]
-        or self.state.sealed[Boss3.id] or self.state.sealed[Boss4.id] then
+        or self.state.sealed[Boss3.id] or self.state.sealed[Boss4.id]
+        or self.state.sealed[Boss5.id] then
         y = self:text_block(276, y + 6,
             { Content.chronicle.closing }, "small", "ink_blue",
-            730, 19)
+            730, 18)
     end
-    self:button(520, 636, 240, 44, "page_back", Content.gate.to_hall, "body")
+    self:button(520, 656, 240, 44, "page_back", Content.gate.to_hall, "body")
 end
 
 function App:render_completion()
@@ -1546,7 +1692,7 @@ function App:on_button(id)
         end
     elseif id == "hub_domain_1" or id == "hub_domain_2"
         or id == "hub_domain_3" or id == "hub_domain_4"
-        or id == "hub_domain_5" then
+        or id == "hub_domain_5" or id == "hub_domain_6" then
         self.hub_domain = tonumber(id:sub(12))
         self:log("hub domain " .. self.hub_domain)
     elseif id == "hub_codex" then self:go("codex")
@@ -1560,6 +1706,17 @@ function App:on_button(id)
     elseif id == "hub_mirrorroom" then self:open_mirror_room()
     elseif id == "hub_ferry_board" then
         self:open_ferry()
+    elseif id == "hub_timetable_board" then
+        self:open_timetable()
+    elseif id:sub(1, 8) == "tt_name_" then
+        local name = TIMETABLE_TASKS[tonumber(id:sub(9))]
+        if name and self.timetable and self.timetable.state == "open" then
+            self:timetable_cancel(name)
+        end
+    elseif id == "tt_run" then
+        if self.timetable and self.timetable.state == "open" then
+            self:timetable_run()
+        end
     elseif id:sub(1, 11) == "ferry_name_" then
         local name = self.ferry and self.ferry.order
             and self.ferry.order[tonumber(id:sub(12))]
@@ -1616,7 +1773,9 @@ function App:on_button(id)
     elseif id == "gate_primary" then
         if self.gate_view.level.acts and not self.practice then
             self.codex_leaf = nil
-            self.completion = (self.gate_view.level.id == Boss5.id
+            self.completion = (self.gate_view.level.id == Boss6.id
+                and Content.completion_d6)
+                or (self.gate_view.level.id == Boss5.id
                 and Content.completion_d5)
                 or (self.gate_view.level.id == Boss4.id
                 and Content.completion_d4)
@@ -1659,6 +1818,7 @@ function App:render()
     elseif s == "letterbox" then self:render_letter_box()
     elseif s == "mirrorroom" then self:render_mirror_room()
     elseif s == "ferry" then self:render_ferry()
+    elseif s == "timetable" then self:render_timetable()
     elseif s == "codex" then self:render_codex()
     elseif s == "chronicle" then self:render_chronicle()
     elseif s == "completion" then self:render_completion()
