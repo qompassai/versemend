@@ -891,4 +891,405 @@ end
     wrong_first_fail = "v2",
 }
 
+F.d3l1 = {
+    solution = [=[
+function make_stall()
+    local stall = {}
+    local services = {
+        double = function(n) return n * 2 end,
+        kind = function(v) return type(v) end,
+        greet = function(name) return "The lamp is lit, " .. name .. "." end,
+    }
+    function stall:register(name, fn)
+        if services[name] ~= nil then
+            return nil, "the stall already keeps a service named " .. name
+        end
+        if type(fn) ~= "function" then
+            return nil, "a service is a function"
+        end
+        services[name] = fn
+        return true
+    end
+    function stall:call(name, ...)
+        local fn = services[name]
+        if fn == nil then
+            return nil, "the stall keeps no service named " .. name
+        end
+        return fn(...)
+    end
+    return stall
+end
+
+function relay(...)
+    local pack = table.pack(...)
+    return function() return table.unpack(pack, 1, pack.n) end
+end
+]=],
+    wrong = [=[
+local services = {
+    double = function(n) return n * 2 end,
+    kind = function(v) return type(v) end,
+    greet = function(name) return "The lamp is lit, " .. name .. "." end,
+}
+
+function make_stall()
+    local stall = {}
+    function stall:register(name, fn)
+        if services[name] ~= nil then
+            return nil, "the stall already keeps a service named " .. name
+        end
+        if type(fn) ~= "function" then
+            return nil, "a service is a function"
+        end
+        services[name] = fn
+        return true
+    end
+    function stall:call(name, ...)
+        local fn = services[name]
+        if fn == nil then
+            return nil, "the stall keeps no service named " .. name
+        end
+        return fn(...)
+    end
+    return stall
+end
+
+function relay(...)
+    local a, b, c = ...
+    return function() return a, b, c end
+end
+]=],
+    wrong_first_fail = "a3",
+}
+
+F.d3l2 = {
+    solution = [=[
+function make_counter(start, step)
+    local count = start
+    return function()
+        count = count + step
+        return count
+    end
+end
+
+function make_row(n)
+    local row = {}
+    for i = 1, n do
+        local tally = 0
+        row[i] = function()
+            tally = tally + 1
+            return tally
+        end
+    end
+    return row
+end
+
+function row_diagnosis()
+    return "One shared upvalue: the tally was born outside the loop, so every lamp in the row holds the same flame. Mint the tally inside the loop, one for each lamp."
+end
+
+STEP_MAX = 100000
+
+local function descend(n, acc)
+    if n <= 0 then return acc end
+    if acc > STEP_MAX then return nil, "the stair climbs at most " .. STEP_MAX .. " steps" end
+    return descend(n - 1, acc + 1)
+end
+
+function walk(steps)
+    if type(steps) ~= "number" or steps ~= math.floor(steps) or steps < 0 then
+        return nil, "the stair is walked in whole steps, from zero up"
+    end
+    if steps > STEP_MAX then
+        return nil, "the stair climbs at most " .. STEP_MAX .. " steps"
+    end
+    return descend(steps, 0)
+end
+]=],
+    wrong = [=[
+function make_counter(start, step)
+    local count = start
+    return function()
+        count = count + step
+        return count
+    end
+end
+
+function make_row(n)
+    local row = {}
+    local tally = 0
+    -- the seam is here: one tally, born before the row —
+    -- every counter in the row closes over the same flame
+    for i = 1, n do
+        row[i] = function()
+            tally = tally + 1
+            return tally
+        end
+    end
+    return row
+end
+
+function row_diagnosis()
+    return "One shared upvalue: the tally was born outside the loop, so every lamp in the row holds the same flame. Mint the tally inside the loop, one for each lamp."
+end
+
+STEP_MAX = 100000
+
+local function descend(n, acc)
+    if n <= 0 then return acc end
+    if acc > STEP_MAX then return nil, "the stair climbs at most " .. STEP_MAX .. " steps" end
+    return descend(n - 1, acc + 1)
+end
+
+function walk(steps)
+    if type(steps) ~= "number" or steps ~= math.floor(steps) or steps < 0 then
+        return nil, "the stair is walked in whole steps, from zero up"
+    end
+    if steps > STEP_MAX then
+        return nil, "the stair climbs at most " .. STEP_MAX .. " steps"
+    end
+    return descend(steps, 0)
+end
+]=],
+    wrong_first_fail = "a1",
+}
+
+F.d3l3 = {
+    solution = [=[
+SealedHouse = {}
+
+function SealedHouse.new()
+    local house = {}
+    local counts = { door = 0, hearth = 0, stair = 0 }
+    function house:strike(lamp)
+        if counts[lamp] == nil then
+            return nil, "the house keeps no lamp named " .. tostring(lamp)
+        end
+        counts[lamp] = counts[lamp] + 1
+        return counts[lamp]
+    end
+    function house:count(lamp)
+        if counts[lamp] == nil then
+            return nil, "the house keeps no lamp named " .. tostring(lamp)
+        end
+        return counts[lamp]
+    end
+    return house
+end
+]=],
+    wrong = [=[
+SealedHouse = {}
+
+function SealedHouse.new()
+    local house = {}
+    local counts = { door = 0, hearth = 0, stair = 0 }
+    function house:strike(lamp)
+        if counts[lamp] == nil then
+            return nil, "the house keeps no lamp named " .. tostring(lamp)
+        end
+        counts[lamp] = counts[lamp] + 1
+        last_struck = lamp
+        return counts[lamp]
+    end
+    function house:count(lamp)
+        if counts[lamp] == nil then
+            return nil, "the house keeps no lamp named " .. tostring(lamp)
+        end
+        return counts[lamp]
+    end
+    return house
+end
+]=],
+    wrong_first_fail = "a2",
+}
+
+
+F.boss3_act1 = {
+    solution = [=[function greeters(names)
+    local row = {}
+    for i = 1, #names do
+        local name = names[i]
+        local lit = 0
+        row[i] = function()
+            lit = lit + 1
+            return name .. " lights their lamp (" .. lit .. ")"
+        end
+    end
+    return row
+end]=],
+}
+
+F.boss3_act2 = {
+    solution = [=[HANDLER_MAX = 8
+
+Letters = {}
+
+function Letters.new()
+    local box = {}
+    box._handlers = {}
+    box._live = {}
+    box._token_counter = 0
+
+    function box:on(event, fn)
+        if type(fn) ~= "function" then
+            return nil, "a handler is a function"
+        end
+        local list = box._handlers[event]
+        if not list then
+            list = {}
+            box._handlers[event] = list
+        end
+        if #list >= HANDLER_MAX then
+            return nil, "the event already holds " .. HANDLER_MAX .. " handlers"
+        end
+        box._token_counter = box._token_counter + 1
+        local token = box._token_counter
+        local entry = { token = token, fn = fn }
+        table.insert(list, entry)
+        box._live[token] = event
+        return token
+    end
+
+    function box:off(token)
+        local event = box._live[token]
+        if not event then
+            return false
+        end
+        local list = box._handlers[event]
+        for i, entry in ipairs(list) do
+            if entry.token == token then
+                table.remove(list, i)
+                break
+            end
+        end
+        box._live[token] = nil
+        return true
+    end
+
+    function box:emit(event, ...)
+        local args = table.pack(...)
+        local list = box._handlers[event]
+        if not list or #list == 0 then
+            return 0, {}
+        end
+        local snapshot = {}
+        for _, entry in ipairs(list) do
+            table.insert(snapshot, entry)
+        end
+        local delivered = 0
+        local errors = {}
+        for _, entry in ipairs(snapshot) do
+            local ok, err = pcall(entry.fn, table.unpack(args, 1, args.n))
+            if ok then
+                delivered = delivered + 1
+            else
+                table.insert(errors, tostring(err))
+            end
+        end
+        return delivered, errors
+    end
+
+    function box:count(event)
+        if event then
+            local list = box._handlers[event]
+            return list and #list or 0
+        else
+            local total = 0
+            for _, list in pairs(box._handlers) do
+                total = total + #list
+            end
+            return total
+        end
+    end
+
+    return box
+end]=],
+    wrong = [=[HANDLER_MAX = 8
+
+Letters = {}
+
+function Letters.new()
+    local box = {}
+    box._handlers = {}
+    box._live = {}
+    box._token_counter = 0
+
+    function box:on(event, fn)
+        if type(fn) ~= "function" then
+            return nil, "a handler is a function"
+        end
+        local list = box._handlers[event]
+        if not list then
+            list = {}
+            box._handlers[event] = list
+        end
+        if #list >= HANDLER_MAX then
+            return nil, "the event already holds " .. HANDLER_MAX .. " handlers"
+        end
+        box._token_counter = box._token_counter + 1
+        local token = box._token_counter
+        local entry = { token = token, fn = fn }
+        table.insert(list, entry)
+        box._live[token] = event
+        return token
+    end
+
+    function box:off(token)
+        local event = box._live[token]
+        if not event then
+            return false
+        end
+        local list = box._handlers[event]
+        for i, entry in ipairs(list) do
+            if entry.token == token then
+                table.remove(list, i)
+                break
+            end
+        end
+        box._live[token] = nil
+        return true
+    end
+
+    function box:emit(event, ...)
+        local args = table.pack(...)
+        local list = box._handlers[event]
+        if not list or #list == 0 then
+            return 0, {}
+        end
+        local snapshot = {}
+        for _, entry in ipairs(list) do
+            table.insert(snapshot, entry)
+        end
+        local delivered = 0
+        local errors = {}
+        for _, entry in ipairs(snapshot) do
+            local ok, err = pcall(entry.fn, table.unpack(args, 1, args.n))
+            if ok then
+                delivered = delivered + 1
+            else
+                table.insert(errors, tostring(err))
+                break
+            end
+        end
+        return delivered, errors
+    end
+
+    function box:count(event)
+        if event then
+            local list = box._handlers[event]
+            return list and #list or 0
+        else
+            local total = 0
+            for _, list in pairs(box._handlers) do
+                total = total + #list
+            end
+            return total
+        end
+    end
+
+    return box
+end]=],
+    wrong_first_fail = "a2",
+}
+
 return F

@@ -2,8 +2,8 @@
 -- interpreter (tests/run-all.lua) and inside the shipped binary
 -- (host --selftest): unit gates for the harness, the save, and the
 -- photosafety law, then a full scripted playthrough of the loop —
--- title, hall, six commissions, a backlash, two bosses, two seals,
--- both codex leaves working in the world as stations — asserting
+-- title, hall, nine commissions, a backlash, three bosses, three
+-- seals, the codex leaves working in the world as stations — asserting
 -- screens, verdicts, and the chronicle as it goes.
 -- Output: a transcript. The two runs' transcripts must be
 -- byte-identical; the harness diffs them.
@@ -26,6 +26,7 @@ function Selftest.run(platform_factory)
     local Levels = require("levels")
     local Boss = require("boss")
     local Boss2 = require("boss2")
+    local Boss3 = require("boss3")
     local Save = require("save")
     local Effects = require("effects")
     local F = require("fixtures")
@@ -129,6 +130,33 @@ function Selftest.run(platform_factory)
         false, "boss2-wrong")
     check("boss2-wrong-first-fail",
         boss2_wrong:find("test " .. F.boss2_act2.wrong_first_fail .. " FAIL",
+            1, true) ~= nil)
+
+    -- The third boss: both acts together, the same law.
+    local function boss3_unit(src1, src2, want, tag)
+        local sums, verdicts = {}, {}
+        for i = 1, 5 do
+            local record, passed = Gate.run(Boss3, { src1, src2 })
+            sums[i] = Gate.checksum(record)
+            verdicts[i] = passed
+        end
+        local stable = true
+        for i = 2, 5 do
+            if sums[i] ~= sums[1] or verdicts[i] ~= verdicts[1] then
+                stable = false
+            end
+        end
+        check(tag .. " verdict", verdicts[1] == want)
+        check(tag .. " deterministic-x5", stable)
+        emit("unit " .. tag .. " checksum " .. sums[1])
+        return Gate.run(Boss3, { src1, src2 })
+    end
+    boss3_unit(F.boss3_act1.solution, F.boss3_act2.solution, true,
+        "boss3-solution")
+    local boss3_wrong = boss3_unit(F.boss3_act1.solution, F.boss3_act2.wrong,
+        false, "boss3-wrong")
+    check("boss3-wrong-first-fail",
+        boss3_wrong:find("test " .. F.boss3_act2.wrong_first_fail .. " FAIL",
             1, true) ~= nil)
 
     -- ---- unit: the save round-trips, byte for byte ----
@@ -317,7 +345,7 @@ function Selftest.run(platform_factory)
         app.screen == "inndesk" and app.inn_desk.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after inndesk", app.screen == "hub")
-    click(255, 570) -- the Registrar's tab
+    click(186, 570) -- the Registrar's tab
     check("domain 2 board", app.hub_domain == 2)
 
     play_level(level_by_id.d2l1, 171, F.d2l1.solution, 2)
@@ -382,6 +410,76 @@ function Selftest.run(platform_factory)
     app.state.drafts["d2boss-act2"] = F.boss2_act2.solution
     app:persist()
 
+    -- The letter box before the third seal: present, and
+    -- honestly closed.
+    click(186, 535) -- The Letter Box
+    check("letterbox closed before the seal",
+        app.screen == "letterbox" and app.letter_box.state == "closed")
+    click(640, 602) -- back to the hall
+    check("hub after letterbox", app.screen == "hub")
+
+    -- Domain 3: the Keeper's second board.
+    click(278, 570) -- the third tab
+    check("domain 3 board", app.hub_domain == 3)
+
+    play_level(level_by_id.d3l1, 171, F.d3l1.solution, 2)
+    play_level(level_by_id.d3l2, 247, F.d3l2.solution, 3)
+    play_level(level_by_id.d3l3, 323, F.d3l3.solution, 2)
+
+    -- The third boss.
+    click(700, 399)
+    check("boss3 commission", app.screen == "commission")
+    click(1080, 717)
+    for _ = 1, 2 do click(640, 604) end
+    check("boss3 editor", app.screen == "editor")
+    set_buffer(1, F.boss3_act1.solution)
+    click(727, 84) -- Act II tab
+    set_buffer(2, F.boss3_act2.solution)
+    click(1045, 82)
+    check("boss3 gate pass",
+        app.screen == "gate" and app.gate_view.passed)
+    check("boss3 sealed", app.state.sealed.d3boss == true)
+    click(640, 714) -- See the Seal
+    check("completion3 reached", app.screen == "completion")
+    click(480, 664) -- The Chronicle
+    check("chronicle3 reached", app.screen == "chronicle")
+    click(640, 602) -- back to the hall
+    check("hub after boss3", app.screen == "hub")
+
+    -- The third leaf works in the world: the letter box is
+    -- kept by the player's own sealed subscription library.
+    click(186, 535) -- The Letter Box
+    check("letterbox open after the seal",
+        app.screen == "letterbox" and app.letter_box.state == "open")
+    click(360, 493) -- Ada lets the bell-rope go; the bell rings
+    check("letterbox Ada off, others heard",
+        app.letter_box.heard.Ada == 0
+            and app.letter_box.heard.Wren == 1
+            and app.letter_box.heard.Cy == 1)
+    click(360, 493) -- Ada takes the rope up again; the bell rings
+    check("letterbox Ada back on",
+        app.letter_box.heard.Ada == 1
+            and app.letter_box.heard.Wren == 2
+            and app.letter_box.heard.Cy == 2)
+    click(552, 493) -- Wren lets go; the bell rings
+    check("letterbox counts keep apart",
+        app.letter_box.heard.Ada == 2
+            and app.letter_box.heard.Wren == 2
+            and app.letter_box.heard.Cy == 3)
+    click(640, 602) -- back to the hall
+    check("hub after kept box", app.screen == "hub")
+
+    -- A later hand overwrites the sealed draft: the box
+    -- refuses honestly, and nothing crashes.
+    app.state.drafts["d3boss-act2"] = "Letters = {}"
+    app:persist()
+    click(186, 535)
+    check("letterbox broken draft refused",
+        app.screen == "letterbox" and app.letter_box.state == "broken")
+    click(640, 602)
+    app.state.drafts["d3boss-act2"] = F.boss3_act2.solution
+    app:persist()
+
     -- The chronicle survives a restart, in the same single file.
     local saved = platform.read_save()
     check("save exists", type(saved) == "string")
@@ -391,7 +489,9 @@ function Selftest.run(platform_factory)
         and parsed.sealed.d1l1 and parsed.sealed.d1l2
         and parsed.sealed.d1l3
         and parsed.sealed.d2l1 and parsed.sealed.d2l2
-        and parsed.sealed.d2l3 and parsed.sealed.d2boss)
+        and parsed.sealed.d2l3 and parsed.sealed.d2boss
+        and parsed.sealed.d3l1 and parsed.sealed.d3l2
+        and parsed.sealed.d3l3 and parsed.sealed.d3boss)
     local app2 = App.new(platform)
     check("restart lands on title", app2.screen == "title")
     app2:render()

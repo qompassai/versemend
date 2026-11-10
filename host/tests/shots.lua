@@ -98,7 +98,7 @@ function Shots.run(factory)
     beat("18-guestbook-absence")
     click(640, 602) -- back to the hall
     -- Domain 2: the Registrar's board, a commission, the second seal.
-    click(255, 570) -- the Registrar's tab
+    click(186, 570) -- the Registrar's tab
     beat("19-hub-domain2")
     click(700, 247) -- The Missing Plank
     beat("20-commission-d2")
@@ -125,6 +125,25 @@ function Shots.run(factory)
     beat("26-inndesk")
     click(360, 493) -- let Ada the first room
     beat("27-inndesk-evening")
+    click(640, 602) -- back to the hall
+    click(278, 570) -- the Keeper's third tab
+    beat("28-hub-domain3")
+    seal(Levels[7], 171, 2, { F.d3l1.solution })
+    seal(Levels[8], 247, 3, { F.d3l2.solution })
+    seal(Levels[9], 323, 2, { F.d3l3.solution })
+    local Boss3 = require("boss3")
+    seal(Boss3, 399, 2, { F.boss3_act1.solution, F.boss3_act2.solution })
+    beat("29-completion-d3")
+    click(480, 664) -- the chronicle, three domains
+    beat("30-chronicle-fuller")
+    click(640, 602) -- back to the hall
+    click(496, 543) -- the codex, three leaves filled
+    beat("31-codex-three-leaves")
+    click(640, 602) -- back to the hall
+    click(186, 535) -- the letter box, kept by the player's own kit
+    beat("32-letterbox")
+    click(360, 493) -- Ada lets the rope go; the bell rings for two
+    beat("33-letterbox-bell")
     return true
 end
 

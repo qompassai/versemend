@@ -1053,4 +1053,544 @@ end
     },
 }
 
+-- Domain 3 — Functions & closures. Kept by the Keeper of Lamps.
+-- Appended to the same Levels table: the hub boards one domain at
+-- a time, and the proof script's unit loop walks every level here.
+
+Levels[#Levels + 1] = {
+    id = "d3l1",
+    domain = 3,
+    number = 1,
+    title = "The Lamp Stall",
+    mechanism = "Functions are values",
+    verb = "Tend",
+    master = "The Keeper of Lamps",
+    brief = {
+        "The Keeper of Lamps keeps a stall at the hall door, and the",
+        "stall's stock is not oil or wicks. It is services: small",
+        "works, each one a function, kept under a name and handed",
+        "to whoever names it. A service the stall does not keep is",
+        "refused at the door — by name, with the reason spoken.",
+        "",
+        "Stock the stall, Apprentice. And because the stall also",
+        "carries messages down the road, learn its second craft:",
+        "a message relayed is a message kept whole — every value",
+        "it was given, silences included.",
+    },
+    demo = {
+        {
+            title = "Services are things",
+            lines = {
+                "A function is a value like any other: it can be kept in",
+                "a table under a name, and handed over when the name is",
+                "spoken. The stall is a table; the services are its",
+                "holdings; the name is the key.",
+            },
+            boxes = {
+                { text = "\"double\"", sub = "a function, kept" },
+                { text = "\"kind\"", sub = "a function, kept" },
+                { text = "\"greet\"", sub = "a function, kept" },
+            },
+        },
+        {
+            title = "The whole message",
+            lines = {
+                "A traveller hands the stall three things: a word, a",
+                "silence, and a word. A careless relay lays three places",
+                "and fills them as it pleases — the silence is where",
+                "careless relays go wrong. Count what you were given,",
+                "and give back exactly that.",
+            },
+            boxes = {
+                { text = "\"Ada\"", sub = "given" },
+                { text = "—", sub = "a silence, given" },
+                { text = "\"Bo\"", sub = "given" },
+            },
+        },
+    },
+    contract = "make_stall() -> stall\n"
+        .. "  A stall keeps services: functions stored under names.\n"
+        .. "  stall:register(name, fn) -> true, or nil, err when the\n"
+        .. "    name is already kept or fn is not a function.\n"
+        .. "  stall:call(name, ...) -> the service's own results, or\n"
+        .. "    nil, err when the stall keeps no service of that name.\n"
+        .. "  A new stall keeps three services: \"double\" (a number,\n"
+        .. "  doubled), \"kind\" (any value, its kind named), \"greet\"\n"
+        .. "  (a name, answered \"The lamp is lit, <name>.\").\n"
+        .. "relay(...) -> function\n"
+        .. "  Returns a function that, called with no arguments,\n"
+        .. "  returns exactly the values relay was given — all of\n"
+        .. "  them, in order, silences included.",
+    starter = [=[
+-- The Lamp Stall (Domain 3, Level 1)
+-- Contract: make_stall() -> stall; relay(...) -> function
+function make_stall()
+    local stall = {}
+    function stall:register(name, fn)
+        -- the seam is here: the stall chalks the name on a
+        -- card and keeps nothing; call never reads the card
+        return true
+    end
+    function stall:call(name, ...)
+        if name == "double" then
+            local n = ...
+            return n * 2
+        elseif name == "kind" then
+            local v = ...
+            return type(v)
+        elseif name == "greet" then
+            local who = ...
+            return "The lamp is lit, " .. who .. "."
+        end
+        return nil, "the stall keeps no service named " .. name
+    end
+    return stall
+end
+
+function relay(...)
+    -- the seam is here: three places are laid whatever the
+    -- message held — more is dropped, less is padded with air
+    local a, b, c = ...
+    return function() return a, b, c end
+end
+]=],
+    provides = { "make_stall", "relay" },
+    tests = {
+        { id = "v1", kind = "validation",
+          say = "The service \"double\" is wrong: 21 doubled is 42, and the stall keeps it.",
+          run = function(env)
+              local stall = env.make_stall()
+              return stall:call("double", 21) == 42
+          end },
+        { id = "v2", kind = "validation",
+          say = "The service \"kind\" is wrong: \"lamp\" is a string, nil is nil, true is boolean.",
+          run = function(env)
+              local stall = env.make_stall()
+              return stall:call("kind", "lamp") == "string"
+                  and stall:call("kind", nil) == "nil"
+                  and stall:call("kind", true) == "boolean"
+          end },
+        { id = "v3", kind = "validation",
+          say = "The service \"greet\" is wrong: Ada is greeted with the lamp lit.",
+          run = function(env)
+              local stall = env.make_stall()
+              return stall:call("greet", "Ada") == "The lamp is lit, Ada."
+          end },
+        { id = "v4", kind = "validation",
+          say = "A service the stall does not keep is refused: morse is not there.",
+          run = function(env)
+              local stall = env.make_stall()
+              local v, err = stall:call("morse", 1)
+              return v == nil and type(err) == "string"
+          end },
+        { id = "a1", kind = "adversarial",
+          say = "A new service can be registered at runtime: triple is kept and called.",
+          run = function(env)
+              local stall = env.make_stall()
+              stall:register("triple", function(n) return n * 3 end)
+              return stall:call("triple", 7) == 21
+          end },
+        { id = "a2", kind = "adversarial",
+          say = "A service cannot be overwritten: double remains doubled.",
+          run = function(env)
+              local stall = env.make_stall()
+              stall:register("double", function(n) return 0 end)
+              return stall:call("double", 3) == 6
+          end },
+        { id = "a3", kind = "adversarial",
+          say = "Two stalls keep their own services: s2's triple is not s1's.",
+          run = function(env)
+              local s1 = env.make_stall()
+              local s2 = env.make_stall()
+              s2:register("triple", function(n) return n * 3 end)
+              local v, err = s1:call("triple", 1)
+              return v == nil and type(err) == "string"
+          end },
+        { id = "v5", kind = "validation",
+          say = "The relay keeps the whole message: three values are returned in order.",
+          run = function(env)
+              local f = env.relay(1, 2, 3)
+              local a, b, c = f()
+              return a == 1 and b == 2 and c == 3
+          end },
+        { id = "v6", kind = "validation",
+          say = "The relay keeps an empty message: nothing is returned.",
+          run = function(env)
+              local f = env.relay()
+              return select("#", f()) == 0
+          end },
+        { id = "a4", kind = "adversarial",
+          say = "The relay keeps silences: nil is counted and returned.",
+          run = function(env)
+              local f = env.relay(nil, "x", nil)
+              local n = select("#", f())
+              local _, second = f()
+              return n == 3 and second == "x"
+          end },
+        { id = "a5", kind = "adversarial",
+          say = "The relay keeps functions: g is returned as g.",
+          run = function(env)
+              local g = function() return 1 end
+              local f = env.relay(g)
+              return f() == g
+          end },
+    },
+    hints = {
+        "Keep the services in a table inside make_stall, one table per stall: services[name] = fn. Call looks the name up; a missing name is the refusal.",
+        "register refuses a name already kept: if services[name] ~= nil then return nil, err end. What is kept is the function itself, called with the caller's own arguments.",
+        "For relay, count what you were given: local pack = table.pack(...); the returned function answers table.unpack(pack, 1, pack.n). The count rides along, so silences survive.",
+    },
+}
+
+Levels[#Levels + 1] = {
+    id = "d3l2",
+    domain = 3,
+    number = 2,
+    title = "The Lamp Factory",
+    mechanism = "Closures and upvalues",
+    verb = "Mint",
+    master = "The Keeper of Lamps",
+    brief = {
+        "Past the stall stands the factory, where lamps are minted",
+        "to order. A lamp is a small closure: it is born holding",
+        "its own oil — a count that no other lamp can drink from,",
+        "carried in the locals of its birthplace.",
+        "",
+        "Mint counters for the road, Apprentice, and learn the",
+        "factory's one disease by sight: a row of lamps all wired",
+        "to a single flame, every one of them showing the same",
+        "count. Then climb the long stair the way the tongue",
+        "allows — a hundred thousand steps, bounded, in tail form.",
+    },
+    demo = {
+        {
+            title = "Born holding",
+            lines = {
+                "A counter minted at the factory answers with a count",
+                "that lives in the locals of its making. Strike the",
+                "first lamp twice and the second once: the first says",
+                "two, the second says one. Each keeps what it was",
+                "born holding.",
+            },
+            boxes = {
+                { text = "lamp A: 2", sub = "its own oil" },
+                { text = "lamp B: 1", sub = "its own oil" },
+            },
+        },
+        {
+            title = "The row wired to one flame",
+            lines = {
+                "Here is a row minted carelessly: one tally, declared",
+                "before the row was built, and every counter in the",
+                "row closes over that same tally. Strike any lamp and",
+                "every lamp's count climbs. The disease has a name:",
+                "a shared upvalue.",
+            },
+            boxes = {
+                { text = "lamp 1: 3", sub = "one flame" },
+                { text = "lamp 2: 3", sub = "one flame" },
+                { text = "lamp 3: 3", sub = "one flame" },
+            },
+        },
+        {
+            title = "The long stair",
+            lines = {
+                "A walk of a hundred thousand steps is a loop wearing",
+                "a function's name — when the call stands in tail",
+                "position, each step costs no stack. The stair keeps",
+                "a named bound, STEP_MAX, proclaimed at the door; past",
+                "the bound, the walker refuses, and says so.",
+            },
+            boxes = {
+                { text = "STEP_MAX", sub = "100000, proclaimed" },
+                { text = "walk(100001)", sub = "nil, err — refused" },
+            },
+        },
+    },
+    contract = "make_counter(start, step) -> function\n"
+        .. "  Each call of the returned function adds step to its\n"
+        .. "  own count and returns the new count. The first call\n"
+        .. "  answers start + step. Counters minted apart count\n"
+        .. "  apart.\n"
+        .. "make_row(n) -> array of functions\n"
+        .. "  n counters in a row; the i-th counter answers its\n"
+        .. "  own call count, from 1. Called in any order, each\n"
+        .. "  keeps its own tally.\n"
+        .. "row_diagnosis() -> string\n"
+        .. "  The diagnosis of the shared row, in writing: it\n"
+        .. "  names the shared upvalue as the disease.\n"
+        .. "STEP_MAX = 100000\n"
+        .. "walk(steps) -> steps, or nil, err\n"
+        .. "  Walks exactly steps steps in tail form and answers\n"
+        .. "  steps. Refuses, with nil, err, a count past STEP_MAX\n"
+        .. "  or below 0 — the refusal is spoken before any\n"
+        .. "  walking is done.",
+    starter = [=[
+-- The Lamp Factory (Domain 3, Level 2)
+-- Contract: make_counter / make_row / row_diagnosis /
+--           STEP_MAX / walk
+function make_counter(start, step)
+    local count = start
+    return function()
+        count = count + step
+        return count
+    end
+end
+
+function make_row(n)
+    local row = {}
+    local tally = 0
+    -- the seam is here: one tally, born before the row —
+    -- every counter in the row closes over the same flame
+    for i = 1, n do
+        row[i] = function()
+            tally = tally + 1
+            return tally
+        end
+    end
+    return row
+end
+
+function row_diagnosis()
+    -- the seam is here: the diagnosis has not been made
+    return "The row is wired as it should be."
+end
+
+STEP_MAX = 100000
+
+function walk(steps)
+    -- the seam is here: the climb is not in tail form and
+    -- no bound is kept — the stack pays for every step,
+    -- and any count is climbed, however far it reaches
+    if steps == 0 then return 0 end
+    return 1 + walk(steps - 1)
+end
+
+]=],
+    provides = { "make_counter", "make_row", "row_diagnosis", "STEP_MAX", "walk" },
+    tests = {
+        { id = "v1", kind = "validation",
+          say = "The counter is wrong: the first call answers 1, the second 2, the third 3.",
+          run = function(env)
+              local c = env.make_counter(0, 1)
+              return c() == 1 and c() == 2 and c() == 3
+          end },
+        { id = "v2", kind = "validation",
+          say = "Two counters count apart: a starts at 10, b at 0, and the calls are interleaved.",
+          run = function(env)
+              local a = env.make_counter(10, 5)
+              local b = env.make_counter(0, 2)
+              a()
+              a()
+              local bb = b()
+              return a() == 25 and bb == 2
+          end },
+        { id = "v3", kind = "validation",
+          say = "A counter in the row answers its own tally: the second counter, struck three times, says 1, 2, 3.",
+          run = function(env)
+              local row = env.make_row(3)
+              return row[2]() == 1 and row[2]() == 2 and row[2]() == 3
+          end },
+        { id = "a1", kind = "adversarial",
+          say = "The row is wired to one flame: the first lamp is struck twice, then the second and third once each, and all three answer 1.",
+          run = function(env)
+              local row = env.make_row(3)
+              row[1]()
+              row[1]()
+              local other = row[2]()
+              local third = row[3]()
+              return other == 1 and third == 1
+          end },
+        { id = "a2", kind = "adversarial",
+          say = "The diagnosis names the shared upvalue: the tally was born outside the loop.",
+          run = function(env)
+              local d = env.row_diagnosis():lower()
+              return d:find("shared", 1, true) ~= nil and d:find("upvalue", 1, true) ~= nil
+          end },
+        { id = "v4", kind = "validation",
+          say = "The stair walks the steps: 0 steps is 0, 5000 steps is 5000.",
+          run = function(env)
+              return env.walk(0) == 0 and env.walk(5000) == 5000
+          end },
+        { id = "a3", kind = "adversarial",
+          say = "STEP_MAX is proclaimed at the door: 100000 steps.",
+          run = function(env)
+              return env.STEP_MAX == 100000
+          end },
+        { id = "a4", kind = "adversarial",
+          say = "The stair refuses a count past STEP_MAX: 100001 steps is refused before walking.",
+          run = function(env)
+              local v, err = env.walk(env.STEP_MAX + 1)
+              return v == nil and type(err) == "string"
+          end },
+        { id = "a5", kind = "adversarial",
+          say = "The stair refuses a negative count: -5 steps is refused before walking.",
+          run = function(env)
+              local v, err = env.walk(-5)
+              return v == nil and type(err) == "string"
+          end },
+    },
+    hints = {
+        "Each counter is born in make_counter's own call: the count is a local of that call, and the returned function is its only keeper.",
+        "Mint the tally inside the loop, one per lamp: for i = 1, n do local tally = 0; row[i] = function() ... end end. A local born in the loop body is born again each round.",
+        "walk descends by a helper whose recursive call is the last thing it does — return descend(n - 1, acc + 1) — and refuses before descending when steps > STEP_MAX.",
+    },
+}
+
+Levels[#Levels + 1] = {
+    id = "d3l3",
+    domain = 3,
+    number = 3,
+    title = "The Sealed House",
+    mechanism = "Scope discipline",
+    verb = "Seal",
+    master = "The Keeper of Lamps",
+    brief = {
+        "At the lane's end stands a house whose lamps are struck",
+        "from a book kept inside it — three lamps: door, hearth,",
+        "and stair. The house's first keeper wrote the book in",
+        "haste, and names slipped out of it: a leftover table",
+        "proclaimed to the whole parish, a count that any later",
+        "hand can move, a note struck in a stranger's margin.",
+        "",
+        "Seal the house, Apprentice. Every name a program speaks",
+        "lives somewhere stated: proclaimed on purpose, or kept",
+        "local. What leaks cannot be reviewed, and what cannot",
+        "be reviewed cannot be trusted.",
+    },
+    demo = {
+        {
+            title = "The name spoken aloud",
+            lines = {
+                "A name written without its local is not kept — it is",
+                "proclaimed. It stands in the environment where every",
+                "later program can read it, move it, and lean on it",
+                "without ever saying so. Three such names slipped out",
+                "of this house's first draft.",
+            },
+            boxes = {
+                { text = "lit = {}", sub = "proclaimed, unmeant" },
+                { text = "counts", sub = "proclaimed at the building" },
+                { text = "last_struck", sub = "proclaimed at the striking" },
+            },
+        },
+        {
+            title = "The sealed house",
+            lines = {
+                "Sealed, the house keeps its counts in the locals of",
+                "its making. The house itself shows only its methods;",
+                "its state rides in upvalues, where no other hand can",
+                "reach it and no audit finds a name out of place.",
+            },
+            boxes = {
+                { text = "house:strike", sub = "a method" },
+                { text = "house:count", sub = "a method" },
+                { text = "the counts", sub = "upvalues, unshown" },
+            },
+        },
+    },
+    contract = "SealedHouse.new() -> house\n"
+        .. "  A house keeps three lamps: \"door\", \"hearth\",\n"
+        .. "  \"stair\".\n"
+        .. "  house:strike(lamp) -> that lamp's new count, or\n"
+        .. "    nil, err for a lamp the house does not keep.\n"
+        .. "  house:count(lamp) -> that lamp's count, or nil, err.\n"
+        .. "  A house proclaims nothing: no name escapes its\n"
+        .. "  making — not at its building, not at its striking.",
+    starter = [=[
+-- The Sealed House (Domain 3, Level 3)
+-- Contract: SealedHouse.new() -> house
+lit = {}
+
+SealedHouse = {}
+
+function SealedHouse.new()
+    local house = {}
+    counts = { door = 0, hearth = 0, stair = 0 }
+    function house:strike(lamp)
+        if counts[lamp] == nil then
+            return nil, "the house keeps no lamp named " .. tostring(lamp)
+        end
+        counts[lamp] = counts[lamp] + 1
+        last_struck = lamp
+        return counts[lamp]
+    end
+    function house:count(lamp)
+        if counts[lamp] == nil then
+            return nil, "the house keeps no lamp named " .. tostring(lamp)
+        end
+        return counts[lamp]
+    end
+    return house
+end
+
+provides = { "SealedHouse" }
+]=],
+    provides = { "SealedHouse" },
+    tests = {
+        { id = "a2", kind = "adversarial",
+          say = "The diagnosis names the shared upvalue: the tally was born outside the loop.",
+          run = function(env)
+              local snap = {}
+              for k in pairs(env) do
+                  snap[k] = true
+              end
+              local h = env.SealedHouse.new()
+              h:strike("door")
+              h:count("door")
+              h:strike("hearth")
+              h:count("hearth")
+              h:strike("stair")
+              h:count("stair")
+              for k in pairs(env) do
+                  if not snap[k] then
+                      return false
+                  end
+              end
+              return true
+          end },
+        { id = "v1", kind = "validation",
+          say = "The counter is wrong: the first call answers 1, the second 2, the third 3.",
+          run = function(env)
+              local h = env.SealedHouse.new()
+              return h:strike("door") == 1 and h:strike("door") == 2 and h:count("door") == 2 and h:count("hearth") == 0
+          end },
+        { id = "v2", kind = "validation",
+          say = "Two counters count apart: a starts at 10, b at 0, and the calls are interleaved.",
+          run = function(env)
+              local h = env.SealedHouse.new()
+              local v, err = h:strike("roof")
+              local v2, err2 = h:count("roof")
+              return v == nil and type(err) == "string" and v2 == nil and type(err2) == "string"
+          end },
+        { id = "a1", kind = "adversarial",
+          say = "The row is wired to one flame: the first lamp is struck twice, then the second and third once each, and all three answer 1.",
+          run = function(env)
+              local h = env.SealedHouse.new()
+              h:strike("stair")
+              for _, value in pairs(h) do
+                  if type(value) ~= "function" then
+                      return false
+                  end
+              end
+              return true
+          end },
+        { id = "a3", kind = "adversarial",
+          say = "STEP_MAX is proclaimed at the door: 100000 steps.",
+          run = function(env)
+              local h1 = env.SealedHouse.new()
+              local h2 = env.SealedHouse.new()
+              h1:strike("door")
+              h1:strike("door")
+              return h2:count("door") == 0 and h1:count("door") == 2
+          end },
+    },
+    hints = {
+        "A name assigned without local is proclaimed to the whole environment. The gate's audit reads the environment after your program loads — and this suite reads it again after the house is used.",
+        "Keep the counts in a local table born inside new(): each house closes over its own counts, and nothing outside new() can reach them.",
+        "A house shows only its methods. If a value rides in the house table it is a field any hand can read or move; state belongs in upvalues.",
+    },
+}
+
+
 return Levels

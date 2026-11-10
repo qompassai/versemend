@@ -84,11 +84,16 @@ Content.hub = {
     chronicle_button = "The Chronicle",
     guest_book_button = "The Guest Book",
     inn_desk_button = "The Inn Desk",
+    letter_box_button = "The Letter Box",
     domain_tab_d1 = "Domain 1",
     domain_tab_d2 = "Domain 2",
+    domain_tab_d3 = "Domain 3",
     board_note_d2 = "Domain 2 — Tables, the one structure, kept by the Registrar.",
+    board_note_d3 = "Domain 3 — Functions & closures, kept by the Keeper of Lamps.",
     boss_locked_d2 = "The Borderless Inn — silent until the three works are sealed",
     boss_open_d2 = "The Borderless Inn — the boss of Domain 2",
+    boss_locked_d3 = "The Guest Who Stayed — silent until the three works are sealed",
+    boss_open_d3 = "The Guest Who Stayed — the boss of Domain 3",
     domain_locked_note = "Domain 1 stands first: the Hollow Guest has not fallen.",
 }
 
@@ -122,6 +127,40 @@ Content.inn_desk = {
     given_back = "has given the room back.",
     full = "The inn is full — the count was kept, and no room was invented.",
     house_line = "The house: %s",
+    back = "Return to the Hall",
+}
+
+Content.letter_box = {
+    title = "The Letter Box",
+    closed_lines = {
+        "The parish letter box stands by the Keeper's plate,",
+        "its lists empty. Letters come and go, but no hand",
+        "keeps the subscriptions — who hears the bell, in",
+        "what order, and what becomes of a round whose",
+        "bearer fails on the road.",
+        "",
+        "When the Sealed Letter Kit is kept — the Guest Who",
+        "Stayed faced, the technique sealed — this box will",
+        "be kept by your own library, and its bell rung by",
+        "your own rounds.",
+    },
+    open_intro = {
+        "The box is kept now by your own Sealed Letter Kit — the",
+        "program you proved at the gate, working at the door.",
+        "Press a name to strike a resident off the bell list, or",
+        "take them up again; the bell rings for whoever hears it:",
+    },
+    broken_lines = {
+        "The kept kit does not turn. The inscription in the",
+        "chronicle no longer runs — a later hand has",
+        "overwritten the sealed draft. Seal the Guest Who",
+        "Stayed again, and the box will keep itself once",
+        "more.",
+    },
+    hears = "hears the bell",
+    deaf = "does not hear the bell",
+    took_up = "takes up the bell-rope again.",
+    let_go = "lets the bell-rope go.",
     back = "Return to the Hall",
 }
 
@@ -194,6 +233,7 @@ Content.seal = {
     level = "The commission is sealed and entered in the chronicle.",
     boss = "The boss has fallen. Domain 1 is sealed.",
     boss_d2 = "The boss has fallen. Domain 2 is sealed.",
+    boss_d3 = "The boss has fallen. Domain 3 is sealed.",
 }
 
 Content.codex_empty = {
@@ -237,6 +277,22 @@ Content.codex_d2 = {
     loot_line = "Kept in the grimoire: The Innkeeper's Keys — the allocation library.",
 }
 
+Content.codex_many = {
+    spread = "The spread: leaves I, II and III are filled. Eleven leaves wait, blank.",
+}
+
+Content.codex_d3 = {
+    title = "Domain 3 — the technique is yours",
+    spread = "The spread: leaf III is filled. Thirteen leaves wait, blank.",
+    entry_title = "A closure keeps what it was born holding",
+    lines = {
+        "Know which variables your functions carry. It works",
+        "because shared state is not wrong — *unnoticed*",
+        "shared state is.",
+    },
+    loot_line = "Kept in the grimoire: The Sealed Letter Kit — the subscription library.",
+}
+
 Content.chronicle = {
     title = "The Guild Chronicle",
     empty = "Blank pages, honestly kept. An entry exists only when its proof has been seen.",
@@ -248,6 +304,10 @@ Content.chronicle = {
     d2l2 = "Domain 2, second work — The Missing Plank. Sealed at the gate.",
     d2l3 = "Domain 2, third work — Three Walks. Sealed at the gate.",
     d2boss = "Domain 2, the boss — The Borderless Inn has fallen. The Innkeeper's Keys are kept.",
+    d3l1 = "Domain 3, first work — The Lamp Stall. Sealed at the gate.",
+    d3l2 = "Domain 3, second work — The Lamp Factory. Sealed at the gate.",
+    d3l3 = "Domain 3, third work — The Sealed House. Sealed at the gate.",
+    d3boss = "Domain 3, the boss — The Guest Who Stayed has fallen. The Sealed Letter Kit is kept.",
     closing = "The chronicle's next pages are blank — honestly. The road continues beyond this slice of the kingdom.",
 }
 
@@ -272,6 +332,19 @@ Content.completion_d2 = {
         "",
         "\"A register with holes in it cannot count itself. So",
         "the count is yours to keep — and now you keep it.\"",
+    },
+    to_title = "Return to the Title",
+}
+
+Content.completion_d3 = {
+    title = "DOMAIN 3 — SEALED",
+    lines = {
+        "The Keeper sets the Sealed Letter Kit on the great",
+        "table, beside the census and the roll.",
+        "",
+        "\"A closure keeps what it was born holding. Mint",
+        "your lamps deliberately, Apprentice, and name what",
+        "they share — the parish runs on your wiring now.\"",
     },
     to_title = "Return to the Title",
 }
