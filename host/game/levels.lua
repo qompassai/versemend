@@ -2250,4 +2250,1153 @@ GrandHouse = define_class("GrandHouse", TallHouse)
     }
 }
 
+-- Domain 5 — Iterators & the generic for. Kept by the
+-- Ferryman. Appended to the same Levels table, on the
+-- Domain 4 pattern.
+
+-- Domain 5 entry d5l1: By Hand (with the Ferryman's Ledger)
+-- Master: The Ferryman
+-- Mechanism: The protocol & stateless iterators
+-- Verb: Walk
+
+Levels[#Levels + 1] = {
+    id = "d5l1",
+    domain = 5,
+    number = 1,
+    title = "By Hand",
+    mechanism = "The protocol & stateless iterators",
+    verb = "Walk",
+    master = "The Ferryman",
+    brief = {
+        "I am the Ferryman, and my craft is the journey itself:",
+        "one step at a time, each step answering the last. Every",
+        "crossing this river makes is a contract among three",
+        "values — the step, the state it walks, and the place it",
+        "has reached — and the contract holds only while all",
+        "three keep their parts.",
+        "",
+        "Take up the Guest Ledger — the first loot of this road —",
+        "and learn its walks: forward, backward, and by lamplight,",
+        "each written by hand before it is trusted to the loop."
+    },
+    demo = {
+        {
+            title = "Three values, one journey",
+            lines = {
+                "Every generic for is three values keeping a contract:",
+                "the iterator function, the invariant state, and the",
+                "control variable. On this road the control is lent,",
+                "never owned — a body that needs a cursor of its own",
+                "declares a local inside the loop."
+            },
+            boxes = {
+                { text = "walk_step", sub = "iterator function" },
+                { text = "ledger", sub = "invariant state" },
+                { text = "control", sub = "lent value" }
+            }
+        },
+        {
+            title = "By hand",
+            lines = {
+                "Written out by hand — a while-true loop holding the",
+                "iterator, the state, and the control in plain sight —",
+                "the walk agrees with the generic for step for step.",
+                "A step-tracer records both, and the traces are one."
+            },
+            boxes = {
+                { text = "while true do", sub = "loop" },
+                { text = "local state, control", sub = "explicit state" },
+                { text = "step(state, control)", sub = "protocol step" }
+            }
+        },
+        {
+            title = "The Ferryman's Ledger",
+            lines = {
+                "A stateless step carries everything in its state and",
+                "allocates nothing per journey: one shared function,",
+                "the ledger itself as the state. Its walks run",
+                "forward, in reverse, and filtered to lamplit guests."
+            },
+            boxes = {
+                { text = "ledger_forward", sub = "forward walk" },
+                { text = "ledger_reverse", sub = "reverse walk" },
+                { text = "ledger_lit", sub = "filtered walk" }
+            }
+        }
+    },
+    contract = [[
+A ledger is an array of entries { name = <string>, seat = <number>, lamp = <boolean> }.
+
+walk_step(state, control) -> next_control, entry | nil
+  The protocol's step, stateless: state is the ledger, control is
+  the index of the last entry yielded (0 before the first).
+  Returns control + 1 and that entry, or nil when the journey
+  is done — and nil again on every later call. A control at or
+  past the ledger's end answers nil.
+
+trace_for(ledger, record) -> trace string
+  Walks the ledger with the generic for over the triple
+  (walk_step, ledger, 0). The trace is "1:Ada,2:Wren,3:Cy" —
+  index, colon, name, joined by commas; an empty ledger traces "".
+  If record is given it is called at each step as record(index, name).
+
+trace_hand(ledger, record) -> trace string
+  The same walk written by hand: a while-true loop holding the
+  iterator, the state, and the control in locals, ending when the
+  step answers nil. The control is a lent value: it changes only
+  by the step's own answer, never by the body's hand; a body that
+  needs a cursor of its own declares a local inside the loop.
+  Trace and record calls identical to trace_for, step for step.
+
+ledger_forward(ledger) -> walk_step, ledger, 0
+  The factory allocates nothing: the step it returns is the one
+  shared walk_step, and the state is the ledger itself.
+
+ledger_reverse(ledger) -> step, ledger, #ledger + 1
+  Walks the ledger from its last entry to its first.
+
+ledger_lit(ledger) -> step, ledger, 0
+  Walks only the entries whose lamp is true (lit), in order.
+]],
+    starter = [[
+-- By Hand (Domain 5, Level 1) — repair
+-- Contract: walk_step / trace_for / trace_hand /
+-- ledger_forward / ledger_reverse / ledger_lit
+function walk_step(state, control)
+  local next_control = control + 1
+  local entry = state[next_control]
+  if entry == nil then return nil end
+  return next_control, entry
+end
+
+function trace_for(ledger, record)
+  local parts = {}
+  for index, entry in walk_step, ledger, 0 do
+    parts[#parts + 1] = index .. ":" .. entry.name
+    if record ~= nil then record(index, entry.name) end
+  end
+  return table.concat(parts, ",")
+end
+
+function trace_hand(ledger, record)
+  -- the seam is here: the hand form does not hold the
+  -- triple at all — it reads the ledger by its own
+  -- index, so what it traces is its own reading, not
+  -- the protocol's walk, and the two forms can drift
+  local parts = {}
+  local index = 0
+  while true do
+    index = index + 1
+    local entry = ledger[index]
+    if entry == nil then break end
+    parts[#parts + 1] = index .. ":" .. entry.name
+    if record ~= nil then record(index, entry.name) end
+  end
+  return table.concat(parts, ",")
+end
+
+function ledger_forward(ledger)
+  return walk_step, ledger, 0
+end
+
+local function reverse_step(state, control)
+  local next_control = control - 1
+  if next_control < 1 then return nil end
+  local entry = state[next_control]
+  if entry == nil then return nil end
+  return next_control, entry
+end
+
+function ledger_reverse(ledger)
+  -- the seam is here: the reverse factory hands back
+  -- the forward walk — the ledger is walked from its
+  -- first entry, not from its last
+  return walk_step, ledger, 0
+end
+
+local function lit_step(state, control)
+  local next_control = control
+  while true do
+    next_control = next_control + 1
+    local entry = state[next_control]
+    if entry == nil then return nil end
+    if entry.lamp then return next_control, entry end
+  end
+end
+
+function ledger_lit(ledger)
+  return lit_step, ledger, 0
+end
+]],
+
+    provides = {
+        "walk_step",
+        "trace_for",
+        "trace_hand",
+        "ledger_forward",
+        "ledger_reverse",
+        "ledger_lit"
+    },
+    tests = {
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The generic for traces the ledger forward, step for step: Ada, Wren, Cy.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                return env.trace_for(ledger) == "1:Ada,2:Wren,3:Cy"
+            end
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "The hand-written walk and the generic for agree exactly, and the step-tracer records one trace for both.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                local rec1, rec2 = {}, {}
+                local function record1(idx, name) table.insert(rec1, idx .. ":" .. name) end
+                local function record2(idx, name) table.insert(rec2, idx .. ":" .. name) end
+                local t1 = env.trace_for(ledger, record1)
+                local t2 = env.trace_hand(ledger, record2)
+                local expected = { "1:Ada", "2:Wren", "3:Cy" }
+                return t1 == t2 and t1 == "1:Ada,2:Wren,3:Cy" and
+                       table.concat(rec1, ",") == table.concat(expected, ",") and
+                       table.concat(rec2, ",") == table.concat(expected, ",")
+            end
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "Walked by the forward triple, the ledger gives up its guests in their order.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                local names = {}
+                for control, entry in env.ledger_forward(ledger) do
+                    table.insert(names, entry.name)
+                end
+                return table.concat(names, ",") == "Ada,Wren,Cy"
+            end
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "Walked by the reverse triple, the ledger gives up its guests last-to-first.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                local names = {}
+                for control, entry in env.ledger_reverse(ledger) do
+                    table.insert(names, entry.name)
+                end
+                return table.concat(names, ",") == "Cy,Wren,Ada"
+            end
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "Walked by lamplight, the ledger yields only the guests whose lamps are lit.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                local names = {}
+                for control, entry in env.ledger_lit(ledger) do
+                    table.insert(names, entry.name)
+                end
+                return table.concat(names, ",") == "Ada,Wren"
+            end
+        },
+        {
+            id = "v6",
+            kind = "validation",
+            say = "The step itself, called by hand, advances the control and yields the entry it lands on.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                local next_control, entry = env.walk_step(ledger, 0)
+                local next_control2, entry2 = env.walk_step(ledger, 1)
+                return next_control == 1 and entry.name == "Ada" and
+                       next_control2 == 2 and entry2.name == "Wren"
+            end
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "An empty ledger traces empty in both forms, and its forward walk yields nothing at all.",
+            run = function(env)
+                local ledger = {}
+                return env.trace_for(ledger) == "" and env.trace_hand(ledger) == "" and
+                       (function()
+                           local count = 0
+                           for control, entry in env.ledger_forward(ledger) do
+                               count = count + 1
+                           end
+                           return count == 0
+                       end)()
+            end
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "Past the ledger's end the step answers nil — and nil again when it is asked again.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                local next_control, entry = env.walk_step(ledger, 10)
+                local next_control2, entry2 = env.walk_step(ledger, 10)
+                return next_control == nil and entry == nil and
+                       next_control2 == nil and entry2 == nil
+            end
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "The factories allocate once: forward returns one shared step and the ledger itself as state, and reverse likewise shares its step.",
+            run = function(env)
+                local ledger_a = {{ name = "A", seat = 1, lamp = true }}
+                local ledger_b = {{ name = "B", seat = 2, lamp = true }}
+                local step_a, state_a, _ = env.ledger_forward(ledger_a)
+                local step_b, state_b, _ = env.ledger_forward(ledger_b)
+                local step_rev_a, state_rev, _ = env.ledger_reverse(ledger_a)
+                local step_rev_b = env.ledger_reverse(ledger_b)
+                return step_a == step_b and step_rev_a == step_rev_b and
+                       state_a == ledger_a and state_b == ledger_b and state_rev == ledger_a
+            end
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "Neither walk writes on the ledger: every name, seat, and lamp stands as it stood.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                local original = {
+                    name = { ledger[1].name, ledger[2].name, ledger[3].name },
+                    seat = { ledger[1].seat, ledger[2].seat, ledger[3].seat },
+                    lamp = { ledger[1].lamp, ledger[2].lamp, ledger[3].lamp },
+                    count = #ledger
+                }
+                env.trace_for(ledger)
+                env.trace_hand(ledger)
+                return ledger[1].name == original.name[1] and
+                       ledger[1].seat == original.seat[1] and
+                       ledger[1].lamp == original.lamp[1] and
+                       ledger[2].name == original.name[2] and
+                       ledger[2].seat == original.seat[2] and
+                       ledger[2].lamp == original.lamp[2] and
+                       ledger[3].name == original.name[3] and
+                       ledger[3].seat == original.seat[3] and
+                       ledger[3].lamp == original.lamp[3] and
+                       #ledger == original.count
+            end
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "A control flung past the end of the ledger is answered calmly, with nil.",
+            run = function(env)
+                local ledger = {
+                    { name = "Ada", seat = 4, lamp = true },
+                    { name = "Wren", seat = 7, lamp = true },
+                    { name = "Cy", seat = 2, lamp = false }
+                }
+                local next_control, entry = env.walk_step(ledger, 99)
+                return next_control == nil and entry == nil
+            end
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "The lamplight walk steps over the dark places at both ends and yields the one lit guest between them.",
+            run = function(env)
+                local ledger = {
+                    { name = "Dark1", seat = 1, lamp = false },
+                    { name = "Lit", seat = 2, lamp = true },
+                    { name = "Dark2", seat = 3, lamp = false }
+                }
+                local names = {}
+                for control, entry in env.ledger_lit(ledger) do
+                    table.insert(names, entry.name)
+                end
+                return table.concat(names, ",") == "Lit"
+            end
+        }
+    },
+    hints = {
+        "trace_hand holds the triple in three locals — iterator, state, control — and lets the step's own answer move the control; it never reads the ledger itself.",
+        "the reverse step counts down from #ledger + 1: each call answers control - 1 and that entry, and answers nil below 1.",
+        "one local step function per walk, defined once at the program's top: the factories return that same function every time, with the ledger itself as the state."
+    }
+}
+
+-- Domain 5 entry d5l2: Windows and Chunks / The Deep Walk
+-- Master: The Ferryman
+-- Mechanism: Closure iterators and their cost; coroutine iterators (first sight)
+-- Verb: Carry
+
+Levels[#Levels + 1] = {
+    id = "d5l2",
+    domain = 5,
+    number = 2,
+    title = "Windows and Chunks",
+    mechanism = "Closure & coroutine iterators",
+    verb = "Carry",
+    master = "The Ferryman",
+    brief = {
+        "A stateless step is a fine oar, but some journeys carry",
+        "their state with them. A closure iterator is a boat: its",
+        "upvalues are the cargo, and a fresh boat is minted for",
+        "every journey — what one journey abandons, no other",
+        "journey inherits.",
+        "",
+        "And below the river, the Ferryman walks the drowned",
+        "orchard: a traversal written as straight-line code inside",
+        "a coroutine, pulled one value at a time by a plain for.",
+        "Every journey here states its length: YIELD_MAX, and no",
+        "walk yields past it.",
+    },
+    demo = {
+        {
+            title = "Windows that slide",
+            lines = {
+                "A closure holds the sequence, the window's size, and",
+                "the place the next window opens. Each yield is a",
+                "fresh table — a window the traveller may keep.",
+            },
+            boxes = {
+                { text = "{1, 2, 3}", sub = "the first window" },
+                { text = "{2, 3, 4}", sub = "slid by one" },
+                { text = "YIELD_MAX", sub = "the stated length" }
+            }
+        },
+        {
+            title = "Chunks that march",
+            lines = {
+                "A chunk walk does not slide: each chunk begins where",
+                "the last one ended. The final chunk may be short —",
+                "the journey ends after it, honestly.",
+            },
+            boxes = {
+                { text = "{1, 2}", sub = "the first chunk" },
+                { text = "{3, 4}", sub = "the second" },
+                { text = "{5}", sub = "the short final chunk" }
+            }
+        },
+        {
+            title = "The deep walk",
+            lines = {
+                "Inside a coroutine the traversal reads top-down, as",
+                "it was written: visit the node, then walk each child.",
+                "Outside, a plain for pulls the values out one by one.",
+            },
+            boxes = {
+                { text = "root", sub = "yielded first" },
+                { text = "children", sub = "in their order" },
+                { text = "coroutine", sub = "the walking thread" }
+            }
+        }
+    },
+    contract = [[
+YIELD_MAX -> 128, the stated length of every journey in
+  this commission. No iterator here yields more than
+  YIELD_MAX values; asked for more, it ends the journey
+  (answers nil) — a refusal, not a drowning.
+
+windows(seq, size) -> iterator | nil, err
+  size is a whole number of at least 1; anything else is
+  answered nil, err. Returns a closure iterator yielding
+  successive sliding windows over the sequence seq (an
+  array): each yield is a fresh table holding size
+  consecutive values, advancing by one, while a whole
+  window remains. A sequence shorter than the window
+  yields one short window — the whole sequence — and
+  the journey ends. A fresh iterator is minted
+  per journey: abandoning one journey leaks no state
+  into the next.
+
+chunks(seq, size) -> iterator | nil, err
+  As windows, but the windows do not overlap: each chunk
+  begins where the last ended, and the final chunk may
+  be short.
+
+deep_walk(tree) -> iterator | nil, err
+  tree is a node { value = <any>, children = <array of
+  nodes, or nil> }; anything else is answered nil, err.
+  Returns an iterator (a coroutine, consumed by a plain
+  for) yielding each node's value in the walk's order:
+  a node before its children, children in their order.
+  The yield count is bounded by YIELD_MAX.
+  ]],
+    starter = [[
+YIELD_MAX = 128
+
+local function check_size(size)
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    return nil, "a walk needs a whole size of at least one"
+  end
+  return true
+end
+
+function windows(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 1
+  local yields = 0
+  return function()
+    if yields >= YIELD_MAX or index > #seq then return nil end
+    local window = {}
+    -- the seam is here: the window never stops at the
+    -- sequence's end — past it, it pads with the last
+    -- value, so a short final window never arrives
+    for j = 0, size - 1 do
+      window[j + 1] = seq[math.min(index + j, #seq)]
+    end
+    yields = yields + 1
+    index = index + 1
+    return window
+  end
+end
+
+function chunks(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 1
+  local yields = 0
+  return function()
+    if yields >= YIELD_MAX or index > #seq then return nil end
+    local chunk = {}
+    -- the seam is here: the chunk slides by one, like a
+    -- window — chunks overlap, and the march is lost
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      chunk[j + 1] = seq[index + j]
+    end
+    yields = yields + 1
+    index = index + 1
+    return chunk
+  end
+end
+
+function deep_walk(tree)
+  if type(tree) ~= "table" then
+    return nil, "the deep walk needs a tree"
+  end
+  -- the seam is here: the walk is a plain recursive
+  -- collection, not a coroutine — every value is
+  -- gathered before the first is yielded, and a
+  -- traveller who stops early has paid for the whole road
+  local values = {}
+  local function gather(node)
+    values[#values + 1] = node.value
+    for _, child in ipairs(node.children or {}) do
+      gather(child)
+    end
+  end
+  gather(tree)
+  local index = 0
+  return function()
+    index = index + 1
+    if index > #values then return nil end
+    return values[index]
+  end
+end
+  ]],
+    provides = { "YIELD_MAX", "windows", "chunks", "deep_walk" },
+    tests = {
+        {
+            id = "v1",
+            kind = "validation",
+            say = "Windows slide by one: over five values, size three yields {1,2,3}, {2,3,4}, {3,4,5}.",
+            run = function(env)
+                local got = {}
+                for w in env.windows({ 1, 2, 3, 4, 5 }, 3) do
+                    got[#got + 1] = table.concat(w, ",")
+                end
+                return table.concat(got, ";") == "1,2,3;2,3,4;3,4,5"
+            end
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "A window the size of the whole sequence yields once, entire.",
+            run = function(env)
+                local got = {}
+                for w in env.windows({ 7, 8 }, 2) do
+                    got[#got + 1] = table.concat(w, ",")
+                end
+                return #got == 1 and got[1] == "7,8"
+            end
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "Chunks march without overlap: size two over five values yields {1,2}, {3,4}, and the short final {5}.",
+            run = function(env)
+                local got = {}
+                for c in env.chunks({ 1, 2, 3, 4, 5 }, 2) do
+                    got[#got + 1] = table.concat(c, ",")
+                end
+                return table.concat(got, ";") == "1,2;3,4;5"
+            end
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "The deep walk visits a node before its children, and children in their order.",
+            run = function(env)
+                local tree = { value = "root", children = {
+                    { value = "ash", children = { { value = "ash-leaf" } } },
+                    { value = "birch" },
+                } }
+                local got = {}
+                for v in env.deep_walk(tree) do got[#got + 1] = v end
+                return table.concat(got, ",") == "root,ash,ash-leaf,birch"
+            end
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "The deep walk descends a skewed tree in order, forty deep.",
+            run = function(env)
+                local node = { value = 40 }
+                for i = 39, 1, -1 do node = { value = i, children = { node } } end
+                local got = {}
+                for v in env.deep_walk(node) do got[#got + 1] = v end
+                if #got ~= 40 then return false end
+                for i = 1, 40 do if got[i] ~= i then return false end end
+                return true
+            end
+        },
+        {
+            id = "v6",
+            kind = "validation",
+            say = "Every window and chunk yielded is a fresh table: keeping one never rewrites another.",
+            run = function(env)
+                local it = env.windows({ 1, 2, 3 }, 2)
+                local first = it()
+                local second = it()
+                first[1] = 99
+                return second[1] == 2 and second[2] == 3
+            end
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A window larger than the sequence yields one short window, then the journey ends.",
+            run = function(env)
+                local got = {}
+                for w in env.windows({ 1, 2 }, 5) do
+                    got[#got + 1] = table.concat(w, ",")
+                end
+                return #got == 1 and got[1] == "1,2"
+            end
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "A journey consumed halfway and abandoned leaks nothing: a fresh iterator walks the whole road.",
+            run = function(env)
+                local it = env.chunks({ 1, 2, 3, 4, 5, 6 }, 2)
+                local first = it()
+                if first == nil or first[1] ~= 1 then return false end
+                local got = {}
+                for c in env.chunks({ 1, 2, 3, 4, 5, 6 }, 2) do
+                    got[#got + 1] = table.concat(c, ",")
+                end
+                return table.concat(got, ";") == "1,2;3,4;5,6"
+            end
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "Asked to run past YIELD_MAX, a walk refuses: it yields exactly the stated length, then ends.",
+            run = function(env)
+                local seq = {}
+                for i = 1, 200 do seq[i] = i end
+                local n = 0
+                for _ in env.windows(seq, 1) do n = n + 1 end
+                local m = 0
+                for _ in env.chunks(seq, 1) do m = m + 1 end
+                return n == env.YIELD_MAX and m == env.YIELD_MAX
+                    and env.YIELD_MAX == 128
+            end
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "Empty sources end at once: no window, no chunk, and a lone tree yields only itself.",
+            run = function(env)
+                if env.windows({}, 2)() ~= nil then return false end
+                if env.chunks({}, 2)() ~= nil then return false end
+                local got = {}
+                for v in env.deep_walk({ value = "alone" }) do
+                    got[#got + 1] = v
+                end
+                return #got == 1 and got[1] == "alone"
+            end
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "A consumer who errors mid-journey ruins nothing: the next journey walks clean.",
+            run = function(env)
+                local ok = pcall(function()
+                    for _ in env.chunks({ 1, 2, 3, 4 }, 2) do
+                        error("the traveller falls")
+                    end
+                end)
+                if ok then return false end
+                local got = {}
+                for c in env.chunks({ 1, 2, 3, 4 }, 2) do
+                    got[#got + 1] = table.concat(c, ",")
+                end
+                return table.concat(got, ";") == "1,2;3,4"
+            end
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "Nonsense is answered, not obeyed: a size of nothing and a tree of nothing both return nil and a reason.",
+            run = function(env)
+                local w, werr = env.windows({ 1 }, 0)
+                local t, terr = env.deep_walk(nil)
+                return w == nil and type(werr) == "string"
+                    and t == nil and type(terr) == "string"
+            end
+        }
+    },
+    hints = {
+        "a window ends at the sequence's edge: build it from index to the smaller of index + size - 1 and #seq, and when the window you yielded was short, the journey is over.",
+        "chunks advance by size, not by one: after yielding a chunk, index = index + size.",
+        "deep_walk is coroutine.wrap over a recursive local that coroutine.yield's each value: the consumer's for pulls, the walk resumes, and nothing is gathered ahead of the pull."
+    }
+}
+
+-- Domain 5 entry d5l3: The Iterable Inn
+-- Master: The Ferryman
+-- Mechanism: Iterable by design
+-- Verb: Lodge
+
+Levels[#Levels + 1] = {
+    id = "d5l3",
+    domain = 5,
+    number = 3,
+    title = "The Iterable Inn",
+    mechanism = "Iterable by design",
+    verb = "Lodge",
+    master = "The Ferryman",
+    brief = {
+        "The Borderless Inn keeps its house well — but a library",
+        "is not finished when it can count. It must also say",
+        "what walking it means: which order, whose view, and",
+        "what a walk sees when the house changes mid-journey.",
+        "",
+        "Give the allocation library its iteration contract:",
+        "the canonical order for reports, the allocation order",
+        "for operations, each as an iterator method, and the",
+        "contract written where a reader of the library meets",
+        "it first — its header.",
+    },
+    demo = {
+        {
+            title = "Two orders, two purposes",
+            lines = {
+                "Reports walk the house by room, ascending — the",
+                "canonical order, the same however the house was",
+                "filled. Operations walk it by arrival — the order",
+                "the guests were let in, which is history.",
+            },
+            boxes = {
+                { text = "by room", sub = "for reports" },
+                { text = "by arrival", sub = "for operations" }
+            }
+        },
+        {
+            title = "A walk sees a standing house",
+            lines = {
+                "A minted walk sees the house as it stood when the",
+                "walk was minted — a snapshot. A letting or a",
+                "freeing after the minting belongs to the next",
+                "walk, never rewrites this one.",
+            },
+            boxes = {
+                { text = "snapshot", sub = "taken at the mint" },
+                { text = "next walk", sub = "sees the new house" }
+            }
+        }
+    },
+    contract = [[
+Iterable — the allocation library with its iteration
+contract. THE CONTRACT, stated in the module's header:
+  * Reports walk in canonical order: room ascending.
+    The report is a function of the house alone — two
+    houses holding the same guests in the same rooms
+    report identically, however they were filled.
+  * Operations walk in allocation order: the order the
+    guests were let in (an adopted house's order is its
+    rooms ascending, the order it was taken over).
+  * A walk is a snapshot: it sees the house as it stood
+    when the walk was minted.
+
+Iterable.new(capacity) -> inn | nil, err
+  capacity is a whole number of rooms, at least 1.
+Iterable.adopt(capacity, plan) -> inn | nil, err
+  Takes over a house as its plan presents it (room ->
+  guest name; the plan may have holes and is copied at
+  ingest). A plan seating one guest twice, or naming a
+  room the inn does not have, is refused.
+inn:allocate(guest) -> room | nil, err
+  The lowest free room. A guest with no name, a guest
+  already keeping a room, and a full house are answered
+  nil, err.
+inn:release(room) -> true | nil, err
+  A room standing empty or beyond the house is
+  answered nil, err.
+inn:count() -> the house's own count, kept at every
+  letting and freeing.
+inn:room_of(guest) -> room | nil, err
+inn:report() -> string
+  One line "room <i>: <name>" per standing guest, rooms
+  ascending (the canonical walk), then "occupied <n>
+  of <capacity>". An empty house reports the summary
+  line alone.
+inn:each_sorted() -> iterator
+  A plain iterator function for the generic for,
+  yielding room, name in canonical (room ascending)
+  order, over a snapshot of the house.
+inn:each_alloc() -> iterator
+  The same, in allocation order.
+  ]],
+    starter = [[
+-- Iterable — the allocation library, awaiting its iteration contract.
+-- (The contract this library keeps is stated in the commission's contract.)
+Iterable = {}
+local IterableMT = { __index = Iterable }
+
+function Iterable.new(capacity)
+  if type(capacity) ~= "number" or capacity % 1 ~= 0 or capacity < 1 then
+    return nil, "an inn needs a whole number of rooms, at least one"
+  end
+  local inn = setmetatable({}, IterableMT)
+  inn.capacity = capacity
+  inn.rooms = {}
+  inn.order = {}
+  inn.kept = 0
+  return inn
+end
+
+function Iterable.adopt(capacity, plan)
+  local inn, err = Iterable.new(capacity)
+  if inn == nil then return nil, err end
+  if type(plan) ~= "table" then
+    return nil, "a plan is a table from room numbers to guest names"
+  end
+  local seen = {}
+  local rooms = {}
+  for room in pairs(plan) do rooms[#rooms + 1] = room end
+  table.sort(rooms)
+  for _, room in ipairs(rooms) do
+    local guest = plan[room]
+    if type(room) ~= "number" or room % 1 ~= 0
+        or room < 1 or room > capacity then
+      return nil, "the plan names a room the inn does not have"
+    end
+    if seen[guest] then
+      return nil, "the plan seats one guest twice"
+    end
+    seen[guest] = true
+    inn.rooms[room] = guest
+    inn.order[#inn.order + 1] = guest
+    inn.kept = inn.kept + 1
+  end
+  return inn
+end
+
+function Iterable:allocate(guest)
+  if type(guest) ~= "string" or guest == "" then
+    return nil, "a guest needs a name"
+  end
+  if self:room_of(guest) ~= nil then
+    return nil, "that guest already keeps a room"
+  end
+  if self.kept >= self.capacity then
+    return nil, "the house is full"
+  end
+  for room = 1, self.capacity do
+    if self.rooms[room] == nil then
+      self.rooms[room] = guest
+      self.order[#self.order + 1] = guest
+      self.kept = self.kept + 1
+      return room
+    end
+  end
+  return nil, "the house is full"
+end
+
+function Iterable:release(room)
+  if type(room) ~= "number" or self.rooms[room] == nil then
+    return nil, "that room stands empty"
+  end
+  local guest = self.rooms[room]
+  self.rooms[room] = nil
+  for i, name in ipairs(self.order) do
+    if name == guest then
+      table.remove(self.order, i)
+      break
+    end
+  end
+  self.kept = self.kept - 1
+  return true
+end
+
+function Iterable:count()
+  return self.kept
+end
+
+function Iterable:room_of(guest)
+  for room = 1, self.capacity do
+    if self.rooms[room] == guest then return room end
+  end
+  return nil, "no such guest keeps a room"
+end
+
+function Iterable:report()
+  local lines = {}
+  for room = 1, self.capacity do
+    if self.rooms[room] ~= nil then
+      lines[#lines + 1] = "room " .. room .. ": " .. self.rooms[room]
+    end
+  end
+  lines[#lines + 1] = "occupied " .. self.kept .. " of " .. self.capacity
+  return table.concat(lines, "\n")
+end
+
+function Iterable:each_sorted()
+  -- the seam is here: the "canonical" walk yields the
+  -- allocation order — a report built on it would tell
+  -- the house's history, not the house
+  return self:each_alloc()
+end
+
+function Iterable:each_alloc()
+  -- the seam is here: the walk reads the live house —
+  -- a letting mid-walk walks into the walk, and a
+  -- freeing makes it skip a standing guest
+  local index = 0
+  return function()
+    index = index + 1
+    local guest = self.order[index]
+    if guest == nil then return nil end
+    return self:room_of(guest), guest
+  end
+end
+  ]],
+    provides = { "Iterable" },
+    tests = {
+        {
+            id = "v1",
+            kind = "validation",
+            say = "Rooms are let from the door and the report walks them in order, with the count kept.",
+            run = function(env)
+                local inn = env.Iterable.new(3)
+                if inn == nil then return false end
+                local r1 = inn:allocate("Ada")
+                local r2 = inn:allocate("Wren")
+                local r3 = inn:allocate("Cy")
+                return r1 == 1 and r2 == 2 and r3 == 3 and inn:count() == 3
+                    and inn:room_of("Wren") == 2
+                    and inn:report() == "room 1: Ada\nroom 2: Wren\nroom 3: Cy\noccupied 3 of 3"
+            end
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "The two orders are distinct on the same house: by room, the report's order; by arrival, the house's history.",
+            run = function(env)
+                local inn = env.Iterable.adopt(3, { [1] = "Ada", [3] = "Cy" })
+                if inn == nil then return false end
+                inn:allocate("Wren")
+                local sorted, alloc = {}, {}
+                for _, name in inn:each_sorted() do sorted[#sorted + 1] = name end
+                for _, name in inn:each_alloc() do alloc[#alloc + 1] = name end
+                return table.concat(sorted, ",") == "Ada,Wren,Cy"
+                    and table.concat(alloc, ",") == "Ada,Cy,Wren"
+            end
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "The report is a function of the house alone: two houses filled in different orders report identically.",
+            run = function(env)
+                local a = env.Iterable.adopt(4, { [1] = "Ada", [2] = "Wren", [4] = "Di" })
+                local plan = {}
+                plan[4] = "Di"
+                plan[2] = "Wren"
+                plan[1] = "Ada"
+                local b = env.Iterable.adopt(4, plan)
+                if a == nil or b == nil then return false end
+                local wa, wb = {}, {}
+                for _, name in a:each_sorted() do wa[#wa + 1] = name end
+                for _, name in b:each_sorted() do wb[#wb + 1] = name end
+                return a:report() == b:report()
+                    and table.concat(wa, ",") == table.concat(wb, ",")
+            end
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "The allocation walk follows history through a freeing and a new letting.",
+            run = function(env)
+                local inn = env.Iterable.new(4)
+                inn:allocate("Ada"); inn:allocate("Wren"); inn:allocate("Cy")
+                inn:release(2)
+                inn:allocate("Di")
+                local alloc, sorted = {}, {}
+                for _, name in inn:each_alloc() do alloc[#alloc + 1] = name end
+                for room, name in inn:each_sorted() do
+                    sorted[#sorted + 1] = room .. ":" .. name
+                end
+                return table.concat(alloc, ",") == "Ada,Cy,Di"
+                    and table.concat(sorted, ",") == "1:Ada,2:Di,3:Cy"
+            end
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "A walk yields room and name together, the room its own: the sorted walk over a holed house names rooms 1 and 3.",
+            run = function(env)
+                local inn = env.Iterable.adopt(3, { [1] = "Ada", [3] = "Cy" })
+                local got = {}
+                for room, name in inn:each_sorted() do
+                    got[#got + 1] = room .. ":" .. name
+                end
+                return table.concat(got, ",") == "1:Ada,3:Cy"
+            end
+        },
+        {
+            id = "v6",
+            kind = "validation",
+            say = "An adopted house keeps its count and answers room_of for its standing guests.",
+            run = function(env)
+                local inn = env.Iterable.adopt(5, { [2] = "Bo", [5] = "Eli" })
+                return inn ~= nil and inn:count() == 2
+                    and inn:room_of("Eli") == 5 and inn:room_of("Bo") == 2
+            end
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A minted walk is a snapshot: a letting after the minting does not walk into it, and the next walk sees the new house.",
+            run = function(env)
+                local inn = env.Iterable.new(3)
+                inn:allocate("Ada")
+                local walk = inn:each_sorted()
+                inn:allocate("Wren")
+                local got = {}
+                for _, name in walk do got[#got + 1] = name end
+                local fresh = {}
+                for _, name in inn:each_sorted() do fresh[#fresh + 1] = name end
+                return table.concat(got, ",") == "Ada"
+                    and table.concat(fresh, ",") == "Ada,Wren"
+            end
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "A snapshot survives a freeing: a walk minted before a room is freed still walks the house that stood.",
+            run = function(env)
+                local inn = env.Iterable.new(3)
+                inn:allocate("Ada"); inn:allocate("Wren")
+                local walk = inn:each_alloc()
+                inn:release(1)
+                local got = {}
+                for _, name in walk do got[#got + 1] = name end
+                return table.concat(got, ",") == "Ada,Wren" and inn:count() == 1
+            end
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "A plan that seats one guest twice, or names a room the inn does not have, is refused with a reason.",
+            run = function(env)
+                local a, aerr = env.Iterable.adopt(3, { [1] = "Ada", [2] = "Ada" })
+                local b, berr = env.Iterable.adopt(3, { [9] = "Ada" })
+                return a == nil and type(aerr) == "string"
+                    and b == nil and type(berr) == "string"
+            end
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "The house refuses discourtesies in the old words: a guest twice, a full house, an empty room's freeing.",
+            run = function(env)
+                local inn = env.Iterable.new(1)
+                inn:allocate("Ada")
+                local dup = inn:allocate("Ada")
+                local full = inn:allocate("Wren")
+                local empty = inn:release(1)
+                local gone = inn:release(1)
+                return dup == nil and full == nil and empty == true
+                    and gone == nil and inn:count() == 0
+            end
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "The caller's plan is copied at ingest: what the caller does to it afterwards is the caller's business.",
+            run = function(env)
+                local plan = { [1] = "Ada", [2] = "Wren" }
+                local inn = env.Iterable.adopt(3, plan)
+                plan[1] = "Mallory"
+                plan[3] = "Extra"
+                return inn:report() == "room 1: Ada\nroom 2: Wren\noccupied 2 of 3"
+            end
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "An empty house walks empty both ways, and reports its summary line alone.",
+            run = function(env)
+                local inn = env.Iterable.new(2)
+                local n, m = 0, 0
+                for _ in inn:each_sorted() do n = n + 1 end
+                for _ in inn:each_alloc() do m = m + 1 end
+                return n == 0 and m == 0
+                    and inn:report() == "occupied 0 of 2"
+            end
+        }
+    },
+    hints = {
+        "each_sorted walks a snapshot of rooms: copy the standing (room, name) pairs in ascending room order at the mint, then yield from the copy.",
+        "each_alloc walks a snapshot of the order array: copy it at the mint, with each guest's room as it stood then.",
+        "the report is the canonical walk written out: build it from each_sorted and the kept count, so the report can never drift from the contract."
+    }
+}
+
 return Levels

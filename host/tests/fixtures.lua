@@ -2030,4 +2030,1080 @@ end
     wrong_first_fail = "a2",
 }
 
+
+F.d5l1 = {
+    solution = [=[
+function walk_step(state, control)
+  local next_control = control + 1
+  local entry = state[next_control]
+  if entry == nil then return nil end
+  return next_control, entry
+end
+
+local function trace(ledger, record, hand)
+  local parts = {}
+  local function step_at(index, entry)
+    parts[#parts + 1] = index .. ":" .. entry.name
+    if record ~= nil then record(index, entry.name) end
+  end
+  if hand then
+    local iterator, state, control = walk_step, ledger, 0
+    while true do
+      local next_control, entry = iterator(state, control)
+      if next_control == nil then break end
+      control = next_control
+      step_at(control, entry)
+    end
+  else
+    for index, entry in walk_step, ledger, 0 do
+      step_at(index, entry)
+    end
+  end
+  return table.concat(parts, ",")
+end
+
+function trace_for(ledger, record)
+  return trace(ledger, record, false)
+end
+
+function trace_hand(ledger, record)
+  return trace(ledger, record, true)
+end
+
+function ledger_forward(ledger)
+  return walk_step, ledger, 0
+end
+
+local function reverse_step(state, control)
+  local next_control = control - 1
+  if next_control < 1 then return nil end
+  local entry = state[next_control]
+  if entry == nil then return nil end
+  return next_control, entry
+end
+
+function ledger_reverse(ledger)
+  return reverse_step, ledger, #ledger + 1
+end
+
+local function lit_step(state, control)
+  local next_control = control
+  while true do
+    next_control = next_control + 1
+    local entry = state[next_control]
+    if entry == nil then return nil end
+    if entry.lamp then return next_control, entry end
+  end
+end
+
+function ledger_lit(ledger)
+  return lit_step, ledger, 0
+end
+]=],
+    wrong = [=[
+function walk_step(state, control)
+  -- the seam: the step leaps two places at a time —
+  -- every second guest is walked past, uncounted
+  local next_control = control + 2
+  local entry = state[next_control]
+  if entry == nil then return nil end
+  return next_control, entry
+end
+
+local function trace(ledger, record, hand)
+  local parts = {}
+  local function step_at(index, entry)
+    parts[#parts + 1] = index .. ":" .. entry.name
+    if record ~= nil then record(index, entry.name) end
+  end
+  if hand then
+    local iterator, state, control = walk_step, ledger, 0
+    while true do
+      local next_control, entry = iterator(state, control)
+      if next_control == nil then break end
+      control = next_control
+      step_at(control, entry)
+    end
+  else
+    for index, entry in walk_step, ledger, 0 do
+      step_at(index, entry)
+    end
+  end
+  return table.concat(parts, ",")
+end
+
+function trace_for(ledger, record)
+  return trace(ledger, record, false)
+end
+
+function trace_hand(ledger, record)
+  return trace(ledger, record, true)
+end
+
+function ledger_forward(ledger)
+  return walk_step, ledger, 0
+end
+
+local function reverse_step(state, control)
+  local next_control = control - 1
+  if next_control < 1 then return nil end
+  local entry = state[next_control]
+  if entry == nil then return nil end
+  return next_control, entry
+end
+
+function ledger_reverse(ledger)
+  return reverse_step, ledger, #ledger + 1
+end
+
+local function lit_step(state, control)
+  local next_control = control
+  while true do
+    next_control = next_control + 1
+    local entry = state[next_control]
+    if entry == nil then return nil end
+    if entry.lamp then return next_control, entry end
+  end
+end
+
+function ledger_lit(ledger)
+  return lit_step, ledger, 0
+end
+]=],
+    wrong_first_fail = "v1",
+}
+
+F.d5l2 = {
+    solution = [=[
+YIELD_MAX = 128
+
+local function check_size(size)
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    return nil, "a walk needs a whole size of at least one"
+  end
+  return true
+end
+
+function windows(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 0
+  local yields = 0
+  local last = (#seq == 0) and 0 or math.max(1, #seq - size + 1)
+  return function()
+    if yields >= YIELD_MAX then return nil end
+    index = index + 1
+    if index > last then return nil end
+    local window = {}
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      window[j + 1] = seq[index + j]
+    end
+    yields = yields + 1
+    return window
+  end
+end
+
+function chunks(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 1
+  local yields = 0
+  return function()
+    if yields >= YIELD_MAX then return nil end
+    if index > #seq then return nil end
+    local chunk = {}
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      chunk[j + 1] = seq[index + j]
+    end
+    yields = yields + 1
+    index = index + size
+    return chunk
+  end
+end
+
+function deep_walk(tree)
+  if type(tree) ~= "table" then
+    return nil, "the deep walk needs a tree"
+  end
+  return coroutine.wrap(function()
+    local yields = 0
+    local function walk(node)
+      yields = yields + 1
+      if yields > YIELD_MAX then return end
+      coroutine.yield(node.value)
+      for _, child in ipairs(node.children or {}) do
+        walk(child)
+      end
+    end
+    walk(tree)
+  end)
+end
+]=],
+    wrong = [=[
+YIELD_MAX = 128
+
+local function check_size(size)
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    return nil, "a walk needs a whole size of at least one"
+  end
+  return true
+end
+
+function windows(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 0
+  local yields = 0
+  local last = (#seq == 0) and 0 or math.max(1, #seq - size + 1)
+  return function()
+    if yields >= YIELD_MAX then return nil end
+    index = index + 1
+    if index > last then return nil end
+    local window = {}
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      window[j + 1] = seq[index + j]
+    end
+    yields = yields + 1
+    return window
+  end
+end
+
+function chunks(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 1
+  local yields = 0
+  return function()
+    if yields >= YIELD_MAX then return nil end
+    if index > #seq then return nil end
+    local chunk = {}
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      chunk[j + 1] = seq[index + j]
+    end
+    yields = yields + 1
+    -- the seam: the chunk slides by one, like a window
+    index = index + 1
+    return chunk
+  end
+end
+
+function deep_walk(tree)
+  if type(tree) ~= "table" then
+    return nil, "the deep walk needs a tree"
+  end
+  return coroutine.wrap(function()
+    local yields = 0
+    local function walk(node)
+      yields = yields + 1
+      if yields > YIELD_MAX then return end
+      coroutine.yield(node.value)
+      for _, child in ipairs(node.children or {}) do
+        walk(child)
+      end
+    end
+    walk(tree)
+  end)
+end
+]=],
+    wrong_first_fail = "v3",
+}
+
+F.d5l3 = {
+    solution = [=[
+-- Iterable — the allocation library with its iteration contract.
+-- THE CONTRACT:
+--   * Reports walk in canonical order: room ascending. The report
+--     is a function of the house alone — two houses holding the
+--     same guests in the same rooms report identically, however
+--     they were filled.
+--   * Operations walk in allocation order: the order the guests
+--     were let in (an adopted house's order is its rooms
+--     ascending, the order it was taken over).
+--   * A walk is a snapshot: it sees the house as it stood when
+--     the walk was minted.
+Iterable = {}
+local IterableMT = { __index = Iterable }
+
+function Iterable.new(capacity)
+  if type(capacity) ~= "number" or capacity % 1 ~= 0 or capacity < 1 then
+    return nil, "an inn needs a whole number of rooms, at least one"
+  end
+  local inn = setmetatable({}, IterableMT)
+  inn.capacity = capacity
+  inn.rooms = {}
+  inn.order = {}
+  inn.kept = 0
+  return inn
+end
+
+function Iterable.adopt(capacity, plan)
+  local inn, err = Iterable.new(capacity)
+  if inn == nil then return nil, err end
+  if type(plan) ~= "table" then
+    return nil, "a plan is a table from room numbers to guest names"
+  end
+  local seen = {}
+  local rooms = {}
+  for room in pairs(plan) do rooms[#rooms + 1] = room end
+  table.sort(rooms)
+  for _, room in ipairs(rooms) do
+    local guest = plan[room]
+    if type(room) ~= "number" or room % 1 ~= 0
+        or room < 1 or room > capacity then
+      return nil, "the plan names a room the inn does not have"
+    end
+    if seen[guest] then
+      return nil, "the plan seats one guest twice"
+    end
+    seen[guest] = true
+    inn.rooms[room] = guest
+    inn.order[#inn.order + 1] = guest
+    inn.kept = inn.kept + 1
+  end
+  return inn
+end
+
+function Iterable:allocate(guest)
+  if type(guest) ~= "string" or guest == "" then
+    return nil, "a guest needs a name"
+  end
+  if self:room_of(guest) ~= nil then
+    return nil, "that guest already keeps a room"
+  end
+  if self.kept >= self.capacity then
+    return nil, "the house is full"
+  end
+  for room = 1, self.capacity do
+    if self.rooms[room] == nil then
+      self.rooms[room] = guest
+      self.order[#self.order + 1] = guest
+      self.kept = self.kept + 1
+      return room
+    end
+  end
+  return nil, "the house is full"
+end
+
+function Iterable:release(room)
+  if type(room) ~= "number" or self.rooms[room] == nil then
+    return nil, "that room stands empty"
+  end
+  local guest = self.rooms[room]
+  self.rooms[room] = nil
+  for i, name in ipairs(self.order) do
+    if name == guest then
+      table.remove(self.order, i)
+      break
+    end
+  end
+  self.kept = self.kept - 1
+  return true
+end
+
+function Iterable:count()
+  return self.kept
+end
+
+function Iterable:room_of(guest)
+  for room = 1, self.capacity do
+    if self.rooms[room] == guest then return room end
+  end
+  return nil, "no such guest keeps a room"
+end
+
+function Iterable:each_sorted()
+  local snap = {}
+  for room = 1, self.capacity do
+    if self.rooms[room] ~= nil then
+      snap[#snap + 1] = { room = room, name = self.rooms[room] }
+    end
+  end
+  local index = 0
+  return function()
+    index = index + 1
+    local entry = snap[index]
+    if entry == nil then return nil end
+    return entry.room, entry.name
+  end
+end
+
+function Iterable:each_alloc()
+  local snap = {}
+  for _, guest in ipairs(self.order) do
+    snap[#snap + 1] = { room = self:room_of(guest), name = guest }
+  end
+  local index = 0
+  return function()
+    index = index + 1
+    local entry = snap[index]
+    if entry == nil then return nil end
+    return entry.room, entry.name
+  end
+end
+
+function Iterable:report()
+  local lines = {}
+  for room, name in self:each_sorted() do
+    lines[#lines + 1] = "room " .. room .. ": " .. name
+  end
+  lines[#lines + 1] = "occupied " .. self.kept .. " of " .. self.capacity
+  return table.concat(lines, "\n")
+end
+]=],
+    wrong = [=[
+-- Iterable — the allocation library with its iteration contract.
+-- (Wrong variant: the canonical walk tells the house's history.)
+Iterable = {}
+local IterableMT = { __index = Iterable }
+
+function Iterable.new(capacity)
+  if type(capacity) ~= "number" or capacity % 1 ~= 0 or capacity < 1 then
+    return nil, "an inn needs a whole number of rooms, at least one"
+  end
+  local inn = setmetatable({}, IterableMT)
+  inn.capacity = capacity
+  inn.rooms = {}
+  inn.order = {}
+  inn.kept = 0
+  return inn
+end
+
+function Iterable.adopt(capacity, plan)
+  local inn, err = Iterable.new(capacity)
+  if inn == nil then return nil, err end
+  if type(plan) ~= "table" then
+    return nil, "a plan is a table from room numbers to guest names"
+  end
+  local seen = {}
+  local rooms = {}
+  for room in pairs(plan) do rooms[#rooms + 1] = room end
+  table.sort(rooms)
+  for _, room in ipairs(rooms) do
+    local guest = plan[room]
+    if type(room) ~= "number" or room % 1 ~= 0
+        or room < 1 or room > capacity then
+      return nil, "the plan names a room the inn does not have"
+    end
+    if seen[guest] then
+      return nil, "the plan seats one guest twice"
+    end
+    seen[guest] = true
+    inn.rooms[room] = guest
+    inn.order[#inn.order + 1] = guest
+    inn.kept = inn.kept + 1
+  end
+  return inn
+end
+
+function Iterable:allocate(guest)
+  if type(guest) ~= "string" or guest == "" then
+    return nil, "a guest needs a name"
+  end
+  if self:room_of(guest) ~= nil then
+    return nil, "that guest already keeps a room"
+  end
+  if self.kept >= self.capacity then
+    return nil, "the house is full"
+  end
+  for room = 1, self.capacity do
+    if self.rooms[room] == nil then
+      self.rooms[room] = guest
+      self.order[#self.order + 1] = guest
+      self.kept = self.kept + 1
+      return room
+    end
+  end
+  return nil, "the house is full"
+end
+
+function Iterable:release(room)
+  if type(room) ~= "number" or self.rooms[room] == nil then
+    return nil, "that room stands empty"
+  end
+  local guest = self.rooms[room]
+  self.rooms[room] = nil
+  for i, name in ipairs(self.order) do
+    if name == guest then
+      table.remove(self.order, i)
+      break
+    end
+  end
+  self.kept = self.kept - 1
+  return true
+end
+
+function Iterable:count()
+  return self.kept
+end
+
+function Iterable:room_of(guest)
+  for room = 1, self.capacity do
+    if self.rooms[room] == guest then return room end
+  end
+  return nil, "no such guest keeps a room"
+end
+
+function Iterable:each_alloc()
+  local snap = {}
+  for _, guest in ipairs(self.order) do
+    snap[#snap + 1] = { room = self:room_of(guest), name = guest }
+  end
+  local index = 0
+  return function()
+    index = index + 1
+    local entry = snap[index]
+    if entry == nil then return nil end
+    return entry.room, entry.name
+  end
+end
+
+function Iterable:each_sorted()
+  -- the seam: the "canonical" walk yields the allocation
+  -- order — the report tells the house's history
+  return self:each_alloc()
+end
+
+function Iterable:report()
+  local lines = {}
+  for room = 1, self.capacity do
+    if self.rooms[room] ~= nil then
+      lines[#lines + 1] = "room " .. room .. ": " .. self.rooms[room]
+    end
+  end
+  lines[#lines + 1] = "occupied " .. self.kept .. " of " .. self.capacity
+  return table.concat(lines, "\n")
+end
+]=],
+    wrong_first_fail = "v2",
+}
+
+F.boss5_act1 = {
+    solution = [=[
+function stair_step(state, control)
+  local next_control = control + 1
+  local step = state[next_control]
+  if step == nil then return nil end
+  return next_control, step
+end
+
+function stair_bound(steps)
+  return #steps
+end
+
+function climb(steps)
+  local parts = {}
+  for index, step in stair_step, steps, 0 do
+    parts[#parts + 1] = index .. ":" .. step
+  end
+  return table.concat(parts, ",")
+end
+]=],
+}
+
+F.boss5_act2 = {
+    solution = [=[-- The Ferryman's Token (Boss of Domain 5, second act) — repair
+-- Contract: Toolkit (see the act's contract)
+Toolkit = { YIELD_MAX = 128 }
+
+local function check_size(size)
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    return nil, "a walk needs a whole size of at least one"
+  end
+  return true
+end
+
+-- stateless forms: one shared step function per walk
+local function filter_step(state, control)
+  local index = control
+  while true do
+    index = index + 1
+    local value = state.seq[index]
+    if value == nil then return nil end
+    if state.yields >= Toolkit.YIELD_MAX then return nil end
+    if state.pred(value) then
+      state.yields = state.yields + 1
+      return index, value
+    end
+  end
+end
+
+local function map_step(state, control)
+  local index = control + 1
+  local value = state.seq[index]
+  if value == nil then return nil end
+  if state.yields >= Toolkit.YIELD_MAX then return nil end
+  state.yields = state.yields + 1
+  return index, state.fn(value)
+end
+
+local function slice_step(state, control)
+  local index = control + 1
+  if state.yields >= Toolkit.YIELD_MAX then return nil end
+  local first = (index - 1) * state.stride + 1
+  if state.mode == "window" then
+    first = index
+    local last = math.max(1, #state.seq - state.size + 1)
+    if index > last then return nil end
+  end
+  if first > #state.seq then return nil end
+  local part = {}
+  for j = 0, state.size - 1 do
+    if state.seq[first + j] == nil then break end
+    part[j + 1] = state.seq[first + j]
+  end
+  state.yields = state.yields + 1
+  return index, part
+end
+
+local function interleave_step(state, control)
+  if state.yields >= Toolkit.YIELD_MAX then return nil end
+  while true do
+    if state.turn_a then
+      state.turn_a = false
+      state.ia = state.ia + 1
+      local value = state.a[state.ia]
+      if value ~= nil then
+        state.yields = state.yields + 1
+        return control + 1, value
+      end
+      if state.ib >= #state.b then return nil end
+    else
+      state.turn_a = true
+      state.ib = state.ib + 1
+      local value = state.b[state.ib]
+      if value ~= nil then
+        state.yields = state.yields + 1
+        return control + 1, value
+      end
+      if state.ia >= #state.a then return nil end
+    end
+  end
+end
+
+Toolkit.stateless = {}
+function Toolkit.stateless.filter(pred, seq)
+  return filter_step, { seq = seq, pred = pred, yields = 0 }, 0
+end
+function Toolkit.stateless.map_apply(fn, seq)
+  return map_step, { seq = seq, fn = fn, yields = 0 }, 0
+end
+function Toolkit.stateless.window(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  return slice_step, { seq = seq, size = size, mode = "window",
+    stride = 1, yields = 0 }, 0
+end
+function Toolkit.stateless.chunk(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  return slice_step, { seq = seq, size = size, mode = "chunk",
+    stride = size, yields = 0 }, 0
+end
+function Toolkit.stateless.interleave(a, b)
+  return interleave_step, { a = a, b = b, yields = 0, ia = 0, ib = 0, turn_a = true }, 0
+end
+
+-- closure forms: a fresh iterator function per journey
+local function closure_walk(driver)
+  local yields = 0
+  return function()
+    if yields >= Toolkit.YIELD_MAX then return nil end
+    local value = driver()
+    if value == nil then return nil end
+    yields = yields + 1
+    return value
+  end
+end
+
+Toolkit.closure = {}
+function Toolkit.closure.filter(pred, seq)
+  local index = 0
+  return closure_walk(function()
+    while true do
+      index = index + 1
+      local value = seq[index]
+      if value == nil then return nil end
+      if pred(value) then return value end
+    end
+  end)
+end
+function Toolkit.closure.map_apply(fn, seq)
+  local index = 0
+  return closure_walk(function()
+    index = index + 1
+    local value = seq[index]
+    if value == nil then return nil end
+    return fn(value)
+  end)
+end
+function Toolkit.closure.window(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 0
+  local last = (#seq == 0) and 0 or math.max(1, #seq - size + 1)
+  return closure_walk(function()
+    index = index + 1
+    if index > last then return nil end
+    local part = {}
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      part[j + 1] = seq[index + j]
+    end
+    return part
+  end)
+end
+function Toolkit.closure.chunk(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 1
+  return closure_walk(function()
+    if index > #seq then return nil end
+    local part = {}
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      part[j + 1] = seq[index + j]
+    end
+    index = index + size
+    return part
+  end)
+end
+function Toolkit.closure.interleave(a, b)
+  local ia, ib, turn_a = 0, 0, true
+  return closure_walk(function()
+    while true do
+      if turn_a then
+        ia = ia + 1
+        turn_a = false
+        if a[ia] ~= nil then return a[ia] end
+        if ib >= #b then return nil end
+      else
+        ib = ib + 1
+        turn_a = true
+        if b[ib] ~= nil then return b[ib] end
+        if ia >= #a then return nil end
+      end
+    end
+  end)
+end
+
+-- coroutine forms: a thread per journey
+local WALK_DONE = {}
+local function coroutine_walk(walk_fn)
+  return coroutine.wrap(function()
+    local yields = 0
+    local function emit(value)
+      yields = yields + 1
+      if yields > Toolkit.YIELD_MAX then error(WALK_DONE, 0) end
+      coroutine.yield(value)
+    end
+    local ok, err = pcall(walk_fn, emit)
+    if not ok and err ~= WALK_DONE then error(err, 0) end
+  end)
+end
+
+Toolkit.coroutine = {}
+function Toolkit.coroutine.filter(pred, seq)
+  return coroutine_walk(function(emit)
+    for _, value in ipairs(seq) do
+      if pred(value) then emit(value) end
+    end
+  end)
+end
+function Toolkit.coroutine.map_apply(fn, seq)
+  return coroutine_walk(function(emit)
+    for _, value in ipairs(seq) do emit(fn(value)) end
+  end)
+end
+function Toolkit.coroutine.window(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  return coroutine_walk(function(emit)
+    local last = (#seq == 0) and 0 or math.max(1, #seq - size + 1)
+    for index = 1, last do
+      local part = {}
+      for j = 0, size - 1 do
+        if seq[index + j] == nil then break end
+        part[j + 1] = seq[index + j]
+      end
+      emit(part)
+    end
+  end)
+end
+function Toolkit.coroutine.chunk(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  return coroutine_walk(function(emit)
+    local index = 1
+    while index <= #seq do
+      local part = {}
+      for j = 0, size - 1 do
+        if seq[index + j] == nil then break end
+        part[j + 1] = seq[index + j]
+      end
+      emit(part)
+      index = index + size
+    end
+  end)
+end
+function Toolkit.coroutine.interleave(a, b)
+  return coroutine_walk(function(emit)
+    local ia, ib = 0, 0
+    while ia < #a or ib < #b do
+      if ia < #a then ia = ia + 1 emit(a[ia]) end
+      if ib < #b then ib = ib + 1 emit(b[ib]) end
+    end
+  end)
+end
+]=],
+    wrong = [=[-- The Ferryman's Token (Boss of Domain 5, second act) — repair
+-- Contract: Toolkit (see the act's contract)
+Toolkit = { YIELD_MAX = 128 }
+
+local function check_size(size)
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    return nil, "a walk needs a whole size of at least one"
+  end
+  return true
+end
+
+-- stateless forms: one shared step function per walk
+local function filter_step(state, control)
+  local index = control
+  while true do
+    index = index + 1
+    local value = state.seq[index]
+    if value == nil then return nil end
+    if state.yields >= Toolkit.YIELD_MAX then return nil end
+    if state.pred(value) then
+      state.yields = state.yields + 1
+      return index, value
+    end
+  end
+end
+
+local function map_step(state, control)
+  local index = control + 1
+  local value = state.seq[index]
+  if value == nil then return nil end
+  if state.yields >= Toolkit.YIELD_MAX then return nil end
+  state.yields = state.yields + 1
+  return index, state.fn(value)
+end
+
+local function slice_step(state, control)
+  local index = control + 1
+  if state.yields >= Toolkit.YIELD_MAX then return nil end
+  local first = (index - 1) * state.stride + 1
+  if state.mode == "window" then
+    first = index
+    local last = math.max(1, #state.seq - state.size + 1)
+    if index > last then return nil end
+  end
+  if first > #state.seq then return nil end
+  local part = {}
+  for j = 0, state.size - 1 do
+    if state.seq[first + j] == nil then break end
+    part[j + 1] = state.seq[first + j]
+  end
+  state.yields = state.yields + 1
+  return index, part
+end
+
+local function interleave_step(state, control)
+  -- the seam is here: when the shorter source ends,
+  -- the journey ends with it — the longer source's
+  -- remaining steps are never walked
+  local index = control + 1
+  if state.yields >= Toolkit.YIELD_MAX then return nil end
+  local turn_a = (index % 2 == 1)
+  local source = turn_a and state.a or state.b
+  local at = math.floor((index + 1) / 2)
+  local value = source[at]
+  if value == nil then return nil end
+  state.yields = state.yields + 1
+  return index, value
+end
+
+Toolkit.stateless = {}
+function Toolkit.stateless.filter(pred, seq)
+  return filter_step, { seq = seq, pred = pred, yields = 0 }, 0
+end
+function Toolkit.stateless.map_apply(fn, seq)
+  return map_step, { seq = seq, fn = fn, yields = 0 }, 0
+end
+function Toolkit.stateless.window(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  return slice_step, { seq = seq, size = size, mode = "window",
+    stride = 1, yields = 0 }, 0
+end
+function Toolkit.stateless.chunk(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  return slice_step, { seq = seq, size = size, mode = "chunk",
+    stride = size, yields = 0 }, 0
+end
+function Toolkit.stateless.interleave(a, b)
+  return interleave_step, { a = a, b = b, yields = 0 }, 0
+end
+
+-- closure forms: a fresh iterator function per journey
+local function closure_walk(driver)
+  local yields = 0
+  return function()
+    if yields >= Toolkit.YIELD_MAX then return nil end
+    local value = driver()
+    if value == nil then return nil end
+    yields = yields + 1
+    return value
+  end
+end
+
+Toolkit.closure = {}
+function Toolkit.closure.filter(pred, seq)
+  local index = 0
+  return closure_walk(function()
+    while true do
+      index = index + 1
+      local value = seq[index]
+      if value == nil then return nil end
+      if pred(value) then return value end
+    end
+  end)
+end
+function Toolkit.closure.map_apply(fn, seq)
+  local index = 0
+  return closure_walk(function()
+    index = index + 1
+    local value = seq[index]
+    if value == nil then return nil end
+    return fn(value)
+  end)
+end
+function Toolkit.closure.window(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 0
+  local last = (#seq == 0) and 0 or math.max(1, #seq - size + 1)
+  return closure_walk(function()
+    index = index + 1
+    if index > last then return nil end
+    local part = {}
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      part[j + 1] = seq[index + j]
+    end
+    return part
+  end)
+end
+function Toolkit.closure.chunk(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  local index = 1
+  return closure_walk(function()
+    if index > #seq then return nil end
+    local part = {}
+    for j = 0, size - 1 do
+      if seq[index + j] == nil then break end
+      part[j + 1] = seq[index + j]
+    end
+    index = index + size
+    return part
+  end)
+end
+function Toolkit.closure.interleave(a, b)
+  local ia, ib, turn_a = 0, 0, true
+  return closure_walk(function()
+    while true do
+      if turn_a then
+        ia = ia + 1
+        turn_a = false
+        if a[ia] ~= nil then return a[ia] end
+        if ib >= #b then return nil end
+      else
+        ib = ib + 1
+        turn_a = true
+        if b[ib] ~= nil then return b[ib] end
+        if ia >= #a then return nil end
+      end
+    end
+  end)
+end
+
+-- coroutine forms: a thread per journey
+local WALK_DONE = {}
+local function coroutine_walk(walk_fn)
+  return coroutine.wrap(function()
+    local yields = 0
+    local function emit(value)
+      yields = yields + 1
+      if yields > Toolkit.YIELD_MAX then error(WALK_DONE, 0) end
+      coroutine.yield(value)
+    end
+    local ok, err = pcall(walk_fn, emit)
+    if not ok and err ~= WALK_DONE then error(err, 0) end
+  end)
+end
+
+Toolkit.coroutine = {}
+function Toolkit.coroutine.filter(pred, seq)
+  return coroutine_walk(function(emit)
+    for _, value in ipairs(seq) do
+      if pred(value) then emit(value) end
+    end
+  end)
+end
+function Toolkit.coroutine.map_apply(fn, seq)
+  return coroutine_walk(function(emit)
+    for _, value in ipairs(seq) do emit(fn(value)) end
+  end)
+end
+function Toolkit.coroutine.window(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  return coroutine_walk(function(emit)
+    local last = (#seq == 0) and 0 or math.max(1, #seq - size + 1)
+    for index = 1, last do
+      local part = {}
+      for j = 0, size - 1 do
+        if seq[index + j] == nil then break end
+        part[j + 1] = seq[index + j]
+      end
+      emit(part)
+    end
+  end)
+end
+function Toolkit.coroutine.chunk(seq, size)
+  local ok, err = check_size(size)
+  if not ok then return nil, err end
+  return coroutine_walk(function(emit)
+    local index = 1
+    while index <= #seq do
+      local part = {}
+      for j = 0, size - 1 do
+        if seq[index + j] == nil then break end
+        part[j + 1] = seq[index + j]
+      end
+      emit(part)
+      index = index + size
+    end
+  end)
+end
+function Toolkit.coroutine.interleave(a, b)
+  return coroutine_walk(function(emit)
+    local ia, ib = 0, 0
+    while ia < #a or ib < #b do
+      if ia < #a then ia = ia + 1 emit(a[ia]) end
+      if ib < #b then ib = ib + 1 emit(b[ib]) end
+    end
+  end)
+end
+]=],
+    wrong_first_fail = "a5",
+}
+
 return F

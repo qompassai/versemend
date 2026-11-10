@@ -86,10 +86,12 @@ Content.hub = {
     inn_desk_button = "The Inn Desk",
     letter_box_button = "The Letter Box",
     mirror_room_button = "The Mirror Room",
-    domain_tab_d1 = "Domain 1",
-    domain_tab_d2 = "Domain 2",
-    domain_tab_d3 = "Domain 3",
-    domain_tab_d4 = "Domain 4",
+    ferry_button = "The Ferry",
+    domain_tab_d1 = "D1",
+    domain_tab_d2 = "D2",
+    domain_tab_d3 = "D3",
+    domain_tab_d4 = "D4",
+    domain_tab_d5 = "D5",
     board_note_d2 = "Domain 2 — Tables, the one structure, kept by the Registrar.",
     board_note_d3 = "Domain 3 — Functions & closures, kept by the Keeper of Lamps.",
     boss_locked_d2 = "The Borderless Inn — silent until the three works are sealed",
@@ -99,6 +101,10 @@ Content.hub = {
     board_note_d4 = "Domain 4 — Metatables & metamethods, kept by the Keeper of Mirrors.",
     boss_locked_d4 = "The Mirror That Answers — silent until the three works are sealed",
     boss_open_d4 = "The Mirror That Answers — the boss of Domain 4",
+    board_note_d5 = "Domain 5 — Iterators & the generic for, kept by the Ferryman.",
+    boss_locked_d5 = "The Stair That Forgets Its Steps — silent until the three works are sealed",
+    boss_open_d5 = "The Stair That Forgets Its Steps — the boss of Domain 5",
+    domain_locked_note_d5 = "Domain 5 waits on the fourth seal: the Mirror That Answers has not fallen.",
     domain_locked_note = "Domain 1 stands first: the Hollow Guest has not fallen.",
 }
 
@@ -207,6 +213,39 @@ Content.mirror_room = {
     back = "Return to the Hall",
 }
 
+Content.ferry = {
+    title = "The Ferry",
+    closed_lines = {
+        "Below the hall, the river runs, and a flat ferry",
+        "waits at its rope, unkept: its crossings are made by",
+        "habit, and habit loses count — a passenger carried",
+        "twice, a crate left standing in the rain.",
+        "",
+        "When the Ferryman's Token is kept — the Stair That",
+        "Forgets Its Steps faced, the technique sealed — this",
+        "ferry will be kept by your own toolkit, and every",
+        "crossing will state its length.",
+    },
+    open_intro = {
+        "The ferry is kept now by your own Ferryman's Token —",
+        "the program you proved at the gate, working at the",
+        "rope. The crossing is woven by your interleave: a",
+        "passenger, a crate, a passenger. Press a name:",
+    },
+    broken_lines = {
+        "The kept token does not turn. The inscription in the",
+        "chronicle no longer runs — a later hand has",
+        "overwritten the sealed draft. Seal the Stair That",
+        "Forgets Its Steps again, and the ferry will keep",
+        "itself once more.",
+    },
+    order_label = "The crossing, in the Ferryman's order:",
+    bound_line = "The journey states its length: %d crossings, of a proclaimed bound of %d.",
+    crosses = "crosses the river.",
+    crossed = "crossed",
+    back = "Return to the Hall",
+}
+
 Content.guest_book = {
     title = "The Guest Book",
     closed_lines = {
@@ -278,6 +317,7 @@ Content.seal = {
     boss_d2 = "The boss has fallen. Domain 2 is sealed.",
     boss_d3 = "The boss has fallen. Domain 3 is sealed.",
     boss_d4 = "The boss has fallen. Domain 4 is sealed.",
+    boss_d5 = "The boss has fallen. Domain 5 is sealed.",
 }
 
 Content.codex_empty = {
@@ -341,6 +381,24 @@ Content.codex_all = {
     spread = "The spread: leaves I, II, III and IV are filled. Ten leaves wait, blank.",
 }
 
+Content.codex_five = {
+    spread = "The spread: leaves I, II, III, IV and V are filled. Nine leaves wait, blank.",
+}
+
+Content.codex_d5 = {
+    title = "Domain 5 — the technique is yours",
+    spread = "The spread: leaf V is filled. Thirteen leaves wait, blank.",
+    entry_title = "A journey states its length",
+    lines = {
+        "Know how a walk ends before you take it: order,",
+        "ownership, and bound belong to the contract, not",
+        "to hope. A bound stated can be held; a bound",
+        "merely hoped for is the endless journey wearing",
+        "a friendly face.",
+    },
+    loot_line = "Kept in the grimoire: The Ferryman's Token — the iteration toolkit.",
+}
+
 Content.codex_d4 = {
     title = "Domain 4 — the technique is yours",
     spread = "The spread: leaf IV is filled. Thirteen leaves wait, blank.",
@@ -373,6 +431,10 @@ Content.chronicle = {
     d4l2 = "Domain 4, second work — The Doorkeeper. Sealed at the gate.",
     d4l3 = "Domain 4, third work — The Class Foundry. Sealed at the gate.",
     d4boss = "Domain 4, the boss — The Mirror That Answers has fallen. The Answering Mirror is kept.",
+    d5l1 = "Domain 5, first work — By Hand. Sealed at the gate.",
+    d5l2 = "Domain 5, second work — Windows and Chunks. Sealed at the gate.",
+    d5l3 = "Domain 5, third work — The Iterable Inn. Sealed at the gate.",
+    d5boss = "Domain 5, the boss — The Stair That Forgets Its Steps has fallen. The Ferryman's Token is kept.",
     closing = "The chronicle's next pages are blank — honestly. The road continues beyond this slice of the kingdom.",
 }
 
@@ -410,6 +472,20 @@ Content.completion_d3 = {
         "\"A closure keeps what it was born holding. Mint",
         "your lamps deliberately, Apprentice, and name what",
         "they share — the parish runs on your wiring now.\"",
+    },
+    to_title = "Return to the Title",
+}
+
+Content.completion_d5 = {
+    title = "DOMAIN 5 — SEALED",
+    lines = {
+        "The Ferryman sets his Token on the great table,",
+        "beside the census, the roll, the letter kit, and",
+        "the mirror.",
+        "",
+        "\"A journey states its length, Apprentice. Walk",
+        "nothing you cannot finish — and finish everything",
+        "you walk. The river is yours now, both banks.\"",
     },
     to_title = "Return to the Title",
 }

@@ -87,9 +87,9 @@ function Shots.run(factory)
     beat("14-completion")
     click(480, 664) -- the chronicle
     beat("15-chronicle")
-    click(640, 602) -- back
+    click(640, 658) -- back
     app:event({ type = "key", key = "escape" })
-    click(496, 543) -- the codex
+    click(476, 543) -- the codex
     beat("16-codex")
     click(640, 602) -- back to the hall
     click(912, 543) -- the guest book, kept by the player's own ledger
@@ -117,8 +117,8 @@ function Shots.run(factory)
     beat("23-completion-d2")
     click(480, 664) -- the chronicle, both domains
     beat("24-chronicle-full")
-    click(640, 602) -- back to the hall
-    click(496, 543) -- the codex, two leaves filled
+    click(640, 658) -- back to the hall
+    click(476, 543) -- the codex, two leaves filled
     beat("25-codex-two-leaves")
     click(640, 602) -- back to the hall
     click(1120, 543) -- the inn desk, kept by the player's own keys
@@ -126,7 +126,7 @@ function Shots.run(factory)
     click(360, 493) -- let Ada the first room
     beat("27-inndesk-evening")
     click(640, 602) -- back to the hall
-    click(223, 570) -- the Keeper's third tab
+    click(187, 570) -- the Keeper's third tab
     beat("28-hub-domain3")
     seal(Levels[7], 171, 2, { F.d3l1.solution })
     seal(Levels[8], 247, 3, { F.d3l2.solution })
@@ -136,8 +136,8 @@ function Shots.run(factory)
     beat("29-completion-d3")
     click(480, 664) -- the chronicle, three domains
     beat("30-chronicle-fuller")
-    click(640, 602) -- back to the hall
-    click(496, 543) -- the codex, three leaves filled
+    click(640, 658) -- back to the hall
+    click(476, 543) -- the codex, three leaves filled
     beat("31-codex-three-leaves")
     click(640, 602) -- back to the hall
     click(117, 535) -- the letter box, kept by the player's own kit
@@ -145,7 +145,7 @@ function Shots.run(factory)
     click(360, 493) -- Ada lets the rope go; the bell rings for two
     beat("33-letterbox-bell")
     click(640, 602) -- back to the hall
-    click(293, 570) -- the Keeper of Mirrors' tab
+    click(243, 570) -- the Keeper of Mirrors' tab
     beat("34-hub-domain4")
     seal(Levels[10], 171, 3, { F.d4l1.solution })
     seal(Levels[11], 247, 3, { F.d4l2.solution })
@@ -155,8 +155,8 @@ function Shots.run(factory)
     beat("35-completion-d4")
     click(480, 664) -- the chronicle, four domains
     beat("36-chronicle-d4")
-    click(640, 602) -- back to the hall
-    click(496, 543) -- the codex, four leaves filled; leaf IV open
+    click(640, 658) -- back to the hall
+    click(476, 543) -- the codex, four leaves filled; leaf IV open
     beat("37-codex-four-leaves")
     click(338, 189) -- the Leaf I tab: the first page, still kept
     beat("38-codex-leaf-one")
@@ -165,6 +165,25 @@ function Shots.run(factory)
     beat("39-mirrorroom")
     click(360, 493) -- Pip is touched; its own count moves
     beat("40-mirrorroom-touch")
+    click(640, 602) -- back to the hall
+    click(299, 570) -- the Ferryman's tab
+    beat("41-hub-domain5")
+    seal(Levels[13], 171, 3, { F.d5l1.solution })
+    seal(Levels[14], 247, 3, { F.d5l2.solution })
+    seal(Levels[15], 323, 2, { F.d5l3.solution })
+    local Boss5 = require("boss5")
+    seal(Boss5, 399, 2, { F.boss5_act1.solution, F.boss5_act2.solution })
+    beat("42-completion-d5")
+    click(480, 664) -- the chronicle, five domains
+    beat("43-chronicle-d5")
+    click(640, 658) -- back to the hall
+    click(476, 543) -- the codex, five leaves filled; leaf V open
+    beat("44-codex-five-leaves")
+    click(640, 602) -- back to the hall
+    click(1148, 543) -- the ferry, kept by the player's own toolkit
+    beat("45-ferry")
+    click(330, 493) -- Ada crosses; the woven order holds
+    beat("46-ferry-crossing")
     return true
 end
 

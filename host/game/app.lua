@@ -1,4 +1,4 @@
--- Versemend — the playable game: Domains 1–3 of the Old Tongue.
+-- Versemend — the playable game: Domains 1–5 of the Old Tongue.
 -- The whole game flow lives here, in plain Lua, against a small
 -- platform interface (draw primitives, events, sound cues, one save
 -- file). Any host that implements the interface runs the same game:
@@ -12,6 +12,7 @@ local Boss = require("boss")
 local Boss2 = require("boss2")
 local Boss3 = require("boss3")
 local Boss4 = require("boss4")
+local Boss5 = require("boss5")
 local Gate = require("gate")
 local Save = require("save")
 local Effects = require("effects")
@@ -21,7 +22,7 @@ local W, H = 1280, 800
 local App = {}
 App.__index = App
 
-local BOSSES = { Boss, Boss2, Boss3, Boss4 }
+local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5 }
 local function level_by_id(id)
     for _, l in ipairs(Levels) do
         if l.id == id then return l end
@@ -204,7 +205,8 @@ function App:on_key(key)
         if self.screen == "codex" or self.screen == "chronicle"
             or self.screen == "guestbook" or self.screen == "inndesk"
             or self.screen == "letterbox"
-            or self.screen == "mirrorroom" then
+            or self.screen == "mirrorroom"
+            or self.screen == "ferry" then
             self:go("hub")
         elseif self.screen == "gate" then
             self:go("hub")
@@ -314,9 +316,10 @@ end
 
 function App:domain_open(domain)
     if domain <= 1 then return true end
-    if domain == 2 then return self.state.boss_done end
-    if domain == 3 then return self.state.sealed[Boss2.id] or false end
-    return self.state.sealed[Boss3.id] or false
+    local prev = boss_of(domain - 1)
+    if prev == nil then return false end
+    if prev.id == Boss.id then return self.state.boss_done end
+    return self.state.sealed[prev.id] or false
 end
 
 function App:board_entries()
@@ -346,19 +349,22 @@ function App:render_hub()
     self:plate(36, 36, 300, 560)
     self.p.draw_image("keeper", 52, 52, 268, 335, 255)
     self:text_block(52, 392, Content.hub.keeper_idle, "body", "ink", 268)
-    -- The domain tabs: whose board the hall shows. Four of
-    -- them stand side by side at the plate's foot — the
-    -- Keeper's idle words above them take four wrapped lines
-    -- in the shipped font. The letter box and the mirror room
-    -- share the row above them, half and half.
-    self:button(52, 552, 62, 36, "hub_domain_1",
+    -- The domain tabs: whose board the hall shows. Five of
+    -- them stand side by side at the plate's foot, labelled
+    -- short (D1..D5) so five fit the plate the four once
+    -- shared. The letter box and the mirror room share the
+    -- row above them, half and half; the Ferry is reached
+    -- from the board's own station row.
+    self:button(48, 552, 54, 36, "hub_domain_1",
         Content.hub.domain_tab_d1, "small")
-    self:button(122, 552, 62, 36, "hub_domain_2",
+    self:button(104, 552, 54, 36, "hub_domain_2",
         Content.hub.domain_tab_d2, "small")
-    self:button(192, 552, 62, 36, "hub_domain_3",
+    self:button(160, 552, 54, 36, "hub_domain_3",
         Content.hub.domain_tab_d3, "small")
-    self:button(262, 552, 62, 36, "hub_domain_4",
+    self:button(216, 552, 54, 36, "hub_domain_4",
         Content.hub.domain_tab_d4, "small")
+    self:button(272, 552, 54, 36, "hub_domain_5",
+        Content.hub.domain_tab_d5, "small")
     self:button(52, 520, 130, 30, "hub_letterbox",
         Content.hub.letter_box_button, "small")
     self:button(190, 520, 130, 30, "hub_mirrorroom",
@@ -369,7 +375,8 @@ function App:render_hub()
     self.p.draw_text(bx + 28, by + 18, Content.hub.board_title,
         "display", "ink_blue")
     self.p.draw_text(bx + 28, by + 64,
-        self.hub_domain == 4 and Content.hub.board_note_d4
+        self.hub_domain == 5 and Content.hub.board_note_d5
+            or self.hub_domain == 4 and Content.hub.board_note_d4
             or self.hub_domain == 3 and Content.hub.board_note_d3
             or self.hub_domain == 2 and Content.hub.board_note_d2
             or Content.hub.board_note,
@@ -381,13 +388,17 @@ function App:render_hub()
         local label, status
         local locked = domain_locked
         if e.boss then
-            local open_text = (l.id == Boss4.id
+            local open_text = (l.id == Boss5.id
+                and Content.hub.boss_open_d5)
+                or (l.id == Boss4.id
                 and Content.hub.boss_open_d4)
                 or (l.id == Boss3.id
                 and Content.hub.boss_open_d3)
                 or (l.id == Boss2.id and Content.hub.boss_open_d2)
                 or Content.hub.boss_open
-            local locked_text = (l.id == Boss4.id
+            local locked_text = (l.id == Boss5.id
+                and Content.hub.boss_locked_d5)
+                or (l.id == Boss4.id
                 and Content.hub.boss_locked_d4)
                 or (l.id == Boss3.id
                 and Content.hub.boss_locked_d3)
@@ -399,7 +410,9 @@ function App:render_hub()
                 locked = false
             elseif domain_locked then
                 label = locked_text
-                status = Content.hub.domain_locked_note
+                status = (self.hub_domain == 5
+                    and Content.hub.domain_locked_note_d5)
+                    or Content.hub.domain_locked_note
             elseif self:boss_unlocked(l) then
                 label = open_text
                 status = ""
@@ -412,7 +425,9 @@ function App:render_hub()
         else
             label = ("Level %d — %s (%s)"):format(l.number, l.title, l.mechanism)
             if domain_locked then
-                status = Content.hub.domain_locked_note
+                status = (self.hub_domain == 5
+                    and Content.hub.domain_locked_note_d5)
+                    or Content.hub.domain_locked_note
             else
                 status = self.state.sealed[l.id]
                     and Content.hub.practice_mark or ""
@@ -427,13 +442,15 @@ function App:render_hub()
         end
         y = y + 76
     end
-    self:button(bx + 28, 520, 192, 46, "hub_codex", Content.hub.codex_button)
-    self:button(bx + 236, 520, 192, 46, "hub_chronicle",
+    self:button(bx + 28, 520, 152, 46, "hub_codex", Content.hub.codex_button)
+    self:button(bx + 196, 520, 152, 46, "hub_chronicle",
         Content.hub.chronicle_button)
-    self:button(bx + 444, 520, 192, 46, "hub_guestbook",
+    self:button(bx + 364, 520, 152, 46, "hub_guestbook",
         Content.hub.guest_book_button)
-    self:button(bx + 652, 520, 192, 46, "hub_inndesk",
+    self:button(bx + 532, 520, 152, 46, "hub_inndesk",
         Content.hub.inn_desk_button)
+    self:button(bx + 700, 520, 152, 46, "hub_ferry_board",
+        Content.hub.ferry_button)
     -- The standing-gates board, at the door.
     self:plate(36, 640, 1208, 120)
     self:text_block(60, 664, {
@@ -1285,6 +1302,109 @@ function App:render_mirror_room()
         Content.mirror_room.back, "body")
 end
 
+-- ---------- the ferry: the fifth leaf, working ----------
+--
+-- The river crossing below the hall, kept by the player's
+-- own Ferryman's Token once the Stair That Forgets Its Steps
+-- has fallen: three passengers and two crates cross woven by
+-- the player's own interleave — a passenger, a crate, a
+-- passenger — and the crossing's yield count is shown
+-- against the toolkit's proclaimed bound. A journey states
+-- its length: the Domain 5 lesson, working at the rope.
+
+local FERRY_PASSENGERS = { "Ada", "Wren", "Cy" }
+local FERRY_CARGO = { "Lamp", "Rope" }
+
+function App:open_ferry()
+    local fr = { state = "closed", result = nil }
+    if self.state.sealed[Boss5.id] then
+        local act = Boss5.acts[2]
+        local source = self.state.drafts[act.id]
+        local env = source and Gate.load_program(act, source)
+        if env then
+            local ok, kept = pcall(function()
+                local order = {}
+                for name in env.Toolkit.closure.interleave(
+                    FERRY_PASSENGERS, FERRY_CARGO) do
+                    order[#order + 1] = name
+                end
+                if #order ~= #FERRY_PASSENGERS + #FERRY_CARGO then
+                    error("the crossing came back short")
+                end
+                local crossed = {}
+                for _, name in ipairs(order) do crossed[name] = 0 end
+                return { order = order, crossed = crossed,
+                    bound = env.Toolkit.YIELD_MAX }
+            end)
+            if ok and type(kept) == "table" then
+                fr.state = "open"
+                fr.order = kept.order
+                fr.crossed = kept.crossed
+                fr.bound = kept.bound
+            else
+                fr.state = "broken"
+            end
+        else
+            fr.state = "broken"
+        end
+    end
+    self.ferry = fr
+    self:log("ferry " .. fr.state)
+    self:go("ferry")
+end
+
+function App:ferry_press(name)
+    local fr = self.ferry
+    fr.crossed[name] = fr.crossed[name] + 1
+    fr.result = name
+    self:log("ferry cross " .. name)
+end
+
+function App:render_ferry()
+    local fr = self.ferry
+    self.p.draw_image("town", 0, 0, W, H, 255)
+    self.p.draw_rect(0, 0, W, H, "ink", 150)
+    self:plate(240, 90, 800, 560)
+    self.p.draw_text(276, 120, Content.ferry.title,
+        "display", "ink_blue")
+    if fr.state == "closed" then
+        self:text_block(276, 176, Content.ferry.closed_lines,
+            "body", "ink", 730)
+    elseif fr.state == "broken" then
+        self:text_block(276, 176, Content.ferry.broken_lines,
+            "body", "ink", 730)
+    else
+        local y = self:text_block(276, 176,
+            Content.ferry.open_intro, "body", "ink", 730, 30)
+        y = self:text_block(276, y + 12,
+            { Content.ferry.order_label }, "body", "ink", 730, 28)
+        y = self:text_block(276, y + 2,
+            { table.concat(fr.order, " · ") },
+            "body_bold", "ink_blue", 730, 28)
+        y = self:text_block(276, y + 2,
+            { Content.ferry.bound_line:format(#fr.order, fr.bound) },
+            "body", "ink", 730, 28)
+        if fr.result then
+            y = self:text_block(276, y + 12,
+                { fr.result .. " " .. Content.ferry.crosses },
+                "body_bold", "ink_blue", 730, 28)
+        end
+        local counts = {}
+        for _, name in ipairs(fr.order) do
+            counts[#counts + 1] = name .. " "
+                .. Content.ferry.crossed .. " " .. fr.crossed[name]
+        end
+        self:text_block(276, 448, { table.concat(counts, " · ") },
+            "small", "ink", 730)
+        for i, name in ipairs(fr.order) do
+            self:button(256 + (i - 1) * 156, 470, 148, 46,
+                "ferry_name_" .. i, name, "small")
+        end
+    end
+    self:button(520, 580, 240, 44, "page_back",
+        Content.ferry.back, "body")
+end
+
 -- ---------- codex, chronicle, completion ----------
 
 function App:render_codex()
@@ -1295,7 +1415,9 @@ function App:render_codex()
     local have2 = self.state.sealed[Boss2.id] or false
     local have3 = self.state.sealed[Boss3.id] or false
     local have4 = self.state.sealed[Boss4.id] or false
-    if not have1 and not have2 and not have3 and not have4 then
+    local have5 = self.state.sealed[Boss5.id] or false
+    if not have1 and not have2 and not have3 and not have4
+        and not have5 then
         self.p.draw_text(276, 120, Content.codex_empty.title,
             "display", "ink_blue")
         self.p.draw_text(276, 152, Content.codex_empty.spread,
@@ -1308,8 +1430,11 @@ function App:render_codex()
         if have2 then leaves[#leaves + 1] = Content.codex_d2 end
         if have3 then leaves[#leaves + 1] = Content.codex_d3 end
         if have4 then leaves[#leaves + 1] = Content.codex_d4 end
+        if have5 then leaves[#leaves + 1] = Content.codex_d5 end
         local spread
-        if #leaves >= 4 then
+        if #leaves >= 5 then
+            spread = Content.codex_five.spread
+        elseif #leaves >= 4 then
             spread = Content.codex_all.spread
         elseif #leaves >= 3 then
             spread = Content.codex_many.spread
@@ -1326,7 +1451,7 @@ function App:render_codex()
         local leaf = leaves[sel]
         self.p.draw_text(276, 120, leaf.title, "display", "ink_blue")
         self.p.draw_text(276, 152, spread, "small", "ink")
-        local numerals = { "I", "II", "III", "IV" }
+        local numerals = { "I", "II", "III", "IV", "V" }
         for i = 1, #leaves do
             self:button(276 + (i - 1) * 132, 172, 124, 34,
                 "codex_leaf_" .. i, "Leaf " .. numerals[i], "small")
@@ -1344,16 +1469,17 @@ end
 function App:render_chronicle()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
-    self:plate(240, 90, 800, 560)
+    self:plate(240, 60, 800, 640)
     self.p.draw_text(276, 120, Content.chronicle.title,
         "display", "ink_blue")
-    local y = 158
+    local y = 150
     local any = false
     local keys = {
         "d1l1", "d1l2", "d1l3", "d1boss",
         "d2l1", "d2l2", "d2l3", "d2boss",
         "d3l1", "d3l2", "d3l3", "d3boss",
         "d4l1", "d4l2", "d4l3", "d4boss",
+        "d5l1", "d5l2", "d5l3", "d5boss",
     }
     for _, id in ipairs(keys) do
         local done = (id == "d1boss") and self.state.boss_done
@@ -1362,7 +1488,7 @@ function App:render_chronicle()
             any = true
             y = self:text_block(276, y,
                 { "✓ " .. Content.chronicle[id] }, "small", "ink",
-                730, 21) + 2
+                730, 19)
         end
     end
     if not any then
@@ -1370,11 +1496,11 @@ function App:render_chronicle()
             "body", "ink", 730)
     elseif self.state.boss_done or self.state.sealed[Boss2.id]
         or self.state.sealed[Boss3.id] or self.state.sealed[Boss4.id] then
-        y = self:text_block(276, y + 10,
+        y = self:text_block(276, y + 6,
             { Content.chronicle.closing }, "small", "ink_blue",
-            730, 20)
+            730, 19)
     end
-    self:button(520, 580, 240, 44, "page_back", Content.gate.to_hall, "body")
+    self:button(520, 636, 240, 44, "page_back", Content.gate.to_hall, "body")
 end
 
 function App:render_completion()
@@ -1419,7 +1545,8 @@ function App:on_button(id)
             self:start_commission(level)
         end
     elseif id == "hub_domain_1" or id == "hub_domain_2"
-        or id == "hub_domain_3" or id == "hub_domain_4" then
+        or id == "hub_domain_3" or id == "hub_domain_4"
+        or id == "hub_domain_5" then
         self.hub_domain = tonumber(id:sub(12))
         self:log("hub domain " .. self.hub_domain)
     elseif id == "hub_codex" then self:go("codex")
@@ -1431,6 +1558,14 @@ function App:on_button(id)
     elseif id == "hub_inndesk" then self:open_inn_desk()
     elseif id == "hub_letterbox" then self:open_letter_box()
     elseif id == "hub_mirrorroom" then self:open_mirror_room()
+    elseif id == "hub_ferry_board" then
+        self:open_ferry()
+    elseif id:sub(1, 11) == "ferry_name_" then
+        local name = self.ferry and self.ferry.order
+            and self.ferry.order[tonumber(id:sub(12))]
+        if name and self.ferry.state == "open" then
+            self:ferry_press(name)
+        end
     elseif id:sub(1, 8) == "mr_name_" then
         local spec =
             Content.mirror_room.creatures[tonumber(id:sub(9))]
@@ -1481,7 +1616,9 @@ function App:on_button(id)
     elseif id == "gate_primary" then
         if self.gate_view.level.acts and not self.practice then
             self.codex_leaf = nil
-            self.completion = (self.gate_view.level.id == Boss4.id
+            self.completion = (self.gate_view.level.id == Boss5.id
+                and Content.completion_d5)
+                or (self.gate_view.level.id == Boss4.id
                 and Content.completion_d4)
                 or (self.gate_view.level.id == Boss3.id
                 and Content.completion_d3)
@@ -1521,6 +1658,7 @@ function App:render()
     elseif s == "inndesk" then self:render_inn_desk()
     elseif s == "letterbox" then self:render_letter_box()
     elseif s == "mirrorroom" then self:render_mirror_room()
+    elseif s == "ferry" then self:render_ferry()
     elseif s == "codex" then self:render_codex()
     elseif s == "chronicle" then self:render_chronicle()
     elseif s == "completion" then self:render_completion()
