@@ -23,7 +23,7 @@ local Boss5 = {
         "",
         "Diagnose the servant, set the stair climbing again —",
         "then build the Ferryman's own toolkit, so that every",
-        "journey on this road states its length."
+        "journey on this road states its length.",
     },
     demo = {
         {
@@ -32,13 +32,13 @@ local Boss5 = {
                 "The servant answers every pull with the first",
                 "step. Its state never advances, so its journey",
                 "never ends: the failure is in the contract's",
-                "keeping, not in the traveller's patience."
+                "keeping, not in the traveller's patience.",
             },
             boxes = {
                 { text = "step 1", sub = "the first answer" },
                 { text = "step 1", sub = "the second answer" },
-                { text = "step 1", sub = "forever" }
-            }
+                { text = "step 1", sub = "forever" },
+            },
         },
         {
             title = "The toolkit of journeys",
@@ -46,14 +46,14 @@ local Boss5 = {
                 "Five walks — filter, map-apply, window, chunk,",
                 "interleave — in three forms each: stateless,",
                 "closure, coroutine. One behaviour, three costs,",
-                "every journey bounded by YIELD_MAX."
+                "every journey bounded by YIELD_MAX.",
             },
             boxes = {
                 { text = "stateless", sub = "no boat at all" },
                 { text = "closure", sub = "a boat per journey" },
-                { text = "coroutine", sub = "a thread per journey" }
-            }
-        }
+                { text = "coroutine", sub = "a thread per journey" },
+            },
+        },
     },
     loot = "The Ferryman's Token",
     codex = {
@@ -62,8 +62,8 @@ local Boss5 = {
             "Know how a walk ends before you take it. It works",
             "because a bound stated in the contract is a promise",
             "the traveller can hold; a bound merely hoped for is",
-            "the endless journey wearing a friendly face."
-        }
+            "the endless journey wearing a friendly face.",
+        },
     },
     acts = {
         {
@@ -118,7 +118,7 @@ end
                         local c1, s1 = env.stair_step(steps, 0)
                         local c2, s2 = env.stair_step(steps, c1)
                         return c1 == 1 and s1 == "lamp" and c2 == 2 and s2 == "rope"
-                    end
+                    end,
                 },
                 {
                     id = "v2",
@@ -126,7 +126,7 @@ end
                     say = "The climb traces the whole stair, step for step.",
                     run = function(env)
                         return env.climb({ "lamp", "rope", "key" }) == "1:lamp,2:rope,3:key"
-                    end
+                    end,
                 },
                 {
                     id = "v3",
@@ -135,9 +135,11 @@ end
                     run = function(env)
                         local steps = { "a", "b", "c", "d" }
                         local n = 0
-                        for _ in env.stair_step, steps, 0 do n = n + 1 end
+                        for _ in env.stair_step, steps, 0 do
+                            n = n + 1
+                        end
                         return env.stair_bound(steps) == 4 and n == 4
-                    end
+                    end,
                 },
                 {
                     id = "a1",
@@ -145,9 +147,8 @@ end
                     say = "At the top, the servant answers nil — and nil again when asked again.",
                     run = function(env)
                         local steps = { "lamp" }
-                        return env.stair_step(steps, 1) == nil
-                            and env.stair_step(steps, 1) == nil
-                    end
+                        return env.stair_step(steps, 1) == nil and env.stair_step(steps, 1) == nil
+                    end,
                 },
                 {
                     id = "a2",
@@ -155,7 +156,7 @@ end
                     say = "A control from beyond the top is answered calmly: nil, not a invented step.",
                     run = function(env)
                         return env.stair_step({ "lamp", "rope" }, 99) == nil
-                    end
+                    end,
                 },
                 {
                     id = "a3",
@@ -163,16 +164,16 @@ end
                     say = "An empty stair climbs to an empty trace and proclaims a length of none.",
                     run = function(env)
                         return env.climb({}) == "" and env.stair_bound({}) == 0
-                    end
-                }
+                    end,
+                },
             },
             hints = {
                 "The step advances the control it returns: the next control is control + 1, and the step it yields is state at that next control.",
                 "Boundedness is the contract: the step compares the control against the stair's own length and answers nil at the top — every pull, forever.",
-                "climb and stair_bound are already honest. The whole fault is one servant who returns what he was given."
-            }
-        }
-    }
+                "climb and stair_bound are already honest. The whole fault is one servant who returns what he was given.",
+            },
+        },
+    },
 }
 
 -- Boss5 Act 2: The Ferryman's Token — the iteration toolkit.
@@ -184,7 +185,9 @@ local function drain3(fn, state, control)
     local got = {}
     for _, v in fn, state, control do
         got[#got + 1] = v
-        if #got > 1000 then break end
+        if #got > 1000 then
+            break
+        end
     end
     return got
 end
@@ -193,7 +196,9 @@ local function drain1(fn)
     local got = {}
     for v in fn do
         got[#got + 1] = v
-        if #got > 1000 then break end
+        if #got > 1000 then
+            break
+        end
     end
     return got
 end
@@ -498,26 +503,34 @@ end
             say = "Filter agrees in all three forms: the even values of eight, in order.",
             run = function(env)
                 local seq = { 1, 2, 3, 4, 5, 6, 7, 8 }
-                local even = function(v) return v % 2 == 0 end
+                local even = function(v)
+                    return v % 2 == 0
+                end
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
                     local got = drain_form(env.Toolkit, form, "filter", even, seq)
-                    if table.concat(got, ",") ~= "2,4,6,8" then return false end
+                    if table.concat(got, ",") ~= "2,4,6,8" then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "v2",
             kind = "validation",
             say = "Map-apply agrees in all three forms: each value doubled.",
             run = function(env)
-                local double = function(v) return v * 2 end
+                local double = function(v)
+                    return v * 2
+                end
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
                     local got = drain_form(env.Toolkit, form, "map_apply", double, { 1, 2, 3 })
-                    if table.concat(got, ",") ~= "2,4,6" then return false end
+                    if table.concat(got, ",") ~= "2,4,6" then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "v3",
@@ -527,11 +540,15 @@ end
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
                     local got = drain_form(env.Toolkit, form, "window", { 1, 2, 3 }, 2)
                     local flat = {}
-                    for _, w in ipairs(got) do flat[#flat + 1] = table.concat(w, ",") end
-                    if table.concat(flat, ";") ~= "1,2;2,3" then return false end
+                    for _, w in ipairs(got) do
+                        flat[#flat + 1] = table.concat(w, ",")
+                    end
+                    if table.concat(flat, ";") ~= "1,2;2,3" then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "v4",
@@ -541,11 +558,15 @@ end
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
                     local got = drain_form(env.Toolkit, form, "chunk", { 1, 2, 3, 4, 5 }, 2)
                     local flat = {}
-                    for _, c in ipairs(got) do flat[#flat + 1] = table.concat(c, ",") end
-                    if table.concat(flat, ";") ~= "1,2;3,4;5" then return false end
+                    for _, c in ipairs(got) do
+                        flat[#flat + 1] = table.concat(c, ",")
+                    end
+                    if table.concat(flat, ";") ~= "1,2;3,4;5" then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "v5",
@@ -554,34 +575,52 @@ end
             run = function(env)
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
                     local got = drain_form(env.Toolkit, form, "interleave", { 1, 3, 5 }, { 2, 4 })
-                    if table.concat(got, ",") ~= "1,2,3,4,5" then return false end
+                    if table.concat(got, ",") ~= "1,2,3,4,5" then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "v6",
             kind = "validation",
             say = "Empty sources yield nothing, in every walk and every form.",
             run = function(env)
-                local yes = function() return true end
-                local idf = function(v) return v end
+                local yes = function()
+                    return true
+                end
+                local idf = function(v)
+                    return v
+                end
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
-                    if #drain_form(env.Toolkit, form, "filter", yes, {}) ~= 0 then return false end
-                    if #drain_form(env.Toolkit, form, "map_apply", idf, {}) ~= 0 then return false end
-                    if #drain_form(env.Toolkit, form, "window", {}, 2) ~= 0 then return false end
-                    if #drain_form(env.Toolkit, form, "chunk", {}, 2) ~= 0 then return false end
-                    if #drain_form(env.Toolkit, form, "interleave", {}, {}) ~= 0 then return false end
+                    if #drain_form(env.Toolkit, form, "filter", yes, {}) ~= 0 then
+                        return false
+                    end
+                    if #drain_form(env.Toolkit, form, "map_apply", idf, {}) ~= 0 then
+                        return false
+                    end
+                    if #drain_form(env.Toolkit, form, "window", {}, 2) ~= 0 then
+                        return false
+                    end
+                    if #drain_form(env.Toolkit, form, "chunk", {}, 2) ~= 0 then
+                        return false
+                    end
+                    if #drain_form(env.Toolkit, form, "interleave", {}, {}) ~= 0 then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "a1",
             kind = "adversarial",
             say = "Abandoned journeys poison nothing: a step taken and dropped, then a fresh journey walks whole — in every form.",
             run = function(env)
-                local yes = function() return true end
+                local yes = function()
+                    return true
+                end
                 local seq = { 5, 6, 7 }
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
                     if form == "stateless" then
@@ -592,17 +631,21 @@ end
                         it()
                     end
                     local got = drain_form(env.Toolkit, form, "filter", yes, seq)
-                    if table.concat(got, ",") ~= "5,6,7" then return false end
+                    if table.concat(got, ",") ~= "5,6,7" then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "a2",
             kind = "adversarial",
             say = "A consumer who errors mid-journey releases the journey: the next journey in the same form walks clean.",
             run = function(env)
-                local yes = function() return true end
+                local yes = function()
+                    return true
+                end
                 local seq = { 1, 2, 3 }
                 for _, form in ipairs({ "closure", "coroutine" }) do
                     local ok = pcall(function()
@@ -610,12 +653,16 @@ end
                             error("the traveller falls")
                         end
                     end)
-                    if ok then return false end
+                    if ok then
+                        return false
+                    end
                     local got = drain_form(env.Toolkit, form, "filter", yes, seq)
-                    if table.concat(got, ",") ~= "1,2,3" then return false end
+                    if table.concat(got, ",") ~= "1,2,3" then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "a3",
@@ -623,14 +670,20 @@ end
             say = "Asked to run past YIELD_MAX, every form refuses the same way: exactly the stated length of yields, then the journey ends.",
             run = function(env)
                 local seq = {}
-                for i = 1, 200 do seq[i] = i end
-                local yes = function() return true end
+                for i = 1, 200 do
+                    seq[i] = i
+                end
+                local yes = function()
+                    return true
+                end
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
                     local got = drain_form(env.Toolkit, form, "filter", yes, seq)
-                    if #got ~= env.Toolkit.YIELD_MAX then return false end
+                    if #got ~= env.Toolkit.YIELD_MAX then
+                        return false
+                    end
                 end
                 return env.Toolkit.YIELD_MAX == 128
-            end
+            end,
         },
         {
             id = "a4",
@@ -644,7 +697,7 @@ end
                     end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "a5",
@@ -653,32 +706,38 @@ end
             run = function(env)
                 for _, form in ipairs({ "stateless", "closure", "coroutine" }) do
                     local got = drain_form(env.Toolkit, form, "interleave", { 1 }, { 2, 3, 4 })
-                    if table.concat(got, ",") ~= "1,2,3,4" then return false end
+                    if table.concat(got, ",") ~= "1,2,3,4" then
+                        return false
+                    end
                     local solo = drain_form(env.Toolkit, form, "interleave", {}, { 7, 8 })
-                    if table.concat(solo, ",") ~= "7,8" then return false end
+                    if table.concat(solo, ",") ~= "7,8" then
+                        return false
+                    end
                 end
                 return true
-            end
+            end,
         },
         {
             id = "a6",
             kind = "adversarial",
             say = "The forms keep their natures: the stateless factory returns one shared step function, while two closure journeys are two different functions.",
             run = function(env)
-                local yes = function() return true end
+                local yes = function()
+                    return true
+                end
                 local f1 = env.Toolkit.stateless.filter(yes, { 1 })
                 local f2 = env.Toolkit.stateless.filter(yes, { 2 })
                 local c1 = env.Toolkit.closure.filter(yes, { 1 })
                 local c2 = env.Toolkit.closure.filter(yes, { 1 })
                 return f1 == f2 and c1 ~= c2
-            end
-        }
+            end,
+        },
     },
     hints = {
         "Interleave must not end when one source ends: track how far each source has walked, and let the survivor walk on alone until it too is done.",
         "The bound lives in one place per form: count the yields, and when the count reaches Toolkit.YIELD_MAX the journey ends — the same refusal in all three forms.",
-        "A stateless walk carries pred, fn, or size in its state table (allocated once at the factory); its step function is one shared local per walk, returned identically every time."
-    }
+        "A stateless walk carries pred, fn, or size in its state table (allocated once at the factory); its step function is one shared local per walk, returned identically every time.",
+    },
 }
 
 return Boss5

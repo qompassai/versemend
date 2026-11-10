@@ -12,7 +12,9 @@ local Selftest = {}
 function Selftest.run(platform_factory)
     local out = {}
     local failures = 0
-    local function emit(s) out[#out + 1] = s end
+    local function emit(s)
+        out[#out + 1] = s
+    end
     local function check(name, cond)
         if cond then
             emit("check " .. name .. " PASS")
@@ -35,7 +37,9 @@ function Selftest.run(platform_factory)
     local F = require("fixtures")
 
     local level_by_id = {}
-    for _, l in ipairs(Levels) do level_by_id[l.id] = l end
+    for _, l in ipairs(Levels) do
+        level_by_id[l.id] = l
+    end
 
     -- ---- unit: the harness against fixtures, five runs each ----
     local function gate_unit(level, source, want_pass, tag)
@@ -62,25 +66,21 @@ function Selftest.run(platform_factory)
         local fix = F[l.id]
         gate_unit(l, fix.solution, true, l.id .. "-solution")
         local wrong_record = gate_unit(l, fix.wrong, false, l.id .. "-wrong")
-        check(l.id .. "-wrong-first-fail",
-            wrong_record:find("test " .. fix.wrong_first_fail .. " FAIL",
-                1, true) ~= nil)
+        check(
+            l.id .. "-wrong-first-fail",
+            wrong_record:find("test " .. fix.wrong_first_fail .. " FAIL", 1, true) ~= nil
+        )
     end
     -- Hostile programs, against Level 1's suite.
     local l1 = level_by_id.d1l1
     local rec_run = gate_unit(l1, F.hostile.runaway, false, "hostile-runaway")
-    check("hostile-runaway budget",
-        rec_run:find("budget FAIL", 1, true) ~= nil)
-    local rec_co = gate_unit(l1, F.hostile.coroutine_runaway, false,
-        "hostile-coroutine")
-    check("hostile-coroutine budget",
-        rec_co:find("budget FAIL", 1, true) ~= nil)
+    check("hostile-runaway budget", rec_run:find("budget FAIL", 1, true) ~= nil)
+    local rec_co = gate_unit(l1, F.hostile.coroutine_runaway, false, "hostile-coroutine")
+    check("hostile-coroutine budget", rec_co:find("budget FAIL", 1, true) ~= nil)
     local rec_leak = gate_unit(l1, F.hostile.leaker, false, "hostile-leaker")
-    check("hostile-leaker leak",
-        rec_leak:find("leak FAIL total", 1, true) ~= nil)
+    check("hostile-leaker leak", rec_leak:find("leak FAIL total", 1, true) ~= nil)
     local rec_miss = gate_unit(l1, F.hostile.missing, false, "hostile-missing")
-    check("hostile-missing named",
-        rec_miss:find("tests FAIL census-missing", 1, true) ~= nil)
+    check("hostile-missing named", rec_miss:find("tests FAIL census-missing", 1, true) ~= nil)
 
     -- The boss: both acts together.
     local function boss_unit(src1, src2, want, tag)
@@ -102,11 +102,8 @@ function Selftest.run(platform_factory)
         return Gate.run(Boss, { src1, src2 })
     end
     boss_unit(F.boss_act1.solution, F.boss_act2.solution, true, "boss-solution")
-    local boss_wrong = boss_unit(F.boss_act1.solution, F.boss_act2.wrong,
-        false, "boss-wrong")
-    check("boss-wrong-first-fail",
-        boss_wrong:find("test " .. F.boss_act2.wrong_first_fail .. " FAIL",
-            1, true) ~= nil)
+    local boss_wrong = boss_unit(F.boss_act1.solution, F.boss_act2.wrong, false, "boss-wrong")
+    check("boss-wrong-first-fail", boss_wrong:find("test " .. F.boss_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil)
 
     -- The second boss: both acts together, the same law.
     local function boss2_unit(src1, src2, want, tag)
@@ -127,13 +124,12 @@ function Selftest.run(platform_factory)
         emit("unit " .. tag .. " checksum " .. sums[1])
         return Gate.run(Boss2, { src1, src2 })
     end
-    boss2_unit(F.boss2_act1.solution, F.boss2_act2.solution, true,
-        "boss2-solution")
-    local boss2_wrong = boss2_unit(F.boss2_act1.solution, F.boss2_act2.wrong,
-        false, "boss2-wrong")
-    check("boss2-wrong-first-fail",
-        boss2_wrong:find("test " .. F.boss2_act2.wrong_first_fail .. " FAIL",
-            1, true) ~= nil)
+    boss2_unit(F.boss2_act1.solution, F.boss2_act2.solution, true, "boss2-solution")
+    local boss2_wrong = boss2_unit(F.boss2_act1.solution, F.boss2_act2.wrong, false, "boss2-wrong")
+    check(
+        "boss2-wrong-first-fail",
+        boss2_wrong:find("test " .. F.boss2_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
 
     -- The third boss: both acts together, the same law.
     local function boss3_unit(src1, src2, want, tag)
@@ -154,13 +150,12 @@ function Selftest.run(platform_factory)
         emit("unit " .. tag .. " checksum " .. sums[1])
         return Gate.run(Boss3, { src1, src2 })
     end
-    boss3_unit(F.boss3_act1.solution, F.boss3_act2.solution, true,
-        "boss3-solution")
-    local boss3_wrong = boss3_unit(F.boss3_act1.solution, F.boss3_act2.wrong,
-        false, "boss3-wrong")
-    check("boss3-wrong-first-fail",
-        boss3_wrong:find("test " .. F.boss3_act2.wrong_first_fail .. " FAIL",
-            1, true) ~= nil)
+    boss3_unit(F.boss3_act1.solution, F.boss3_act2.solution, true, "boss3-solution")
+    local boss3_wrong = boss3_unit(F.boss3_act1.solution, F.boss3_act2.wrong, false, "boss3-wrong")
+    check(
+        "boss3-wrong-first-fail",
+        boss3_wrong:find("test " .. F.boss3_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
 
     -- The fourth boss: both acts together, the same law.
     local function boss4_unit(src1, src2, want, tag)
@@ -181,13 +176,12 @@ function Selftest.run(platform_factory)
         emit("unit " .. tag .. " checksum " .. sums[1])
         return Gate.run(Boss4, { src1, src2 })
     end
-    boss4_unit(F.boss4_act1.solution, F.boss4_act2.solution, true,
-        "boss4-solution")
-    local boss4_wrong = boss4_unit(F.boss4_act1.solution, F.boss4_act2.wrong,
-        false, "boss4-wrong")
-    check("boss4-wrong-first-fail",
-        boss4_wrong:find("test " .. F.boss4_act2.wrong_first_fail .. " FAIL",
-            1, true) ~= nil)
+    boss4_unit(F.boss4_act1.solution, F.boss4_act2.solution, true, "boss4-solution")
+    local boss4_wrong = boss4_unit(F.boss4_act1.solution, F.boss4_act2.wrong, false, "boss4-wrong")
+    check(
+        "boss4-wrong-first-fail",
+        boss4_wrong:find("test " .. F.boss4_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
 
     -- The fifth boss: both acts together, the same law.
     local function boss5_unit(src1, src2, want, tag)
@@ -208,13 +202,12 @@ function Selftest.run(platform_factory)
         emit("unit " .. tag .. " checksum " .. sums[1])
         return Gate.run(Boss5, { src1, src2 })
     end
-    boss5_unit(F.boss5_act1.solution, F.boss5_act2.solution, true,
-        "boss5-solution")
-    local boss5_wrong = boss5_unit(F.boss5_act1.solution, F.boss5_act2.wrong,
-        false, "boss5-wrong")
-    check("boss5-wrong-first-fail",
-        boss5_wrong:find("test " .. F.boss5_act2.wrong_first_fail .. " FAIL",
-            1, true) ~= nil)
+    boss5_unit(F.boss5_act1.solution, F.boss5_act2.solution, true, "boss5-solution")
+    local boss5_wrong = boss5_unit(F.boss5_act1.solution, F.boss5_act2.wrong, false, "boss5-wrong")
+    check(
+        "boss5-wrong-first-fail",
+        boss5_wrong:find("test " .. F.boss5_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
 
     -- ---- unit: the save round-trips, byte for byte ----
     do
@@ -234,8 +227,7 @@ function Selftest.run(platform_factory)
         check("save corruption refused", bad == nil)
         local future = Save.fresh()
         future.version = 2
-        check("save version refused",
-            Save.parse(Save.serialize(future)) == nil)
+        check("save version refused", Save.parse(Save.serialize(future)) == nil)
         emit("unit save checksum " .. Gate.checksum(bytes1))
     end
 
@@ -272,7 +264,9 @@ function Selftest.run(platform_factory)
         for line in (source .. "\n"):gmatch("(.-)\n") do
             buf.lines[#buf.lines + 1] = line
         end
-        if #buf.lines == 0 then buf.lines[1] = "" end
+        if #buf.lines == 0 then
+            buf.lines[1] = ""
+        end
         buf.row, buf.col, buf.scroll = 1, 0, 0
     end
 
@@ -282,7 +276,9 @@ function Selftest.run(platform_factory)
     check("title reached", app.screen == "title")
     click(640, 694) -- Begin the Journey
     check("arrival reached", app.screen == "arrival")
-    for _ = 1, 4 do click(1080, 717) end -- the Keeper's four pages
+    for _ = 1, 4 do
+        click(1080, 717)
+    end -- the Keeper's four pages
     check("hub reached", app.screen == "hub")
 
     -- Domain 4's board is present from the start, and locked:
@@ -304,8 +300,7 @@ function Selftest.run(platform_factory)
 
     -- The guest book before the seal: present, and honestly closed.
     click(736, 543) -- The Guest Book
-    check("guestbook closed before the seal",
-        app.screen == "guestbook" and app.guest_book.state == "closed")
+    check("guestbook closed before the seal", app.screen == "guestbook" and app.guest_book.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after guestbook", app.screen == "hub")
 
@@ -314,12 +309,13 @@ function Selftest.run(platform_factory)
         check(level.id .. " commission", app.screen == "commission")
         click(1080, 717) -- the brief
         check(level.id .. " demo", app.screen == "demo")
-        for _ = 1, demo_cards do click(640, 604) end
+        for _ = 1, demo_cards do
+            click(640, 604)
+        end
         check(level.id .. " editor", app.screen == "editor")
         set_buffer(1, solution)
         click(1045, 82) -- Run the Gate
-        check(level.id .. " gate pass",
-            app.screen == "gate" and app.gate_view.passed)
+        check(level.id .. " gate pass", app.screen == "gate" and app.gate_view.passed)
         check(level.id .. " sealed", app.state.sealed[level.id] == true)
         click(640, 714) -- back to the hall
         check(level.id .. " hub again", app.screen == "hub")
@@ -332,31 +328,29 @@ function Selftest.run(platform_factory)
     -- Practice at the yard: a wrong program, a backlash, a repair.
     click(700, 171)
     click(1080, 717)
-    for _ = 1, 3 do click(640, 604) end
+    for _ = 1, 3 do
+        click(640, 604)
+    end
     check("practice editor", app.screen == "editor")
     -- The input path itself: type, correct, type.
     app:event({ type = "text", text = "ab" })
     app:event({ type = "key", key = "backspace" })
     app:event({ type = "text", text = "c" })
-    check("typing path",
-        app.editor.buffers[1].lines[1]:sub(1, 2) == "ac")
+    check("typing path", app.editor.buffers[1].lines[1]:sub(1, 2) == "ac")
     set_buffer(1, F.d1l1.wrong)
     click(1045, 82)
-    check("practice gate fails",
-        app.screen == "gate" and not app.gate_view.passed)
-    check("practice first fail named",
-        app.gate_view.fail_id == F.d1l1.wrong_first_fail)
+    check("practice gate fails", app.screen == "gate" and not app.gate_view.passed)
+    check("practice first fail named", app.gate_view.fail_id == F.d1l1.wrong_first_fail)
     click(430, 714) -- Hear the Keeper
     check("backlash reached", app.screen == "backlash")
     click(430, 646) -- Return to the Writing Surface
-    check("backlash keeps the draft",
-        app.screen == "editor"
-            and table.concat(app.editor.buffers[1].lines, "\n")
-                :find("value ~= nil", 1, true) ~= nil)
+    check(
+        "backlash keeps the draft",
+        app.screen == "editor" and table.concat(app.editor.buffers[1].lines, "\n"):find("value ~= nil", 1, true) ~= nil
+    )
     set_buffer(1, F.d1l1.solution)
     click(1045, 82)
-    check("practice repair passes",
-        app.screen == "gate" and app.gate_view.passed)
+    check("practice repair passes", app.screen == "gate" and app.gate_view.passed)
     click(640, 714)
     check("hub after practice", app.screen == "hub")
 
@@ -364,14 +358,15 @@ function Selftest.run(platform_factory)
     click(700, 399)
     check("boss commission", app.screen == "commission")
     click(1080, 717)
-    for _ = 1, 1 do click(640, 604) end
+    for _ = 1, 1 do
+        click(640, 604)
+    end
     check("boss editor", app.screen == "editor")
     set_buffer(1, F.boss_act1.solution)
     click(727, 84) -- Act II tab
     set_buffer(2, F.boss_act2.solution)
     click(1045, 82)
-    check("boss gate pass",
-        app.screen == "gate" and app.gate_view.passed)
+    check("boss gate pass", app.screen == "gate" and app.gate_view.passed)
     check("boss sealed", app.state.boss_done == true)
     click(640, 714) -- See the Seal
     check("completion reached", app.screen == "completion")
@@ -383,21 +378,22 @@ function Selftest.run(platform_factory)
     -- The leaf works in the world: the guest book is kept by the
     -- player's own sealed ledger program.
     click(736, 543) -- The Guest Book
-    check("guestbook open after the seal",
-        app.screen == "guestbook" and app.guest_book.state == "open")
+    check("guestbook open after the seal", app.screen == "guestbook" and app.guest_book.state == "open")
     click(360, 493) -- Ada
-    check("guestbook finds Ada",
-        app.guest_book.result ~= nil and app.guest_book.result.found
-            and app.guest_book.result.attrs.seat == 4)
+    check(
+        "guestbook finds Ada",
+        app.guest_book.result ~= nil and app.guest_book.result.found and app.guest_book.result.attrs.seat == 4
+    )
     click(744, 493) -- Cy
-    check("guestbook keeps a chosen false",
-        app.guest_book.result ~= nil and app.guest_book.result.found
-            and app.guest_book.result.attrs.lamp == false)
+    check(
+        "guestbook keeps a chosen false",
+        app.guest_book.result ~= nil and app.guest_book.result.found and app.guest_book.result.attrs.lamp == false
+    )
     click(936, 493) -- The Hollow Guest — the absent name
-    check("guestbook receives absence",
-        app.guest_book.result ~= nil
-            and not app.guest_book.result.found
-            and type(app.guest_book.result.err) == "string")
+    check(
+        "guestbook receives absence",
+        app.guest_book.result ~= nil and not app.guest_book.result.found and type(app.guest_book.result.err) == "string"
+    )
     click(640, 602) -- back to the hall
     check("hub after kept book", app.screen == "hub")
 
@@ -406,8 +402,7 @@ function Selftest.run(platform_factory)
     app.state.drafts["d1boss-act2"] = "this is not lua at all (("
     app:persist()
     click(736, 543)
-    check("guestbook broken draft refused",
-        app.screen == "guestbook" and app.guest_book.state == "broken")
+    check("guestbook broken draft refused", app.screen == "guestbook" and app.guest_book.state == "broken")
     click(640, 602)
     app.state.drafts["d1boss-act2"] = F.boss_act2.solution
     app:persist()
@@ -415,8 +410,7 @@ function Selftest.run(platform_factory)
     -- Domain 2: the Registrar's board. The inn desk before the
     -- second seal: present, and honestly closed.
     click(872, 543) -- The Inn Desk
-    check("inndesk closed before the seal",
-        app.screen == "inndesk" and app.inn_desk.state == "closed")
+    check("inndesk closed before the seal", app.screen == "inndesk" and app.inn_desk.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after inndesk", app.screen == "hub")
     click(112, 570) -- the Registrar's tab
@@ -430,14 +424,15 @@ function Selftest.run(platform_factory)
     click(700, 399)
     check("boss2 commission", app.screen == "commission")
     click(1080, 717)
-    for _ = 1, 2 do click(640, 604) end
+    for _ = 1, 2 do
+        click(640, 604)
+    end
     check("boss2 editor", app.screen == "editor")
     set_buffer(1, F.boss2_act1.solution)
     click(727, 84) -- Act II tab
     set_buffer(2, F.boss2_act2.solution)
     click(1045, 82)
-    check("boss2 gate pass",
-        app.screen == "gate" and app.gate_view.passed)
+    check("boss2 gate pass", app.screen == "gate" and app.gate_view.passed)
     check("boss2 sealed", app.state.sealed.d2boss == true)
     click(640, 714) -- See the Seal
     check("completion2 reached", app.screen == "completion")
@@ -449,27 +444,26 @@ function Selftest.run(platform_factory)
     -- The second leaf works in the world: the inn desk is kept by
     -- the player's own sealed allocation library.
     click(872, 543) -- The Inn Desk
-    check("inndesk open after the seal",
-        app.screen == "inndesk" and app.inn_desk.state == "open")
+    check("inndesk open after the seal", app.screen == "inndesk" and app.inn_desk.state == "open")
     click(360, 493) -- Ada
-    check("inndesk lets Ada room 1",
-        app.inn_desk.result ~= nil and app.inn_desk.result.kind == "let"
-            and app.inn_desk.result.room == 1)
+    check(
+        "inndesk lets Ada room 1",
+        app.inn_desk.result ~= nil and app.inn_desk.result.kind == "let" and app.inn_desk.result.room == 1
+    )
     click(552, 493) -- Wren
-    check("inndesk lets Wren room 2",
-        app.inn_desk.result ~= nil and app.inn_desk.result.kind == "let"
-            and app.inn_desk.result.room == 2)
+    check(
+        "inndesk lets Wren room 2",
+        app.inn_desk.result ~= nil and app.inn_desk.result.kind == "let" and app.inn_desk.result.room == 2
+    )
     click(744, 493) -- Cy
-    check("inndesk lets Cy room 3",
-        app.inn_desk.result ~= nil and app.inn_desk.result.kind == "let"
-            and app.inn_desk.result.room == 3)
+    check(
+        "inndesk lets Cy room 3",
+        app.inn_desk.result ~= nil and app.inn_desk.result.kind == "let" and app.inn_desk.result.room == 3
+    )
     click(936, 493) -- The Late Traveller — the house is full
-    check("inndesk keeps the count at full",
-        app.inn_desk.result ~= nil and app.inn_desk.result.kind == "full")
+    check("inndesk keeps the count at full", app.inn_desk.result ~= nil and app.inn_desk.result.kind == "full")
     click(360, 493) -- Ada gives the room back
-    check("inndesk release",
-        app.inn_desk.result ~= nil
-            and app.inn_desk.result.kind == "given_back")
+    check("inndesk release", app.inn_desk.result ~= nil and app.inn_desk.result.kind == "given_back")
     click(640, 602) -- back to the hall
     check("hub after kept desk", app.screen == "hub")
 
@@ -478,8 +472,7 @@ function Selftest.run(platform_factory)
     app.state.drafts["d2boss-act2"] = "Inn = {}"
     app:persist()
     click(872, 543)
-    check("inndesk broken draft refused",
-        app.screen == "inndesk" and app.inn_desk.state == "broken")
+    check("inndesk broken draft refused", app.screen == "inndesk" and app.inn_desk.state == "broken")
     click(640, 602)
     app.state.drafts["d2boss-act2"] = F.boss2_act2.solution
     app:persist()
@@ -487,8 +480,7 @@ function Selftest.run(platform_factory)
     -- The mirror room before the fourth seal: present, and
     -- honestly closed.
     click(257, 535) -- The Mirror Room
-    check("mirrorroom closed before the seal",
-        app.screen == "mirrorroom" and app.mirror_room.state == "closed")
+    check("mirrorroom closed before the seal", app.screen == "mirrorroom" and app.mirror_room.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after mirrorroom", app.screen == "hub")
 
@@ -497,22 +489,19 @@ function Selftest.run(platform_factory)
     -- The ferry before the fifth seal: present, and
     -- honestly closed.
     click(1008, 543) -- The Ferry (the board's station row)
-    check("ferry closed before the seal",
-        app.screen == "ferry" and app.ferry.state == "closed")
+    check("ferry closed before the seal", app.screen == "ferry" and app.ferry.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after ferry", app.screen == "hub")
 
     -- The timetable before the sixth seal: present, and
     -- honestly closed.
     click(1144, 543) -- The Timetable (the board's station row)
-    check("timetable closed before the seal",
-        app.screen == "timetable" and app.timetable.state == "closed")
+    check("timetable closed before the seal", app.screen == "timetable" and app.timetable.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after timetable", app.screen == "hub")
 
     click(117, 535) -- The Letter Box
-    check("letterbox closed before the seal",
-        app.screen == "letterbox" and app.letter_box.state == "closed")
+    check("letterbox closed before the seal", app.screen == "letterbox" and app.letter_box.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after letterbox", app.screen == "hub")
 
@@ -528,14 +517,15 @@ function Selftest.run(platform_factory)
     click(700, 399)
     check("boss3 commission", app.screen == "commission")
     click(1080, 717)
-    for _ = 1, 2 do click(640, 604) end
+    for _ = 1, 2 do
+        click(640, 604)
+    end
     check("boss3 editor", app.screen == "editor")
     set_buffer(1, F.boss3_act1.solution)
     click(727, 84) -- Act II tab
     set_buffer(2, F.boss3_act2.solution)
     click(1045, 82)
-    check("boss3 gate pass",
-        app.screen == "gate" and app.gate_view.passed)
+    check("boss3 gate pass", app.screen == "gate" and app.gate_view.passed)
     check("boss3 sealed", app.state.sealed.d3boss == true)
     click(640, 714) -- See the Seal
     check("completion3 reached", app.screen == "completion")
@@ -547,23 +537,22 @@ function Selftest.run(platform_factory)
     -- The third leaf works in the world: the letter box is
     -- kept by the player's own sealed subscription library.
     click(117, 535) -- The Letter Box
-    check("letterbox open after the seal",
-        app.screen == "letterbox" and app.letter_box.state == "open")
+    check("letterbox open after the seal", app.screen == "letterbox" and app.letter_box.state == "open")
     click(360, 493) -- Ada lets the bell-rope go; the bell rings
-    check("letterbox Ada off, others heard",
-        app.letter_box.heard.Ada == 0
-            and app.letter_box.heard.Wren == 1
-            and app.letter_box.heard.Cy == 1)
+    check(
+        "letterbox Ada off, others heard",
+        app.letter_box.heard.Ada == 0 and app.letter_box.heard.Wren == 1 and app.letter_box.heard.Cy == 1
+    )
     click(360, 493) -- Ada takes the rope up again; the bell rings
-    check("letterbox Ada back on",
-        app.letter_box.heard.Ada == 1
-            and app.letter_box.heard.Wren == 2
-            and app.letter_box.heard.Cy == 2)
+    check(
+        "letterbox Ada back on",
+        app.letter_box.heard.Ada == 1 and app.letter_box.heard.Wren == 2 and app.letter_box.heard.Cy == 2
+    )
     click(552, 493) -- Wren lets go; the bell rings
-    check("letterbox counts keep apart",
-        app.letter_box.heard.Ada == 2
-            and app.letter_box.heard.Wren == 2
-            and app.letter_box.heard.Cy == 3)
+    check(
+        "letterbox counts keep apart",
+        app.letter_box.heard.Ada == 2 and app.letter_box.heard.Wren == 2 and app.letter_box.heard.Cy == 3
+    )
     click(640, 602) -- back to the hall
     check("hub after kept box", app.screen == "hub")
 
@@ -572,8 +561,7 @@ function Selftest.run(platform_factory)
     app.state.drafts["d3boss-act2"] = "Letters = {}"
     app:persist()
     click(117, 535)
-    check("letterbox broken draft refused",
-        app.screen == "letterbox" and app.letter_box.state == "broken")
+    check("letterbox broken draft refused", app.screen == "letterbox" and app.letter_box.state == "broken")
     click(640, 602)
     app.state.drafts["d3boss-act2"] = F.boss3_act2.solution
     app:persist()
@@ -590,14 +578,15 @@ function Selftest.run(platform_factory)
     click(700, 399)
     check("boss4 commission", app.screen == "commission")
     click(1080, 717)
-    for _ = 1, 2 do click(640, 604) end
+    for _ = 1, 2 do
+        click(640, 604)
+    end
     check("boss4 editor", app.screen == "editor")
     set_buffer(1, F.boss4_act1.solution)
     click(727, 84) -- Act II tab
     set_buffer(2, F.boss4_act2.solution)
     click(1045, 82)
-    check("boss4 gate pass",
-        app.screen == "gate" and app.gate_view.passed)
+    check("boss4 gate pass", app.screen == "gate" and app.gate_view.passed)
     check("boss4 sealed", app.state.sealed.d4boss == true)
     click(640, 714) -- See the Seal
     check("completion4 reached", app.screen == "completion")
@@ -609,18 +598,21 @@ function Selftest.run(platform_factory)
     -- The fourth leaf works in the world: the mirror room is
     -- kept by the player's own sealed class system.
     click(257, 535) -- The Mirror Room
-    check("mirrorroom open after the seal",
-        app.screen == "mirrorroom" and app.mirror_room.state == "open")
+    check("mirrorroom open after the seal", app.screen == "mirrorroom" and app.mirror_room.state == "open")
     click(360, 493) -- Pip is touched; the count is Pip's own
-    check("mirrorroom Pip touched alone",
+    check(
+        "mirrorroom Pip touched alone",
         app.mirror_room.creatures.Pip.touched == 1
             and app.mirror_room.creatures.Moss.touched == 0
-            and app.mirror_room.creatures.Vex.touched == 0)
+            and app.mirror_room.creatures.Vex.touched == 0
+    )
     click(744, 493) -- Vex is touched; Pip's count does not move
-    check("mirrorroom counts keep apart",
+    check(
+        "mirrorroom counts keep apart",
         app.mirror_room.creatures.Pip.touched == 1
             and app.mirror_room.creatures.Moss.touched == 0
-            and app.mirror_room.creatures.Vex.touched == 1)
+            and app.mirror_room.creatures.Vex.touched == 1
+    )
     click(640, 602) -- back to the hall
     check("hub after kept room", app.screen == "hub")
 
@@ -629,8 +621,7 @@ function Selftest.run(platform_factory)
     app.state.drafts["d4boss-act2"] = "Mirror = {}"
     app:persist()
     click(257, 535)
-    check("mirrorroom broken draft refused",
-        app.screen == "mirrorroom" and app.mirror_room.state == "broken")
+    check("mirrorroom broken draft refused", app.screen == "mirrorroom" and app.mirror_room.state == "broken")
     click(640, 602)
     app.state.drafts["d4boss-act2"] = F.boss4_act2.solution
     app:persist()
@@ -647,14 +638,15 @@ function Selftest.run(platform_factory)
     click(700, 399)
     check("boss5 commission", app.screen == "commission")
     click(1080, 717)
-    for _ = 1, 2 do click(640, 604) end
+    for _ = 1, 2 do
+        click(640, 604)
+    end
     check("boss5 editor", app.screen == "editor")
     set_buffer(1, F.boss5_act1.solution)
     click(727, 84) -- Act II tab
     set_buffer(2, F.boss5_act2.solution)
     click(1045, 82)
-    check("boss5 gate pass",
-        app.screen == "gate" and app.gate_view.passed)
+    check("boss5 gate pass", app.screen == "gate" and app.gate_view.passed)
     check("boss5 sealed", app.state.sealed.d5boss == true)
     click(640, 714) -- See the Seal
     check("completion5 reached", app.screen == "completion")
@@ -666,21 +658,23 @@ function Selftest.run(platform_factory)
     -- The fifth leaf works in the world: the ferry is kept by
     -- the player's own sealed iteration toolkit.
     click(1008, 543) -- The Ferry
-    check("ferry open after the seal",
-        app.screen == "ferry" and app.ferry.state == "open")
-    check("ferry crossing woven by the toolkit",
+    check("ferry open after the seal", app.screen == "ferry" and app.ferry.state == "open")
+    check(
+        "ferry crossing woven by the toolkit",
         app.ferry.order ~= nil
-            and table.concat(app.ferry.order, ",")
-                == "Ada,Lamp,Wren,Rope,Cy"
-            and app.ferry.bound == 128)
+            and table.concat(app.ferry.order, ",") == "Ada,Lamp,Wren,Rope,Cy"
+            and app.ferry.bound == 128
+    )
     click(330, 493) -- Ada crosses
-    check("ferry Ada crossed alone",
-        app.ferry.crossed.Ada == 1 and app.ferry.crossed.Lamp == 0
-            and app.ferry.crossed.Wren == 0)
+    check(
+        "ferry Ada crossed alone",
+        app.ferry.crossed.Ada == 1 and app.ferry.crossed.Lamp == 0 and app.ferry.crossed.Wren == 0
+    )
     click(486, 493) -- the Lamp crosses; Ada's count does not move
-    check("ferry crossings keep apart",
-        app.ferry.crossed.Ada == 1 and app.ferry.crossed.Lamp == 1
-            and app.ferry.crossed.Cy == 0)
+    check(
+        "ferry crossings keep apart",
+        app.ferry.crossed.Ada == 1 and app.ferry.crossed.Lamp == 1 and app.ferry.crossed.Cy == 0
+    )
     click(640, 602) -- back to the hall
     check("hub after kept ferry", app.screen == "hub")
 
@@ -689,8 +683,7 @@ function Selftest.run(platform_factory)
     app.state.drafts["d5boss-act2"] = "Toolkit = {}"
     app:persist()
     click(1008, 543)
-    check("ferry broken draft refused",
-        app.screen == "ferry" and app.ferry.state == "broken")
+    check("ferry broken draft refused", app.screen == "ferry" and app.ferry.state == "broken")
     click(640, 602)
     app.state.drafts["d5boss-act2"] = F.boss5_act2.solution
     app:persist()
@@ -707,14 +700,15 @@ function Selftest.run(platform_factory)
     click(700, 399)
     check("boss6 commission", app.screen == "commission")
     click(1080, 717)
-    for _ = 1, 2 do click(640, 604) end
+    for _ = 1, 2 do
+        click(640, 604)
+    end
     check("boss6 editor", app.screen == "editor")
     set_buffer(1, F.boss6_act1.solution)
     click(727, 84) -- Act II tab
     set_buffer(2, F.boss6_act2.solution)
     click(1045, 82)
-    check("boss6 gate pass",
-        app.screen == "gate" and app.gate_view.passed)
+    check("boss6 gate pass", app.screen == "gate" and app.gate_view.passed)
     check("boss6 sealed", app.state.sealed.d6boss == true)
     click(640, 714) -- See the Seal
     check("completion6 reached", app.screen == "completion")
@@ -726,24 +720,24 @@ function Selftest.run(platform_factory)
     -- The sixth leaf works in the world: the timetable board
     -- is kept by the player's own sealed scheduler.
     click(1144, 543) -- The Timetable
-    check("timetable open after the seal",
-        app.screen == "timetable" and app.timetable.state == "open")
-    check("timetable ledger honest at rest",
-        app.timetable.tt:ledger()
-            == "producer:suspended,transform:suspended,sink:suspended")
+    check("timetable open after the seal", app.screen == "timetable" and app.timetable.state == "open")
+    check(
+        "timetable ledger honest at rest",
+        app.timetable.tt:ledger() == "producer:suspended,transform:suspended,sink:suspended"
+    )
     click(486, 571) -- cancel transform
-    check("timetable cancel cleans up once",
-        app.timetable.tt:cleanups("transform") == 1
-            and app.timetable.tt:status("transform") == "cancelled")
+    check(
+        "timetable cancel cleans up once",
+        app.timetable.tt:cleanups("transform") == 1 and app.timetable.tt:status("transform") == "cancelled"
+    )
     click(486, 571) -- cancel transform again: refused, unmoved
-    check("timetable second cancel refused",
-        app.timetable.tt:cleanups("transform") == 1)
+    check("timetable second cancel refused", app.timetable.tt:cleanups("transform") == 1)
     click(824, 571) -- run the timetable
-    check("timetable ran the rotation",
-        app.timetable.trace
-            == "producer:rope,sink:stored,producer:lamp"
-            and app.timetable.tt:ledger()
-                == "producer:dead,transform:cancelled,sink:dead")
+    check(
+        "timetable ran the rotation",
+        app.timetable.trace == "producer:rope,sink:stored,producer:lamp"
+            and app.timetable.tt:ledger() == "producer:dead,transform:cancelled,sink:dead"
+    )
     click(640, 602) -- back to the hall
     check("hub after kept timetable", app.screen == "hub")
 
@@ -752,8 +746,7 @@ function Selftest.run(platform_factory)
     app.state.drafts["d6boss-act2"] = "Timetable = {}"
     app:persist()
     click(1144, 543)
-    check("timetable broken draft refused",
-        app.screen == "timetable" and app.timetable.state == "broken")
+    check("timetable broken draft refused", app.screen == "timetable" and app.timetable.state == "broken")
     click(640, 602)
     app.state.drafts["d6boss-act2"] = F.boss6_act2.solution
     app:persist()
@@ -762,20 +755,34 @@ function Selftest.run(platform_factory)
     local saved = platform.read_save()
     check("save exists", type(saved) == "string")
     local parsed = saved and Save.parse(saved)
-    check("save parses after play", parsed ~= nil
-        and parsed.boss_done == true
-        and parsed.sealed.d1l1 and parsed.sealed.d1l2
-        and parsed.sealed.d1l3
-        and parsed.sealed.d2l1 and parsed.sealed.d2l2
-        and parsed.sealed.d2l3 and parsed.sealed.d2boss
-        and parsed.sealed.d3l1 and parsed.sealed.d3l2
-        and parsed.sealed.d3l3 and parsed.sealed.d3boss
-        and parsed.sealed.d4l1 and parsed.sealed.d4l2
-        and parsed.sealed.d4l3 and parsed.sealed.d4boss
-        and parsed.sealed.d5l1 and parsed.sealed.d5l2
-        and parsed.sealed.d5l3 and parsed.sealed.d5boss
-        and parsed.sealed.d6l1 and parsed.sealed.d6l2
-        and parsed.sealed.d6l3 and parsed.sealed.d6boss)
+    check(
+        "save parses after play",
+        parsed ~= nil
+            and parsed.boss_done == true
+            and parsed.sealed.d1l1
+            and parsed.sealed.d1l2
+            and parsed.sealed.d1l3
+            and parsed.sealed.d2l1
+            and parsed.sealed.d2l2
+            and parsed.sealed.d2l3
+            and parsed.sealed.d2boss
+            and parsed.sealed.d3l1
+            and parsed.sealed.d3l2
+            and parsed.sealed.d3l3
+            and parsed.sealed.d3boss
+            and parsed.sealed.d4l1
+            and parsed.sealed.d4l2
+            and parsed.sealed.d4l3
+            and parsed.sealed.d4boss
+            and parsed.sealed.d5l1
+            and parsed.sealed.d5l2
+            and parsed.sealed.d5l3
+            and parsed.sealed.d5boss
+            and parsed.sealed.d6l1
+            and parsed.sealed.d6l2
+            and parsed.sealed.d6l3
+            and parsed.sealed.d6boss
+    )
     local app2 = App.new(platform)
     check("restart lands on title", app2.screen == "title")
     app2:render()
@@ -795,12 +802,12 @@ function Selftest.run(platform_factory)
     app3:render()
     check("reduced chosen", app3.state.settings.motion == "reduced")
     local saved2 = Save.parse(platform2.read_save() or "")
-    check("reduced persisted",
-        saved2 ~= nil and saved2.settings ~= nil
-            and saved2.settings.motion == "reduced")
+    check("reduced persisted", saved2 ~= nil and saved2.settings ~= nil and saved2.settings.motion == "reduced")
 
     -- The transcript is the app's own log lines plus this script's.
-    for _, line in ipairs(app.transcript) do emit(line) end
+    for _, line in ipairs(app.transcript) do
+        emit(line)
+    end
     emit("SELFTEST failures " .. failures)
     return table.concat(out, "\n") .. "\n", failures
 end

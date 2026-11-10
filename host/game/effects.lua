@@ -8,8 +8,12 @@ local FLASH_SWING = 0.08
 local FLASH_PER_SECOND_MAX = 3
 
 local function smoothstep(x)
-    if x <= 0 then return 0 end
-    if x >= 1 then return 1 end
+    if x <= 0 then
+        return 0
+    end
+    if x >= 1 then
+        return 1
+    end
     return x * x * (3 - 2 * x)
 end
 
@@ -21,9 +25,15 @@ local Effects = {}
 Effects.seal_glow = {
     duration_ms = 2000,
     brightness = function(t)
-        if t < 800 then return 0.16 * smoothstep(t / 800) end
-        if t < 1200 then return 0.16 end
-        if t < 2000 then return 0.16 * (1 - smoothstep((t - 1200) / 800)) end
+        if t < 800 then
+            return 0.16 * smoothstep(t / 800)
+        end
+        if t < 1200 then
+            return 0.16
+        end
+        if t < 2000 then
+            return 0.16 * (1 - smoothstep((t - 1200) / 800))
+        end
         return 0
     end,
 }
@@ -31,9 +41,15 @@ Effects.seal_glow = {
 Effects.backlash_dim = {
     duration_ms = 2600,
     brightness = function(t)
-        if t < 1100 then return -0.35 * smoothstep(t / 1100) end
-        if t < 1500 then return -0.35 end
-        if t < 2600 then return -0.35 * (1 - smoothstep((t - 1500) / 1100)) end
+        if t < 1100 then
+            return -0.35 * smoothstep(t / 1100)
+        end
+        if t < 1500 then
+            return -0.35
+        end
+        if t < 2600 then
+            return -0.35 * (1 - smoothstep((t - 1500) / 1100))
+        end
         return 0
     end,
 }
@@ -41,8 +57,12 @@ Effects.backlash_dim = {
 Effects.page_fade = {
     duration_ms = 250,
     brightness = function(t)
-        if t < 125 then return -0.08 * smoothstep(t / 125) end
-        if t < 250 then return -0.08 * (1 - smoothstep((t - 125) / 125)) end
+        if t < 125 then
+            return -0.08 * smoothstep(t / 125)
+        end
+        if t < 250 then
+            return -0.08 * (1 - smoothstep((t - 125) / 125))
+        end
         return 0
     end,
 }

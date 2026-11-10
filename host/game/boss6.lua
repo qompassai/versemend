@@ -28,7 +28,7 @@ local Boss6 = {
         "Diagnose the sleeping scheduler, set its refusals",
         "honest — then build the Timetable itself, so the",
         "river's work is carried in turns, by priority,",
-        "inside stated bounds, and cancelled cleanly."
+        "inside stated bounds, and cancelled cleanly.",
     },
     demo = {
         {
@@ -38,13 +38,13 @@ local Boss6 = {
                 "crossing. The honest scheduler refuses it,",
                 "by name: nil, and the reason. A success",
                 "reported for work that never ran is the",
-                "coroutine resumed wrong."
+                "coroutine resumed wrong.",
             },
             boxes = {
                 { text = "resume", sub = "on a dead task" },
                 { text = "nil, err", sub = "the honest refusal" },
-                { text = "ledger", sub = "says what happened" }
-            }
+                { text = "ledger", sub = "says what happened" },
+            },
         },
         {
             title = "The stale handle",
@@ -53,14 +53,14 @@ local Boss6 = {
                 "the task is closed and its place taken again,",
                 "the generation moves: an old handle, woken,",
                 "is refused as stale — generation tokens are",
-                "the road's answer, in full."
+                "the road's answer, in full.",
             },
             boxes = {
                 { text = "handle", sub = "name + generation" },
                 { text = "invalidate", sub = "the generation moves" },
-                { text = "stale", sub = "refused by name" }
-            }
-        }
+                { text = "stale", sub = "refused by name" },
+            },
+        },
     },
     loot = "The Timetable",
     codex = {
@@ -69,8 +69,8 @@ local Boss6 = {
             "Look at what a resume will actually meet before",
             "you trust its answer: a dead task, a stale",
             "handle, a full queue. It works because the",
-            "check is cheap and the crossing is not."
-        }
+            "check is cheap and the crossing is not.",
+        },
     },
     acts = {
         {
@@ -139,8 +139,11 @@ function wake_task(handle, generation)
 end
 ]],
             provides = {
-                "make_task", "resume_task", "task_status",
-                "invalidate_task", "wake_task"
+                "make_task",
+                "resume_task",
+                "task_status",
+                "invalidate_task",
+                "wake_task",
             },
             tests = {
                 {
@@ -151,9 +154,8 @@ end
                         local h = env.make_task({ "a", "b" })
                         local ok1, v1 = env.resume_task(h)
                         local ok2, v2 = env.resume_task(h)
-                        return ok1 == true and v1 == "a"
-                            and ok2 == true and v2 == "b"
-                    end
+                        return ok1 == true and v1 == "a" and ok2 == true and v2 == "b"
+                    end,
                 },
                 {
                     id = "v2",
@@ -163,9 +165,8 @@ end
                         local h = env.make_task({ "a" })
                         env.resume_task(h)
                         local ok, v = env.resume_task(h)
-                        return ok == true and v == nil
-                            and env.task_status(h) == "dead"
-                    end
+                        return ok == true and v == nil and env.task_status(h) == "dead"
+                    end,
                 },
                 {
                     id = "v3",
@@ -175,7 +176,7 @@ end
                         local h = env.make_task({ "a" })
                         local gen = env.invalidate_task(h)
                         return gen == 2 and env.wake_task(h, 2) == true
-                    end
+                    end,
                 },
                 {
                     id = "a1",
@@ -186,7 +187,7 @@ end
                         env.resume_task(h)
                         local ok, err = env.resume_task(h)
                         return ok == nil and err == "task is dead"
-                    end
+                    end,
                 },
                 {
                     id = "a2",
@@ -197,7 +198,7 @@ end
                         env.invalidate_task(h)
                         local ok, err = env.wake_task(h, 1)
                         return ok == nil and err == "stale handle"
-                    end
+                    end,
                 },
                 {
                     id = "a3",
@@ -208,18 +209,17 @@ end
                             error("the rope snaps")
                         end)
                         local ok, err = env.resume_task(h)
-                        return ok == nil
-                            and tostring(err):find("the rope snaps", 1, true) ~= nil
-                    end
-                }
+                        return ok == nil and tostring(err):find("the rope snaps", 1, true) ~= nil
+                    end,
+                },
             },
             hints = {
                 "Check the shore before you push off: resume_task asks the status first, and a task already dead is refused before any resume is attempted.",
                 "The generation lives on the handle: wake_task compares the caller's token against it and refuses any other by name.",
-                "A task's own error still arrives as resume's second value — report it; only the dead-task resume is the lie."
-            }
-        }
-    }
+                "A task's own error still arrives as resume's second value — report it; only the dead-task resume is the lie.",
+            },
+        },
+    },
 }
 
 -- Boss6 Act 2: The Timetable — the scheduler library.
@@ -515,7 +515,7 @@ end
                     coroutine.yield("w1")
                 end)
                 return tt:run() == "swift:w1,slow:s1"
-            end
+            end,
         },
         {
             id = "v2",
@@ -531,7 +531,7 @@ end
                     coroutine.yield("b1")
                 end)
                 return tt:run() == "a:a1,b:b1,a:a2"
-            end
+            end,
         },
         {
             id = "v3",
@@ -546,19 +546,22 @@ end
                     end
                 end)
                 tt:add("ferry", 2, function()
-                    for _ = 1, 3 do coroutine.yield("cross") end
+                    for _ = 1, 3 do
+                        coroutine.yield("cross")
+                    end
                 end)
                 local trace = tt:run()
                 local drained = {}
                 while true do
                     local item = tt:dequeue()
-                    if item == nil then break end
+                    if item == nil then
+                        break
+                    end
                     drained[#drained + 1] = item
                 end
-                return trace == "source:put1,ferry:cross,source:put2,"
-                    .. "ferry:cross,source:put3,ferry:cross"
+                return trace == "source:put1,ferry:cross,source:put2," .. "ferry:cross,source:put3,ferry:cross"
                     and table.concat(drained, ",") == "1,2,3"
-            end
+            end,
         },
         {
             id = "v4",
@@ -566,12 +569,15 @@ end
             say = "The ledger is honest after a run: every task's state, in registration order.",
             run = function(env)
                 local tt = env.Timetable.new()
-                tt:add("a", 1, function() coroutine.yield("x") end)
-                tt:add("b", 1, function() error("boom") end)
+                tt:add("a", 1, function()
+                    coroutine.yield("x")
+                end)
+                tt:add("b", 1, function()
+                    error("boom")
+                end)
                 tt:run()
-                return tt:ledger() == "a:dead,b:failed"
-                    and tt:status("a") == "dead"
-            end
+                return tt:ledger() == "a:dead,b:failed" and tt:status("a") == "dead"
+            end,
         },
         {
             id = "v5",
@@ -586,11 +592,15 @@ end
                 tt:on("task_failed", function(_, name)
                     seen[#seen + 1] = "failed:" .. name
                 end)
-                tt:add("a", 1, function() coroutine.yield("x") end)
-                tt:add("b", 1, function() error("boom") end)
+                tt:add("a", 1, function()
+                    coroutine.yield("x")
+                end)
+                tt:add("b", 1, function()
+                    error("boom")
+                end)
                 tt:run()
                 return table.concat(seen, ",") == "failed:b,done:a"
-            end
+            end,
         },
         {
             id = "v6",
@@ -602,7 +612,7 @@ end
                     and note:find("Cooperation is the tasks' duty", 1, true) ~= nil
                     and env.Timetable.QUEUE_MAX == 4
                     and env.Timetable.SLICE_MAX == 32
-            end
+            end,
         },
         {
             id = "a1",
@@ -610,11 +620,13 @@ end
             say = "A resume attempted on a dead task returns the documented refusal — the Act 1 law, kept by the library.",
             run = function(env)
                 local tt = env.Timetable.new()
-                tt:add("a", 1, function() coroutine.yield("x") end)
+                tt:add("a", 1, function()
+                    coroutine.yield("x")
+                end)
                 tt:run()
                 local ok, err = tt:resume_one("a")
                 return ok == nil and err == "task is dead"
-            end
+            end,
         },
         {
             id = "a2",
@@ -623,13 +635,19 @@ end
             run = function(env)
                 local tt = env.Timetable.new()
                 for i = 1, 4 do
-                    if tt:enqueue(i) ~= true then return false end
+                    if tt:enqueue(i) ~= true then
+                        return false
+                    end
                 end
                 local ok, err = tt:enqueue(5)
-                if ok ~= nil or err ~= "queue full" then return false end
-                if tt:queue_size() ~= 4 then return false end
+                if ok ~= nil or err ~= "queue full" then
+                    return false
+                end
+                if tt:queue_size() ~= 4 then
+                    return false
+                end
                 return tt:dequeue() == 1 and tt:dequeue() == 2
-            end
+            end,
         },
         {
             id = "a3",
@@ -637,11 +655,15 @@ end
             say = "A task that never yields completes in its one resume — the scheduler does not pretend it was preempted.",
             run = function(env)
                 local tt = env.Timetable.new()
-                tt:add("stone", 1, function() return 42 end)
-                tt:add("a", 1, function() coroutine.yield("x") end)
+                tt:add("stone", 1, function()
+                    return 42
+                end)
+                tt:add("a", 1, function()
+                    coroutine.yield("x")
+                end)
                 local trace = tt:run()
                 return trace == "a:x" and tt:status("stone") == "dead"
-            end
+            end,
         },
         {
             id = "a4",
@@ -649,14 +671,17 @@ end
             say = "The stale handle is refused in the library too: a generation from before a re-adding no longer wakes.",
             run = function(env)
                 local tt = env.Timetable.new()
-                tt:add("a", 1, function() coroutine.yield("x") end)
+                tt:add("a", 1, function()
+                    coroutine.yield("x")
+                end)
                 local gen = tt:generation("a")
                 tt:cancel("a")
-                tt:add("a", 1, function() coroutine.yield("y") end)
+                tt:add("a", 1, function()
+                    coroutine.yield("y")
+                end)
                 local ok, err = tt:check_handle("a", gen)
-                return ok == nil and err == "stale handle"
-                    and tt:check_handle("a", gen + 1) == true
-            end
+                return ok == nil and err == "stale handle" and tt:check_handle("a", gen + 1) == true
+            end,
         },
         {
             id = "a5",
@@ -668,14 +693,17 @@ end
                 tt:add("a", 1, function()
                     coroutine.yield("x")
                     coroutine.yield("y")
-                end, function() cleaned = cleaned + 1 end)
+                end, function()
+                    cleaned = cleaned + 1
+                end)
                 tt:resume_one("a")
-                if tt:cancel("a") ~= true then return false end
+                if tt:cancel("a") ~= true then
+                    return false
+                end
                 tt:cancel("a")
                 tt:teardown()
-                return cleaned == 1 and tt:cleanups("a") == 1
-                    and tt:status("a") == "cancelled"
-            end
+                return cleaned == 1 and tt:cleanups("a") == 1 and tt:status("a") == "cancelled"
+            end,
         },
         {
             id = "a6",
@@ -683,22 +711,25 @@ end
             say = "A poisoned task fails alone: its error is in the ledger with the object intact, and the others complete.",
             run = function(env)
                 local tt = env.Timetable.new()
-                tt:add("bad", 1, function() error("the rope snaps") end)
+                tt:add("bad", 1, function()
+                    error("the rope snaps")
+                end)
                 tt:add("good", 1, function()
                     coroutine.yield("g1")
                 end)
                 local trace = tt:run()
                 local err = tt:error_of("bad")
-                return trace == "good:g1" and tt:status("bad") == "failed"
+                return trace == "good:g1"
+                    and tt:status("bad") == "failed"
                     and tostring(err):find("the rope snaps", 1, true) ~= nil
-            end
-        }
+            end,
+        },
     },
     hints = {
         "The round's order is a sort, not a hope: collect the live tasks, order them by priority and then by registration, and resume in that order.",
         "Every refusal in this act was taught in Act 1: check the shore — the task's state — before you push off with a resume.",
-        "A task leaves exactly once: one private door marks its state, runs its cleanup under a guard, and dispatches its event — finish, fail, cancel, and teardown all walk through it."
-    }
+        "A task leaves exactly once: one private door marks its state, runs its cleanup under a guard, and dispatches its event — finish, fail, cancel, and teardown all walk through it.",
+    },
 }
 
 return Boss6

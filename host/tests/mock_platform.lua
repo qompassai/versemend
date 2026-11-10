@@ -15,17 +15,31 @@ local METRICS = {
 
 local function new()
     local p = { save_data = nil, sounds = {}, draws = 0, text_input = false }
-    function p.draw_rect(x, y, w, h, color, alpha) p.draws = p.draws + 1 end
-    function p.draw_image(name, x, y, w, h, alpha) p.draws = p.draws + 1 end
-    function p.draw_text(x, y, text, kind, color) p.draws = p.draws + 1 end
+    function p.draw_rect(x, y, w, h, color, alpha)
+        p.draws = p.draws + 1
+    end
+    function p.draw_image(name, x, y, w, h, alpha)
+        p.draws = p.draws + 1
+    end
+    function p.draw_text(x, y, text, kind, color)
+        p.draws = p.draws + 1
+    end
     function p.measure(text, kind)
         local m = METRICS[kind] or METRICS.body
         return #text * m.char_w, m.line_h
     end
-    function p.sound(name) p.sounds[#p.sounds + 1] = name end
-    function p.read_save() return p.save_data end
-    function p.write_save(s) p.save_data = s end
-    function p.set_text_input(on) p.text_input = on end
+    function p.sound(name)
+        p.sounds[#p.sounds + 1] = name
+    end
+    function p.read_save()
+        return p.save_data
+    end
+    function p.write_save(s)
+        p.save_data = s
+    end
+    function p.set_text_input(on)
+        p.text_input = on
+    end
     return p
 end
 

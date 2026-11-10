@@ -26,17 +26,23 @@ App.__index = App
 local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6 }
 local function level_by_id(id)
     for _, l in ipairs(Levels) do
-        if l.id == id then return l end
+        if l.id == id then
+            return l
+        end
     end
     for _, b in ipairs(BOSSES) do
-        if b.id == id then return b end
+        if b.id == id then
+            return b
+        end
     end
     return nil
 end
 
 local function boss_of(domain)
     for _, b in ipairs(BOSSES) do
-        if b.domain == domain then return b end
+        if b.domain == domain then
+            return b
+        end
     end
     return nil
 end
@@ -48,7 +54,9 @@ function App.new(platform)
     self.buttons = {}
     local saved = nil
     local raw = platform.read_save()
-    if raw then saved = Save.parse(raw) end
+    if raw then
+        saved = Save.parse(raw)
+    end
     self.state = saved or Save.fresh()
     self.corrupt_save = (raw ~= nil and saved == nil)
     self.screen = self.state.motion_chosen and "title" or "motion"
@@ -78,7 +86,9 @@ function App:go(screen)
     self.scroll = 0
     self:log("screen " .. screen)
     self.p.set_text_input(screen == "editor")
-    if screen ~= "editor" then self.editor_focus = false end
+    if screen ~= "editor" then
+        self.editor_focus = false
+    end
 end
 
 -- ---------- shared drawing helpers ----------
@@ -114,14 +124,12 @@ end
 
 function App:button(x, y, w, h, id, label, kind)
     kind = kind or "body"
-    self.buttons[#self.buttons + 1] =
-        { x = x, y = y, w = w, h = h, id = id }
+    self.buttons[#self.buttons + 1] = { x = x, y = y, w = w, h = h, id = id }
     self.p.draw_rect(x, y, w, h, "ink_blue", 235)
     self.p.draw_rect(x, y, w, 2, "amber", 255)
     local tw = self.p.measure(label, kind)
     local _, th = self.p.measure("Ag", kind)
-    self.p.draw_text(x + math.floor((w - tw) / 2),
-        y + math.floor((h - th) / 2), label, kind, "parchment")
+    self.p.draw_text(x + math.floor((w - tw) / 2), y + math.floor((h - th) / 2), label, kind, "parchment")
 end
 
 function App:plate(x, y, w, h)
@@ -146,8 +154,7 @@ function App:render_dialogue()
         self.p.draw_text(x + 28, y + 16, page.speaker, "body_bold", "ink_blue")
     end
     self:text_block(x + 28, y + 52, page.lines, "body", "ink", w - 56)
-    self:button(x + w - 190, y + h - 52, 160, 38, "dlg_next",
-        d.index < #d.pages and "Continue" or "Begin", "body")
+    self:button(x + w - 190, y + h - 52, 160, 38, "dlg_next", d.index < #d.pages and "Continue" or "Begin", "body")
 end
 
 function App:advance_dialogue()
@@ -158,7 +165,9 @@ function App:advance_dialogue()
     else
         local after = d.after
         self.dialogue = nil
-        if after then after(self) end
+        if after then
+            after(self)
+        end
     end
 end
 
@@ -168,15 +177,18 @@ function App:event(ev)
     if ev.type == "click" then
         for i = #self.buttons, 1, -1 do
             local b = self.buttons[i]
-            if ev.x >= b.x and ev.x < b.x + b.w
-                and ev.y >= b.y and ev.y < b.y + b.h then
+            if ev.x >= b.x and ev.x < b.x + b.w and ev.y >= b.y and ev.y < b.y + b.h then
                 self:on_button(b.id)
                 return
             end
         end
-        if self.screen == "editor" then self:editor_click(ev.x, ev.y) end
+        if self.screen == "editor" then
+            self:editor_click(ev.x, ev.y)
+        end
     elseif ev.type == "text" then
-        if self.screen == "editor" then self:editor_text(ev.text) end
+        if self.screen == "editor" then
+            self:editor_text(ev.text)
+        end
     elseif ev.type == "key" then
         self:on_key(ev.key)
     end
@@ -184,7 +196,9 @@ end
 
 function App:on_key(key)
     if self.dialogue then
-        if key == "return" or key == "space" then self:advance_dialogue() end
+        if key == "return" or key == "space" then
+            self:advance_dialogue()
+        end
         return
     end
     if self.screen == "editor" then
@@ -196,19 +210,28 @@ function App:on_key(key)
     elseif self.screen == "demo" and key == "return" then
         self:demo_advance()
     elseif key == "return" then
-        if self.screen == "motion" then self:choose_motion("full")
-        elseif self.screen == "title" then self:title_begin()
-        elseif self.screen == "gate" then self:go("hub")
-        elseif self.screen == "backlash" then self:backlash_to_editor()
-        elseif self.screen == "completion" then self:go("title")
+        if self.screen == "motion" then
+            self:choose_motion("full")
+        elseif self.screen == "title" then
+            self:title_begin()
+        elseif self.screen == "gate" then
+            self:go("hub")
+        elseif self.screen == "backlash" then
+            self:backlash_to_editor()
+        elseif self.screen == "completion" then
+            self:go("title")
         end
     elseif key == "escape" then
-        if self.screen == "codex" or self.screen == "chronicle"
-            or self.screen == "guestbook" or self.screen == "inndesk"
+        if
+            self.screen == "codex"
+            or self.screen == "chronicle"
+            or self.screen == "guestbook"
+            or self.screen == "inndesk"
             or self.screen == "letterbox"
             or self.screen == "mirrorroom"
             or self.screen == "ferry"
-            or self.screen == "timetable" then
+            or self.screen == "timetable"
+        then
             self:go("hub")
         elseif self.screen == "gate" then
             self:go("hub")
@@ -219,7 +242,9 @@ end
 -- ---------- update / effects ----------
 
 function App:start_effect(name)
-    if self.state.settings.motion == "reduced" then return end
+    if self.state.settings.motion == "reduced" then
+        return
+    end
     self.effect = { name = name, t = 0 }
 end
 
@@ -231,13 +256,17 @@ function App:update(dt_ms)
         if def.duration_ms and self.effect.t >= def.duration_ms then
             local done = self.effect.on_done
             self.effect = nil
-            if done then done(self) end
+            if done then
+                done(self)
+            end
         end
     end
 end
 
 function App:render_effects()
-    if self.state.settings.motion ~= "full" then return end
+    if self.state.settings.motion ~= "full" then
+        return
+    end
     local b = 0
     if self.screen == "hub" then
         b = Effects.effects.lamp_breathe.brightness(self.time_ms)
@@ -266,7 +295,9 @@ function App:title_begin()
         self.state.seen_arrival = true
         self:persist()
         self:go("arrival")
-        self:start_dialogue(Content.arrival, function(app) app:go("hub") end)
+        self:start_dialogue(Content.arrival, function(app)
+            app:go("hub")
+        end)
     else
         self:go("hub")
     end
@@ -288,39 +319,41 @@ function App:render_title()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 470, W, 330, "ink", 150)
     local tw = self.p.measure(Content.game_title, "title")
-    self.p.draw_text(math.floor((W - tw) / 2), 486, Content.game_title,
-        "title", "amber")
+    self.p.draw_text(math.floor((W - tw) / 2), 486, Content.game_title, "title", "amber")
     local sw = self.p.measure(Content.game_subtitle, "display")
-    self.p.draw_text(math.floor((W - sw) / 2), 566, Content.game_subtitle,
-        "display", "parchment")
+    self.p.draw_text(math.floor((W - sw) / 2), 566, Content.game_subtitle, "display", "parchment")
     local nw = self.p.measure(Content.course_name, "body")
-    self.p.draw_text(math.floor((W - nw) / 2), 622, Content.course_name,
-        "body", "parchment")
-    local begin_label = self.state.seen_arrival
-        and Content.title.continue_journey or Content.title.begin
+    self.p.draw_text(math.floor((W - nw) / 2), 622, Content.course_name, "body", "parchment")
+    local begin_label = self.state.seen_arrival and Content.title.continue_journey or Content.title.begin
     self:button(440, 668, 400, 52, "title_begin", begin_label, "display")
-    local motion_label = self.state.settings.motion == "full"
-        and Content.title.motion_full or Content.title.motion_reduced
+    local motion_label = self.state.settings.motion == "full" and Content.title.motion_full
+        or Content.title.motion_reduced
     self:button(990, 668, 240, 52, "title_motion", motion_label, "body")
     if self.corrupt_save then
-        self.p.draw_text(40, 756,
-            "An old chronicle could not be verified and was set aside.",
-            "small", "parchment")
+        self.p.draw_text(40, 756, "An old chronicle could not be verified and was set aside.", "small", "parchment")
     end
 end
 
 -- ---------- screens: hub ----------
 
 function App:is_done(level)
-    if level.id == Boss.id then return self.state.boss_done end
+    if level.id == Boss.id then
+        return self.state.boss_done
+    end
     return self.state.sealed[level.id] or false
 end
 
 function App:domain_open(domain)
-    if domain <= 1 then return true end
+    if domain <= 1 then
+        return true
+    end
     local prev = boss_of(domain - 1)
-    if prev == nil then return false end
-    if prev.id == Boss.id then return self.state.boss_done end
+    if prev == nil then
+        return false
+    end
+    if prev.id == Boss.id then
+        return self.state.boss_done
+    end
     return self.state.sealed[prev.id] or false
 end
 
@@ -357,35 +390,30 @@ function App:render_hub()
     -- shared. The letter box and the mirror room share the
     -- row above them, half and half; the Ferry and the
     -- Timetable are reached from the board's station row.
-    self:button(44, 552, 44, 36, "hub_domain_1",
-        Content.hub.domain_tab_d1, "small")
-    self:button(90, 552, 44, 36, "hub_domain_2",
-        Content.hub.domain_tab_d2, "small")
-    self:button(136, 552, 44, 36, "hub_domain_3",
-        Content.hub.domain_tab_d3, "small")
-    self:button(182, 552, 44, 36, "hub_domain_4",
-        Content.hub.domain_tab_d4, "small")
-    self:button(228, 552, 44, 36, "hub_domain_5",
-        Content.hub.domain_tab_d5, "small")
-    self:button(274, 552, 44, 36, "hub_domain_6",
-        Content.hub.domain_tab_d6, "small")
-    self:button(52, 520, 130, 30, "hub_letterbox",
-        Content.hub.letter_box_button, "small")
-    self:button(190, 520, 130, 30, "hub_mirrorroom",
-        Content.hub.mirror_room_button, "small")
+    self:button(44, 552, 44, 36, "hub_domain_1", Content.hub.domain_tab_d1, "small")
+    self:button(90, 552, 44, 36, "hub_domain_2", Content.hub.domain_tab_d2, "small")
+    self:button(136, 552, 44, 36, "hub_domain_3", Content.hub.domain_tab_d3, "small")
+    self:button(182, 552, 44, 36, "hub_domain_4", Content.hub.domain_tab_d4, "small")
+    self:button(228, 552, 44, 36, "hub_domain_5", Content.hub.domain_tab_d5, "small")
+    self:button(274, 552, 44, 36, "hub_domain_6", Content.hub.domain_tab_d6, "small")
+    self:button(52, 520, 130, 30, "hub_letterbox", Content.hub.letter_box_button, "small")
+    self:button(190, 520, 130, 30, "hub_mirrorroom", Content.hub.mirror_room_button, "small")
     -- The commission board.
     local bx, by, bw = 372, 36, 872
     self:plate(bx, by, bw, 560)
-    self.p.draw_text(bx + 28, by + 18, Content.hub.board_title,
-        "display", "ink_blue")
-    self.p.draw_text(bx + 28, by + 64,
+    self.p.draw_text(bx + 28, by + 18, Content.hub.board_title, "display", "ink_blue")
+    self.p.draw_text(
+        bx + 28,
+        by + 64,
         self.hub_domain == 6 and Content.hub.board_note_d6
             or self.hub_domain == 5 and Content.hub.board_note_d5
             or self.hub_domain == 4 and Content.hub.board_note_d4
             or self.hub_domain == 3 and Content.hub.board_note_d3
             or self.hub_domain == 2 and Content.hub.board_note_d2
             or Content.hub.board_note,
-        "small", "ink")
+        "small",
+        "ink"
+    )
     local domain_locked = not self:domain_open(self.hub_domain)
     local y = by + 104
     for _, e in ipairs(self:board_entries()) do
@@ -393,24 +421,16 @@ function App:render_hub()
         local label, status
         local locked = domain_locked
         if e.boss then
-            local open_text = (l.id == Boss6.id
-                and Content.hub.boss_open_d6)
-                or (l.id == Boss5.id
-                and Content.hub.boss_open_d5)
-                or (l.id == Boss4.id
-                and Content.hub.boss_open_d4)
-                or (l.id == Boss3.id
-                and Content.hub.boss_open_d3)
+            local open_text = (l.id == Boss6.id and Content.hub.boss_open_d6)
+                or (l.id == Boss5.id and Content.hub.boss_open_d5)
+                or (l.id == Boss4.id and Content.hub.boss_open_d4)
+                or (l.id == Boss3.id and Content.hub.boss_open_d3)
                 or (l.id == Boss2.id and Content.hub.boss_open_d2)
                 or Content.hub.boss_open
-            local locked_text = (l.id == Boss6.id
-                and Content.hub.boss_locked_d6)
-                or (l.id == Boss5.id
-                and Content.hub.boss_locked_d5)
-                or (l.id == Boss4.id
-                and Content.hub.boss_locked_d4)
-                or (l.id == Boss3.id
-                and Content.hub.boss_locked_d3)
+            local locked_text = (l.id == Boss6.id and Content.hub.boss_locked_d6)
+                or (l.id == Boss5.id and Content.hub.boss_locked_d5)
+                or (l.id == Boss4.id and Content.hub.boss_locked_d4)
+                or (l.id == Boss3.id and Content.hub.boss_locked_d3)
                 or (l.id == Boss2.id and Content.hub.boss_locked_d2)
                 or Content.hub.boss_locked
             if self:is_done(l) then
@@ -419,10 +439,8 @@ function App:render_hub()
                 locked = false
             elseif domain_locked then
                 label = locked_text
-                status = (self.hub_domain == 6
-                    and Content.hub.domain_locked_note_d6)
-                    or (self.hub_domain == 5
-                    and Content.hub.domain_locked_note_d5)
+                status = (self.hub_domain == 6 and Content.hub.domain_locked_note_d6)
+                    or (self.hub_domain == 5 and Content.hub.domain_locked_note_d5)
                     or Content.hub.domain_locked_note
             elseif self:boss_unlocked(l) then
                 label = open_text
@@ -436,37 +454,26 @@ function App:render_hub()
         else
             label = ("Level %d — %s (%s)"):format(l.number, l.title, l.mechanism)
             if domain_locked then
-                status = (self.hub_domain == 6
-                    and Content.hub.domain_locked_note_d6)
-                    or (self.hub_domain == 5
-                    and Content.hub.domain_locked_note_d5)
+                status = (self.hub_domain == 6 and Content.hub.domain_locked_note_d6)
+                    or (self.hub_domain == 5 and Content.hub.domain_locked_note_d5)
                     or Content.hub.domain_locked_note
             else
-                status = self.state.sealed[l.id]
-                    and Content.hub.practice_mark or ""
+                status = self.state.sealed[l.id] and Content.hub.practice_mark or ""
                 locked = false
             end
         end
-        self:button(bx + 28, y, bw - 56, 62,
-            "board_" .. l.id, label, "body")
+        self:button(bx + 28, y, bw - 56, 62, "board_" .. l.id, label, "body")
         if status ~= "" then
-            self.p.draw_text(bx + 44, y + 40, status, "small",
-                locked and "amber" or "leaf")
+            self.p.draw_text(bx + 44, y + 40, status, "small", locked and "amber" or "leaf")
         end
         y = y + 76
     end
-    self:button(bx + 28, 520, 128, 46, "hub_codex",
-        Content.hub.codex_button, "small")
-    self:button(bx + 164, 520, 128, 46, "hub_chronicle",
-        Content.hub.chronicle_button, "small")
-    self:button(bx + 300, 520, 128, 46, "hub_guestbook",
-        Content.hub.guest_book_button, "small")
-    self:button(bx + 436, 520, 128, 46, "hub_inndesk",
-        Content.hub.inn_desk_button, "small")
-    self:button(bx + 572, 520, 128, 46, "hub_ferry_board",
-        Content.hub.ferry_button, "small")
-    self:button(bx + 708, 520, 128, 46, "hub_timetable_board",
-        Content.hub.timetable_button, "small")
+    self:button(bx + 28, 520, 128, 46, "hub_codex", Content.hub.codex_button, "small")
+    self:button(bx + 164, 520, 128, 46, "hub_chronicle", Content.hub.chronicle_button, "small")
+    self:button(bx + 300, 520, 128, 46, "hub_guestbook", Content.hub.guest_book_button, "small")
+    self:button(bx + 436, 520, 128, 46, "hub_inndesk", Content.hub.inn_desk_button, "small")
+    self:button(bx + 572, 520, 128, 46, "hub_ferry_board", Content.hub.ferry_button, "small")
+    self:button(bx + 708, 520, 128, 46, "hub_timetable_board", Content.hub.timetable_button, "small")
     -- The standing-gates board, at the door.
     self:plate(36, 640, 1208, 120)
     self:text_block(60, 664, {
@@ -507,16 +514,13 @@ function App:render_demo()
     for _, box in ipairs(card.boxes) do
         self.p.draw_rect(x, 430, bw, 110, "ink_blue", 255)
         local tw = self.p.measure(box.text, "display")
-        self.p.draw_text(x + math.floor((bw - tw) / 2), 452, box.text,
-            "display", "parchment")
+        self.p.draw_text(x + math.floor((bw - tw) / 2), 452, box.text, "display", "parchment")
         local sw = self.p.measure(box.sub, "body_bold")
-        self.p.draw_text(x + math.floor((bw - sw) / 2), 500, box.sub,
-            "body_bold", "amber")
+        self.p.draw_text(x + math.floor((bw - sw) / 2), 500, box.sub, "body_bold", "amber")
         x = x + bw + 24
     end
     local last = self.demo_index >= #level.demo
-    self:button(490, 580, 300, 48, "demo_next",
-        last and Content.demo_to_editor or Content.demo_next, "body")
+    self:button(490, 580, 300, 48, "demo_next", last and Content.demo_to_editor or Content.demo_next, "body")
     local _ = y
 end
 
@@ -533,9 +537,23 @@ end
 -- ---------- the writing surface ----------
 
 local TOKENS = {
-    "local ", "function ", "end", "if ", "then ", "else ", "return ",
-    "== ", "~= ", ".. ", "type(", "pairs(", "ipairs(", "table.sort(",
-    "nil", "false", "true",
+    "local ",
+    "function ",
+    "end",
+    "if ",
+    "then ",
+    "else ",
+    "return ",
+    "== ",
+    "~= ",
+    ".. ",
+    "type(",
+    "pairs(",
+    "ipairs(",
+    "table.sort(",
+    "nil",
+    "false",
+    "true",
 }
 
 local function split_lines(source)
@@ -543,7 +561,9 @@ local function split_lines(source)
     for line in (source .. "\n"):gmatch("(.-)\n") do
         lines[#lines + 1] = line
     end
-    if #lines == 0 then lines[1] = "" end
+    if #lines == 0 then
+        lines[1] = ""
+    end
     return lines
 end
 
@@ -558,11 +578,15 @@ function App:open_editor(level)
         local draft = self.state.drafts[act.id]
         buffers[i] = {
             lines = split_lines(draft or act.starter),
-            row = 1, col = 0, scroll = 0,
+            row = 1,
+            col = 0,
+            scroll = 0,
         }
     end
     self.editor = {
-        level = level, act = 1, buffers = buffers,
+        level = level,
+        act = 1,
+        buffers = buffers,
         show_contract = false,
     }
     self:go("editor")
@@ -574,7 +598,9 @@ end
 
 function App:ed_act()
     local level = self.editor.level
-    if level.acts then return level.acts[self.editor.act] end
+    if level.acts then
+        return level.acts[self.editor.act]
+    end
     return level
 end
 
@@ -582,8 +608,7 @@ function App:ed_persist_drafts()
     local level = self.editor.level
     local acts = level.acts or { level }
     for i, act in ipairs(acts) do
-        self.state.drafts[act.id] =
-            join_lines(self.editor.buffers[i].lines)
+        self.state.drafts[act.id] = join_lines(self.editor.buffers[i].lines)
     end
     self:persist()
 end
@@ -596,8 +621,7 @@ function App:editor_text(text)
             self:editor_key("return")
         elseif ch >= " " then
             local line = buf.lines[buf.row]
-            buf.lines[buf.row] = line:sub(1, buf.col) .. ch
-                .. line:sub(buf.col + 1)
+            buf.lines[buf.row] = line:sub(1, buf.col) .. ch .. line:sub(buf.col + 1)
             buf.col = buf.col + 1
         end
     end
@@ -608,8 +632,7 @@ function App:editor_key(key)
     local line = buf.lines[buf.row]
     if key == "backspace" then
         if buf.col > 0 then
-            buf.lines[buf.row] = line:sub(1, buf.col - 1)
-                .. line:sub(buf.col + 1)
+            buf.lines[buf.row] = line:sub(1, buf.col - 1) .. line:sub(buf.col + 1)
             buf.col = buf.col - 1
         elseif buf.row > 1 then
             local prev = buf.lines[buf.row - 1]
@@ -620,8 +643,7 @@ function App:editor_key(key)
         end
     elseif key == "delete" then
         if buf.col < #line then
-            buf.lines[buf.row] = line:sub(1, buf.col)
-                .. line:sub(buf.col + 2)
+            buf.lines[buf.row] = line:sub(1, buf.col) .. line:sub(buf.col + 2)
         elseif buf.row < #buf.lines then
             buf.lines[buf.row] = line .. buf.lines[buf.row + 1]
             table.remove(buf.lines, buf.row + 1)
@@ -634,13 +656,15 @@ function App:editor_key(key)
     elseif key == "tab" then
         self:editor_text("    ")
     elseif key == "left" then
-        if buf.col > 0 then buf.col = buf.col - 1
+        if buf.col > 0 then
+            buf.col = buf.col - 1
         elseif buf.row > 1 then
             buf.row = buf.row - 1
             buf.col = #buf.lines[buf.row]
         end
     elseif key == "right" then
-        if buf.col < #line then buf.col = buf.col + 1
+        if buf.col < #line then
+            buf.col = buf.col + 1
         elseif buf.row < #buf.lines then
             buf.row = buf.row + 1
             buf.col = 0
@@ -679,8 +703,7 @@ local ED_LINE_H = 24
 
 function App:editor_click(x, y)
     local buf = self:ed_buf()
-    if x < ED_X + ED_GUTTER or x >= ED_X + ED_W
-        or y < ED_Y or y >= ED_Y + ED_H then
+    if x < ED_X + ED_GUTTER or x >= ED_X + ED_W or y < ED_Y or y >= ED_Y + ED_H then
         return
     end
     local row = buf.scroll + math.floor((y - ED_Y) / ED_LINE_H) + 1
@@ -699,32 +722,32 @@ function App:render_editor()
     local buf = self:ed_buf()
     self.p.draw_image("frame", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 90)
-    self.p.draw_text(70, 26, level.title .. Content.editor.title_suffix,
-        "display", "parchment")
+    self.p.draw_text(70, 26, level.title .. Content.editor.title_suffix, "display", "parchment")
     if level.acts then
         for i, a in ipairs(level.acts) do
-            self:button(340 + (i - 1) * 262, 66, 250, 36,
-                "ed_tab" .. i, ("Act %d — %s"):format(i, a.title), "small")
+            self:button(340 + (i - 1) * 262, 66, 250, 36, "ed_tab" .. i, ("Act %d — %s"):format(i, a.title), "small")
         end
     end
     -- The ink-blue plate.
     self.p.draw_rect(ED_X, ED_Y, ED_W, ED_H, "ink_blue", 255)
     self.p.draw_rect(ED_X, ED_Y, ED_GUTTER, ED_H, "ink", 60)
     -- Keep the caret in view.
-    if buf.row - buf.scroll < 1 then buf.scroll = buf.row - 1 end
-    if buf.row - buf.scroll > 21 then buf.scroll = buf.row - 21 end
+    if buf.row - buf.scroll < 1 then
+        buf.scroll = buf.row - 1
+    end
+    if buf.row - buf.scroll > 21 then
+        buf.scroll = buf.row - 21
+    end
     local _, lh = self.p.measure("Ag", "code")
     local first = buf.scroll + 1
     local last = math.min(#buf.lines, buf.scroll + 21)
     for row = first, last do
         local y = ED_Y + (row - buf.scroll - 1) * ED_LINE_H + 3
         self.p.draw_text(ED_X + 12, y, tostring(row), "code_small", "amber")
-        self.p.draw_text(ED_X + ED_GUTTER + 8, y, buf.lines[row],
-            "code", "parchment")
+        self.p.draw_text(ED_X + ED_GUTTER + 8, y, buf.lines[row], "code", "parchment")
     end
     -- The caret (a drawn bar; blinking is motion, logic never reads it).
-    if (self.time_ms % 1000) < 600
-        or self.state.settings.motion == "reduced" then
+    if (self.time_ms % 1000) < 600 or self.state.settings.motion == "reduced" then
         local char_w = self.p.measure("M", "code")
         local cx = ED_X + ED_GUTTER + 8 + buf.col * char_w
         local cy = ED_Y + (buf.row - buf.scroll - 1) * ED_LINE_H + 3
@@ -737,16 +760,19 @@ function App:render_editor()
         local w = self.p.measure(label, "code_small") + 18
         self:button(tx, 652, w, 34, "token_" .. i, label, "code_small")
         tx = tx + w + 8
-        if tx > 1050 then break end
+        if tx > 1050 then
+            break
+        end
     end
     self.p.draw_text(70, 700, Content.editor.token_note, "small", "parchment")
     -- The working buttons.
     self:button(880, 58, 330, 48, "ed_run", Content.editor.run_gate, "body")
     self:button(880, 700, 150, 40, "ed_contract", Content.editor.contract, "small")
     local used = self.state.hints_used[act.id] or 0
-    local hlabel = Content.editor.hints .. (" (%d/%d)"):format(
-        math.min(used + 1, #act.hints), #act.hints)
-    if used >= #act.hints then hlabel = Content.editor.hints .. " — spent" end
+    local hlabel = Content.editor.hints .. (" (%d/%d)"):format(math.min(used + 1, #act.hints), #act.hints)
+    if used >= #act.hints then
+        hlabel = Content.editor.hints .. " — spent"
+    end
     self:button(1046, 700, 164, 40, "ed_hint", hlabel, "small")
     self:button(70, 58, 240, 40, "ed_back", Content.editor.back, "small")
     if ed.show_contract then
@@ -773,10 +799,11 @@ function App:run_gate()
         end
         record, passed = Gate.run(level, sources)
     else
-        record, passed = Gate.run(level,
-            join_lines(ed.buffers[1].lines))
+        record, passed = Gate.run(level, join_lines(ed.buffers[1].lines))
     end
-    for line in record:gmatch("[^\n]+") do self:log(line) end
+    for line in record:gmatch("[^\n]+") do
+        self:log(line)
+    end
     self:log("gate " .. level.id .. " checksum " .. Gate.checksum(record))
     -- The first failure, in the Keeper's plain words.
     local fail_say, fail_id = nil, nil
@@ -789,7 +816,9 @@ function App:run_gate()
                     break
                 end
             end
-            if fail_say then break end
+            if fail_say then
+                break
+            end
         end
         if not fail_say then
             if record:find("leak FAIL", 1, true) then
@@ -811,8 +840,11 @@ function App:run_gate()
         end
     end
     self.gate_view = {
-        record = record, passed = passed, level = level,
-        fail_say = fail_say, fail_id = fail_id,
+        record = record,
+        passed = passed,
+        level = level,
+        fail_say = fail_say,
+        fail_id = fail_id,
     }
     if passed then
         self.p.sound("bell")
@@ -836,37 +868,31 @@ function App:render_gate()
     local gv = self.gate_view
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 140)
-    local title = gv.passed and Content.gate.pass_title
-        or Content.gate.fail_title
+    local title = gv.passed and Content.gate.pass_title or Content.gate.fail_title
     local tw = self.p.measure(title, "display")
-    self.p.draw_text(math.floor((W - tw) / 2), 40, title, "display",
-        gv.passed and "amber" or "parchment")
+    self.p.draw_text(math.floor((W - tw) / 2), 40, title, "display", gv.passed and "amber" or "parchment")
     self:plate(190, 110, 900, 500)
     local lines = {}
-    for line in gv.record:gmatch("[^\n]+") do lines[#lines + 1] = line end
+    for line in gv.record:gmatch("[^\n]+") do
+        lines[#lines + 1] = line
+    end
     local _, lh = self.p.measure("Ag", "code_small")
     local per = 26
     local first = self.scroll + 1
     local last = math.min(#lines, self.scroll + per)
     for i = first, last do
-        self.p.draw_text(226, 126 + (i - first) * (lh + 4), lines[i],
-            "code_small", "ink")
+        self.p.draw_text(226, 126 + (i - first) * (lh + 4), lines[i], "code_small", "ink")
     end
-    self:text_block(190, 626, Content.gate.record_note, "small",
-        "parchment", 900)
+    self:text_block(190, 626, Content.gate.record_note, "small", "parchment", 900)
     if gv.passed then
         if gv.level.acts and not self.practice then
-            self:button(440, 690, 400, 48, "gate_primary",
-                "See the Seal", "body")
+            self:button(440, 690, 400, 48, "gate_primary", "See the Seal", "body")
         else
-            self:button(440, 690, 400, 48, "gate_primary",
-                Content.gate.to_hall, "body")
+            self:button(440, 690, 400, 48, "gate_primary", Content.gate.to_hall, "body")
         end
     else
-        self:button(240, 690, 380, 48, "gate_keeper",
-            "Hear the Keeper", "body")
-        self:button(660, 690, 380, 48, "gate_editor",
-            Content.backlash.to_editor, "body")
+        self:button(240, 690, 380, 48, "gate_keeper", "Hear the Keeper", "body")
+        self:button(660, 690, 380, 48, "gate_editor", Content.backlash.to_editor, "body")
     end
 end
 
@@ -875,19 +901,13 @@ function App:render_backlash()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 190)
     local tw = self.p.measure(Content.backlash.title, "title")
-    self.p.draw_text(math.floor((W - tw) / 2), 90, Content.backlash.title,
-        "title", "parchment")
+    self.p.draw_text(math.floor((W - tw) / 2), 90, Content.backlash.title, "title", "parchment")
     self:plate(240, 220, 800, 330)
-    local y = self:text_block(276, 250, Content.backlash.intro,
-        "body", "ink", 730)
-    self:text_block(276, y + 12, { "\"" .. (gv.fail_say or "") .. "\"" },
-        "body_bold", "ink_blue", 730)
-    self.p.draw_text(276, y + 96,
-        "— " .. (gv.level.master or "The Keeper of Lamps"), "body", "ink")
-    self:button(240, 620, 380, 52, "backlash_editor",
-        Content.backlash.to_editor, "body")
-    self:button(660, 620, 380, 52, "backlash_hall",
-        Content.backlash.to_hall, "body")
+    local y = self:text_block(276, 250, Content.backlash.intro, "body", "ink", 730)
+    self:text_block(276, y + 12, { '"' .. (gv.fail_say or "") .. '"' }, "body_bold", "ink_blue", 730)
+    self.p.draw_text(276, y + 96, "— " .. (gv.level.master or "The Keeper of Lamps"), "body", "ink")
+    self:button(240, 620, 380, 52, "backlash_editor", Content.backlash.to_editor, "body")
+    self:button(660, 620, 380, 52, "backlash_hall", Content.backlash.to_hall, "body")
 end
 
 function App:backlash_to_editor()
@@ -943,7 +963,8 @@ function App:guest_book_lookup(name)
         self:log("guestbook lookup found")
     else
         gb.result = {
-            found = false, name = name,
+            found = false,
+            name = name,
             err = (ok and err) or "the ledger could not answer",
         }
         self:log("guestbook lookup absent")
@@ -955,43 +976,34 @@ function App:render_guest_book()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
     self:plate(240, 90, 800, 560)
-    self.p.draw_text(276, 120, Content.guest_book.title,
-        "display", "ink_blue")
+    self.p.draw_text(276, 120, Content.guest_book.title, "display", "ink_blue")
     if gb.state == "closed" then
-        self:text_block(276, 176, Content.guest_book.closed_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.guest_book.closed_lines, "body", "ink", 730)
     elseif gb.state == "broken" then
-        self:text_block(276, 176, Content.guest_book.broken_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.guest_book.broken_lines, "body", "ink", 730)
     else
-        local y = self:text_block(276, 176,
-            Content.guest_book.open_intro, "body", "ink", 730)
+        local y = self:text_block(276, 176, Content.guest_book.open_intro, "body", "ink", 730)
         if gb.result then
             local r = gb.result
             if r.found then
                 local lines = {
-                    r.name .. " " .. Content.guest_book.found_seat
-                        :format(r.attrs.seat or 0),
-                    r.attrs.lamp and Content.guest_book.lamp_lit
-                        or Content.guest_book.lamp_dark,
+                    r.name .. " " .. Content.guest_book.found_seat:format(r.attrs.seat or 0),
+                    r.attrs.lamp and Content.guest_book.lamp_lit or Content.guest_book.lamp_dark,
                 }
-                self:text_block(276, y + 24, lines,
-                    "body_bold", "ink_blue", 730)
+                self:text_block(276, y + 24, lines, "body_bold", "ink_blue", 730)
             else
                 self:text_block(276, y + 24, {
                     r.name .. " — " .. Content.guest_book.absent .. ".",
-                    "\"" .. tostring(r.err) .. "\"",
+                    '"' .. tostring(r.err) .. '"',
                     Content.guest_book.absent_note,
                 }, "body_bold", "ink_blue", 730)
             end
         end
         for i, name in ipairs(GUEST_BOOK_NAMES) do
-            self:button(272 + (i - 1) * 192, 470, 176, 46,
-                "gb_name_" .. i, name, "small")
+            self:button(272 + (i - 1) * 192, 470, 176, 46, "gb_name_" .. i, name, "small")
         end
     end
-    self:button(520, 580, 240, 44, "page_back",
-        Content.guest_book.back, "body")
+    self:button(520, 580, 240, 44, "page_back", Content.guest_book.back, "body")
 end
 
 -- ---------- the inn desk: the second leaf, working ----------
@@ -1055,44 +1067,35 @@ function App:render_inn_desk()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
     self:plate(240, 90, 800, 560)
-    self.p.draw_text(276, 120, Content.inn_desk.title,
-        "display", "ink_blue")
+    self.p.draw_text(276, 120, Content.inn_desk.title, "display", "ink_blue")
     if desk.state == "closed" then
-        self:text_block(276, 176, Content.inn_desk.closed_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.inn_desk.closed_lines, "body", "ink", 730)
     elseif desk.state == "broken" then
-        self:text_block(276, 176, Content.inn_desk.broken_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.inn_desk.broken_lines, "body", "ink", 730)
     else
-        local y = self:text_block(276, 176,
-            Content.inn_desk.open_intro, "body", "ink", 730)
+        local y = self:text_block(276, 176, Content.inn_desk.open_intro, "body", "ink", 730)
         if desk.result then
             local r = desk.result
             local line
             if r.kind == "let" then
-                line = r.name .. " " .. Content.inn_desk.let_room
-                    :format(r.room)
+                line = r.name .. " " .. Content.inn_desk.let_room:format(r.room)
             elseif r.kind == "given_back" then
                 line = r.name .. " " .. Content.inn_desk.given_back
             else
                 line = Content.inn_desk.full
             end
-            y = self:text_block(276, y + 24, { line },
-                "body_bold", "ink_blue", 730)
+            y = self:text_block(276, y + 24, { line }, "body_bold", "ink_blue", 730)
         end
         local ok, report = pcall(desk.inn.report, desk.inn)
         if ok and type(report) == "string" then
-            local house = Content.inn_desk.house_line
-                :format(report:gsub("\n", " · "))
+            local house = Content.inn_desk.house_line:format(report:gsub("\n", " · "))
             self:text_block(276, y + 16, { house }, "body", "ink", 730)
         end
         for i, name in ipairs(INN_DESK_GUESTS) do
-            self:button(272 + (i - 1) * 192, 470, 176, 46,
-                "desk_name_" .. i, name, "small")
+            self:button(272 + (i - 1) * 192, 470, 176, 46, "desk_name_" .. i, name, "small")
         end
     end
-    self:button(520, 580, 240, 44, "page_back",
-        Content.inn_desk.back, "body")
+    self:button(520, 580, 240, 44, "page_back", Content.inn_desk.back, "body")
 end
 
 -- ---------- the letter box: the third leaf, working ----------
@@ -1172,41 +1175,34 @@ function App:render_letter_box()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
     self:plate(240, 90, 800, 560)
-    self.p.draw_text(276, 120, Content.letter_box.title,
-        "display", "ink_blue")
+    self.p.draw_text(276, 120, Content.letter_box.title, "display", "ink_blue")
     if lb.state == "closed" then
-        self:text_block(276, 176, Content.letter_box.closed_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.letter_box.closed_lines, "body", "ink", 730)
     elseif lb.state == "broken" then
-        self:text_block(276, 176, Content.letter_box.broken_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.letter_box.broken_lines, "body", "ink", 730)
     else
-        local y = self:text_block(276, 176,
-            Content.letter_box.open_intro, "body", "ink", 730)
+        local y = self:text_block(276, 176, Content.letter_box.open_intro, "body", "ink", 730)
         if lb.result then
             local r = lb.result
-            local line = r.name .. " "
-                .. (r.kind == "let_go" and Content.letter_box.let_go
-                    or Content.letter_box.took_up)
-            y = self:text_block(276, y + 16, { line },
-                "body_bold", "ink_blue", 730)
+            local line = r.name
+                .. " "
+                .. (r.kind == "let_go" and Content.letter_box.let_go or Content.letter_box.took_up)
+            y = self:text_block(276, y + 16, { line }, "body_bold", "ink_blue", 730)
         end
         local lines = {}
         for _, name in ipairs(LETTER_BOX_NAMES) do
-            lines[#lines + 1] = name .. " "
-                .. (lb.tokens[name] ~= nil
-                    and Content.letter_box.hears
-                    or Content.letter_box.deaf)
-                .. " — heard " .. lb.heard[name]
+            lines[#lines + 1] = name
+                .. " "
+                .. (lb.tokens[name] ~= nil and Content.letter_box.hears or Content.letter_box.deaf)
+                .. " — heard "
+                .. lb.heard[name]
         end
         self:text_block(276, y + 8, lines, "body", "ink", 730)
         for i, name in ipairs(LETTER_BOX_NAMES) do
-            self:button(272 + (i - 1) * 192, 470, 176, 46,
-                "lb_name_" .. i, name, "small")
+            self:button(272 + (i - 1) * 192, 470, 176, 46, "lb_name_" .. i, name, "small")
         end
     end
-    self:button(520, 580, 240, 44, "page_back",
-        Content.letter_box.back, "body")
+    self:button(520, 580, 240, 44, "page_back", Content.letter_box.back, "body")
 end
 
 -- ---------- the mirror room: the fourth leaf, working ----------
@@ -1234,8 +1230,7 @@ function App:open_mirror_room()
                         if spec.species == "MirrorBeast" then
                             parent = classes.Beast
                         end
-                        local class, err =
-                            env.Mirror.define(spec.species, parent)
+                        local class, err = env.Mirror.define(spec.species, parent)
                         if class == nil then
                             error(tostring(err))
                         end
@@ -1244,8 +1239,7 @@ function App:open_mirror_room()
                 end
                 local creatures = {}
                 for _, spec in ipairs(Content.mirror_room.creatures) do
-                    local c = env.Mirror.new(classes[spec.species],
-                        { name = spec.name })
+                    local c = env.Mirror.new(classes[spec.species], { name = spec.name })
                     if type(c) ~= "table" then
                         error("the mirror kept no creature")
                     end
@@ -1282,40 +1276,36 @@ function App:render_mirror_room()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
     self:plate(240, 90, 800, 560)
-    self.p.draw_text(276, 120, Content.mirror_room.title,
-        "display", "ink_blue")
+    self.p.draw_text(276, 120, Content.mirror_room.title, "display", "ink_blue")
     if mr.state == "closed" then
-        self:text_block(276, 176, Content.mirror_room.closed_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.mirror_room.closed_lines, "body", "ink", 730)
     elseif mr.state == "broken" then
-        self:text_block(276, 176, Content.mirror_room.broken_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.mirror_room.broken_lines, "body", "ink", 730)
     else
-        local y = self:text_block(276, 176,
-            Content.mirror_room.open_intro, "body", "ink", 730)
+        local y = self:text_block(276, 176, Content.mirror_room.open_intro, "body", "ink", 730)
         if mr.result then
             for _, spec in ipairs(Content.mirror_room.creatures) do
                 if spec.name == mr.result then
-                    y = self:text_block(276, y + 16,
-                        { spec.name .. " " .. spec.line },
-                        "body_bold", "ink_blue", 730)
+                    y = self:text_block(276, y + 16, { spec.name .. " " .. spec.line }, "body_bold", "ink_blue", 730)
                 end
             end
         end
         local lines = {}
         for _, spec in ipairs(Content.mirror_room.creatures) do
-            lines[#lines + 1] = spec.name .. " the " .. spec.species
-                .. " — " .. Content.mirror_room.touched .. " "
+            lines[#lines + 1] = spec.name
+                .. " the "
+                .. spec.species
+                .. " — "
+                .. Content.mirror_room.touched
+                .. " "
                 .. mr.creatures[spec.name].touched
         end
         self:text_block(276, y + 8, lines, "body", "ink", 730)
         for i, spec in ipairs(Content.mirror_room.creatures) do
-            self:button(272 + (i - 1) * 192, 470, 176, 46,
-                "mr_name_" .. i, spec.name, "small")
+            self:button(272 + (i - 1) * 192, 470, 176, 46, "mr_name_" .. i, spec.name, "small")
         end
     end
-    self:button(520, 580, 240, 44, "page_back",
-        Content.mirror_room.back, "body")
+    self:button(520, 580, 240, 44, "page_back", Content.mirror_room.back, "body")
 end
 
 -- ---------- the ferry: the fifth leaf, working ----------
@@ -1340,17 +1330,17 @@ function App:open_ferry()
         if env then
             local ok, kept = pcall(function()
                 local order = {}
-                for name in env.Toolkit.closure.interleave(
-                    FERRY_PASSENGERS, FERRY_CARGO) do
+                for name in env.Toolkit.closure.interleave(FERRY_PASSENGERS, FERRY_CARGO) do
                     order[#order + 1] = name
                 end
                 if #order ~= #FERRY_PASSENGERS + #FERRY_CARGO then
                     error("the crossing came back short")
                 end
                 local crossed = {}
-                for _, name in ipairs(order) do crossed[name] = 0 end
-                return { order = order, crossed = crossed,
-                    bound = env.Toolkit.YIELD_MAX }
+                for _, name in ipairs(order) do
+                    crossed[name] = 0
+                end
+                return { order = order, crossed = crossed, bound = env.Toolkit.YIELD_MAX }
             end)
             if ok and type(kept) == "table" then
                 fr.state = "open"
@@ -1381,46 +1371,46 @@ function App:render_ferry()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
     self:plate(240, 90, 800, 560)
-    self.p.draw_text(276, 120, Content.ferry.title,
-        "display", "ink_blue")
+    self.p.draw_text(276, 120, Content.ferry.title, "display", "ink_blue")
     if fr.state == "closed" then
-        self:text_block(276, 176, Content.ferry.closed_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.ferry.closed_lines, "body", "ink", 730)
     elseif fr.state == "broken" then
-        self:text_block(276, 176, Content.ferry.broken_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.ferry.broken_lines, "body", "ink", 730)
     else
-        local y = self:text_block(276, 176,
-            Content.ferry.open_intro, "body", "ink", 730, 30)
-        y = self:text_block(276, y + 12,
-            { Content.ferry.order_label }, "body", "ink", 730, 28)
-        y = self:text_block(276, y + 2,
-            { table.concat(fr.order, " · ") },
-            "body_bold", "ink_blue", 730, 28)
-        y = self:text_block(276, y + 2,
+        local y = self:text_block(276, 176, Content.ferry.open_intro, "body", "ink", 730, 30)
+        y = self:text_block(276, y + 12, { Content.ferry.order_label }, "body", "ink", 730, 28)
+        y = self:text_block(276, y + 2, { table.concat(fr.order, " · ") }, "body_bold", "ink_blue", 730, 28)
+        y = self:text_block(
+            276,
+            y + 2,
             { Content.ferry.bound_line:format(#fr.order, fr.bound) },
-            "body", "ink", 730, 28)
+            "body",
+            "ink",
+            730,
+            28
+        )
         if fr.result then
-            y = self:text_block(276, y + 12,
+            y = self:text_block(
+                276,
+                y + 12,
                 { fr.result .. " " .. Content.ferry.crosses },
-                "body_bold", "ink_blue", 730, 28)
+                "body_bold",
+                "ink_blue",
+                730,
+                28
+            )
         end
         local counts = {}
         for _, name in ipairs(fr.order) do
-            counts[#counts + 1] = name .. " "
-                .. Content.ferry.crossed .. " " .. fr.crossed[name]
+            counts[#counts + 1] = name .. " " .. Content.ferry.crossed .. " " .. fr.crossed[name]
         end
-        self:text_block(276, 448, { table.concat(counts, " · ") },
-            "small", "ink", 730)
+        self:text_block(276, 448, { table.concat(counts, " · ") }, "small", "ink", 730)
         for i, name in ipairs(fr.order) do
-            self:button(256 + (i - 1) * 156, 470, 148, 46,
-                "ferry_name_" .. i, name, "small")
+            self:button(256 + (i - 1) * 156, 470, 148, 46, "ferry_name_" .. i, name, "small")
         end
     end
-    self:button(520, 580, 240, 44, "page_back",
-        Content.ferry.back, "body")
+    self:button(520, 580, 240, 44, "page_back", Content.ferry.back, "body")
 end
-
 
 -- ---------- the timetable: the sixth leaf, working ----------
 --
@@ -1449,8 +1439,12 @@ function App:open_timetable()
                         for _, v in ipairs(values) do
                             coroutine.yield(v)
                         end
-                    end, function() cleaned = cleaned + 1 end)
-                    return function() return cleaned end
+                    end, function()
+                        cleaned = cleaned + 1
+                    end)
+                    return function()
+                        return cleaned
+                    end
                 end
                 local probes = {}
                 probes.producer = task("producer", { "rope", "lamp" })
@@ -1496,53 +1490,43 @@ function App:render_timetable()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
     self:plate(240, 90, 800, 560)
-    self.p.draw_text(276, 120, Content.timetable.title,
-        "display", "ink_blue")
+    self.p.draw_text(276, 120, Content.timetable.title, "display", "ink_blue")
     if tb.state == "closed" then
-        self:text_block(276, 176, Content.timetable.closed_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.timetable.closed_lines, "body", "ink", 730)
     elseif tb.state == "broken" then
-        self:text_block(276, 176, Content.timetable.broken_lines,
-            "body", "ink", 730)
+        self:text_block(276, 176, Content.timetable.broken_lines, "body", "ink", 730)
     else
-        local y = self:text_block(276, 176,
-            Content.timetable.open_intro, "body", "ink", 730, 28)
-        y = self:text_block(276, y + 10,
-            { Content.timetable.ledger_label }, "body", "ink", 730, 28)
-        y = self:text_block(276, y + 2,
-            { tb.tt:ledger() }, "body_bold", "ink_blue", 730, 28)
+        local y = self:text_block(276, 176, Content.timetable.open_intro, "body", "ink", 730, 28)
+        y = self:text_block(276, y + 10, { Content.timetable.ledger_label }, "body", "ink", 730, 28)
+        y = self:text_block(276, y + 2, { tb.tt:ledger() }, "body_bold", "ink_blue", 730, 28)
         local counts = {}
         for _, name in ipairs(TIMETABLE_TASKS) do
-            counts[#counts + 1] = name .. " "
-                .. Content.timetable.cleanups .. " "
-                .. tb.tt:cleanups(name)
+            counts[#counts + 1] = name .. " " .. Content.timetable.cleanups .. " " .. tb.tt:cleanups(name)
         end
-        y = self:text_block(276, y + 2,
-            { table.concat(counts, " · ") }, "body", "ink", 730, 28)
+        y = self:text_block(276, y + 2, { table.concat(counts, " · ") }, "body", "ink", 730, 28)
         if tb.trace then
-            y = self:text_block(276, y + 10,
-                { Content.timetable.trace_label }, "body", "ink", 730, 28)
-            y = self:text_block(276, y + 2,
-                { tb.trace }, "body_bold", "ink_blue", 730, 28)
+            y = self:text_block(276, y + 10, { Content.timetable.trace_label }, "body", "ink", 730, 28)
+            y = self:text_block(276, y + 2, { tb.trace }, "body_bold", "ink_blue", 730, 28)
         end
         if tb.result == "ran" then
-            self:text_block(276, y + 6,
-                { Content.timetable.ran_line },
-                "body_bold", "ink_blue", 730, 28)
+            self:text_block(276, y + 6, { Content.timetable.ran_line }, "body_bold", "ink_blue", 730, 28)
         elseif tb.result then
-            self:text_block(276, y + 6,
+            self:text_block(
+                276,
+                y + 6,
                 { tb.result .. " " .. Content.timetable.cancelled_line },
-                "body_bold", "ink_blue", 730, 28)
+                "body_bold",
+                "ink_blue",
+                730,
+                28
+            )
         end
         for i, name in ipairs(TIMETABLE_TASKS) do
-            self:button(256 + (i - 1) * 156, 530, 148, 46,
-                "tt_name_" .. i, name, "small")
+            self:button(256 + (i - 1) * 156, 530, 148, 46, "tt_name_" .. i, name, "small")
         end
-        self:button(724, 530, 200, 46, "tt_run",
-            Content.timetable.run_button, "small")
+        self:button(724, 530, 200, 46, "tt_run", Content.timetable.run_button, "small")
     end
-    self:button(520, 584, 240, 44, "page_back",
-        Content.timetable.back, "body")
+    self:button(520, 584, 240, 44, "page_back", Content.timetable.back, "body")
 end
 
 -- ---------- codex, chronicle, completion ----------
@@ -1557,22 +1541,30 @@ function App:render_codex()
     local have4 = self.state.sealed[Boss4.id] or false
     local have5 = self.state.sealed[Boss5.id] or false
     local have6 = self.state.sealed[Boss6.id] or false
-    if not have1 and not have2 and not have3 and not have4
-        and not have5 and not have6 then
-        self.p.draw_text(276, 120, Content.codex_empty.title,
-            "display", "ink_blue")
-        self.p.draw_text(276, 152, Content.codex_empty.spread,
-            "small", "ink")
-        self:text_block(276, 176, Content.codex_empty.lines,
-            "body", "ink", 730)
+    if not have1 and not have2 and not have3 and not have4 and not have5 and not have6 then
+        self.p.draw_text(276, 120, Content.codex_empty.title, "display", "ink_blue")
+        self.p.draw_text(276, 152, Content.codex_empty.spread, "small", "ink")
+        self:text_block(276, 176, Content.codex_empty.lines, "body", "ink", 730)
     else
         local leaves = {}
-        if have1 then leaves[#leaves + 1] = Content.codex_d1 end
-        if have2 then leaves[#leaves + 1] = Content.codex_d2 end
-        if have3 then leaves[#leaves + 1] = Content.codex_d3 end
-        if have4 then leaves[#leaves + 1] = Content.codex_d4 end
-        if have5 then leaves[#leaves + 1] = Content.codex_d5 end
-        if have6 then leaves[#leaves + 1] = Content.codex_d6 end
+        if have1 then
+            leaves[#leaves + 1] = Content.codex_d1
+        end
+        if have2 then
+            leaves[#leaves + 1] = Content.codex_d2
+        end
+        if have3 then
+            leaves[#leaves + 1] = Content.codex_d3
+        end
+        if have4 then
+            leaves[#leaves + 1] = Content.codex_d4
+        end
+        if have5 then
+            leaves[#leaves + 1] = Content.codex_d5
+        end
+        if have6 then
+            leaves[#leaves + 1] = Content.codex_d6
+        end
         local spread
         if #leaves >= 6 then
             spread = Content.codex_six.spread
@@ -1591,21 +1583,20 @@ function App:render_codex()
         -- leaf is a page, not a paragraph, and four pages no
         -- longer pretend to fit on one plate.
         local sel = self.codex_leaf or #leaves
-        if sel > #leaves then sel = #leaves end
+        if sel > #leaves then
+            sel = #leaves
+        end
         local leaf = leaves[sel]
         self.p.draw_text(276, 120, leaf.title, "display", "ink_blue")
         self.p.draw_text(276, 152, spread, "small", "ink")
         local numerals = { "I", "II", "III", "IV", "V", "VI" }
         for i = 1, #leaves do
-            self:button(276 + (i - 1) * 122, 172, 114, 34,
-                "codex_leaf_" .. i, "Leaf " .. numerals[i], "small")
+            self:button(276 + (i - 1) * 122, 172, 114, 34, "codex_leaf_" .. i, "Leaf " .. numerals[i], "small")
         end
         local y = 232
         self.p.draw_text(276, y, leaf.entry_title, "body_bold", "ink")
-        y = self:text_block(276, y + 34, leaf.lines,
-            "body", "ink", 730, 30)
-        y = self:text_block(276, y + 8, { leaf.loot_line },
-            "body_bold", "ink_blue", 730, 30)
+        y = self:text_block(276, y + 34, leaf.lines, "body", "ink", 730, 30)
+        y = self:text_block(276, y + 8, { leaf.loot_line }, "body_bold", "ink_blue", 730, 30)
     end
     self:button(520, 580, 240, 44, "page_back", Content.gate.to_hall, "body")
 end
@@ -1614,37 +1605,52 @@ function App:render_chronicle()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
     self:plate(240, 40, 800, 680)
-    self.p.draw_text(276, 100, Content.chronicle.title,
-        "display", "ink_blue")
+    self.p.draw_text(276, 100, Content.chronicle.title, "display", "ink_blue")
     local y = 130
     local any = false
     local keys = {
-        "d1l1", "d1l2", "d1l3", "d1boss",
-        "d2l1", "d2l2", "d2l3", "d2boss",
-        "d3l1", "d3l2", "d3l3", "d3boss",
-        "d4l1", "d4l2", "d4l3", "d4boss",
-        "d5l1", "d5l2", "d5l3", "d5boss",
-        "d6l1", "d6l2", "d6l3", "d6boss",
+        "d1l1",
+        "d1l2",
+        "d1l3",
+        "d1boss",
+        "d2l1",
+        "d2l2",
+        "d2l3",
+        "d2boss",
+        "d3l1",
+        "d3l2",
+        "d3l3",
+        "d3boss",
+        "d4l1",
+        "d4l2",
+        "d4l3",
+        "d4boss",
+        "d5l1",
+        "d5l2",
+        "d5l3",
+        "d5boss",
+        "d6l1",
+        "d6l2",
+        "d6l3",
+        "d6boss",
     }
     for _, id in ipairs(keys) do
-        local done = (id == "d1boss") and self.state.boss_done
-            or self.state.sealed[id]
+        local done = (id == "d1boss") and self.state.boss_done or self.state.sealed[id]
         if done then
             any = true
-            y = self:text_block(276, y,
-                { "✓ " .. Content.chronicle[id] }, "small", "ink",
-                730, 18)
+            y = self:text_block(276, y, { "✓ " .. Content.chronicle[id] }, "small", "ink", 730, 18)
         end
     end
     if not any then
-        y = self:text_block(276, y, { Content.chronicle.empty },
-            "body", "ink", 730)
-    elseif self.state.boss_done or self.state.sealed[Boss2.id]
-        or self.state.sealed[Boss3.id] or self.state.sealed[Boss4.id]
-        or self.state.sealed[Boss5.id] then
-        y = self:text_block(276, y + 6,
-            { Content.chronicle.closing }, "small", "ink_blue",
-            730, 18)
+        y = self:text_block(276, y, { Content.chronicle.empty }, "body", "ink", 730)
+    elseif
+        self.state.boss_done
+        or self.state.sealed[Boss2.id]
+        or self.state.sealed[Boss3.id]
+        or self.state.sealed[Boss4.id]
+        or self.state.sealed[Boss5.id]
+    then
+        y = self:text_block(276, y + 6, { Content.chronicle.closing }, "small", "ink_blue", 730, 18)
     end
     self:button(520, 656, 240, 44, "page_back", Content.gate.to_hall, "body")
 end
@@ -1655,28 +1661,29 @@ function App:render_completion()
     self.p.draw_rect(0, 0, W, H, "ink", 130)
     self:plate(240, 150, 800, 430)
     local tw = self.p.measure(c.title, "display")
-    self.p.draw_text(math.floor((W - tw) / 2), 190,
-        c.title, "display", "ink_blue")
+    self.p.draw_text(math.floor((W - tw) / 2), 190, c.title, "display", "ink_blue")
     self:text_block(300, 260, c.lines, "body", "ink", 680)
-    self:button(340, 640, 280, 48, "completion_chronicle",
-        Content.hub.chronicle_button, "body")
-    self:button(660, 640, 280, 48, "completion_title",
-        c.to_title, "body")
+    self:button(340, 640, 280, 48, "completion_chronicle", Content.hub.chronicle_button, "body")
+    self:button(660, 640, 280, 48, "completion_title", c.to_title, "body")
 end
 
 -- ---------- dispatch ----------
 
 function App:on_button(id)
     if self.dialogue then
-        if id == "dlg_next" then self:advance_dialogue() end
+        if id == "dlg_next" then
+            self:advance_dialogue()
+        end
         return
     end
-    if id == "motion_full" then self:choose_motion("full")
-    elseif id == "motion_reduced" then self:choose_motion("reduced")
-    elseif id == "title_begin" then self:title_begin()
+    if id == "motion_full" then
+        self:choose_motion("full")
+    elseif id == "motion_reduced" then
+        self:choose_motion("reduced")
+    elseif id == "title_begin" then
+        self:title_begin()
     elseif id == "title_motion" then
-        self.state.settings.motion =
-            self.state.settings.motion == "full" and "reduced" or "full"
+        self.state.settings.motion = self.state.settings.motion == "full" and "reduced" or "full"
         self:persist()
     elseif id:sub(1, 6) == "board_" then
         local level = level_by_id(id:sub(7))
@@ -1684,26 +1691,36 @@ function App:on_button(id)
             if not self:domain_open(level.domain) then
                 return
             end
-            if level.acts and not self:boss_unlocked(level)
-                and not self:is_done(level) then
+            if level.acts and not self:boss_unlocked(level) and not self:is_done(level) then
                 return
             end
             self:start_commission(level)
         end
-    elseif id == "hub_domain_1" or id == "hub_domain_2"
-        or id == "hub_domain_3" or id == "hub_domain_4"
-        or id == "hub_domain_5" or id == "hub_domain_6" then
+    elseif
+        id == "hub_domain_1"
+        or id == "hub_domain_2"
+        or id == "hub_domain_3"
+        or id == "hub_domain_4"
+        or id == "hub_domain_5"
+        or id == "hub_domain_6"
+    then
         self.hub_domain = tonumber(id:sub(12))
         self:log("hub domain " .. self.hub_domain)
-    elseif id == "hub_codex" then self:go("codex")
+    elseif id == "hub_codex" then
+        self:go("codex")
     elseif id:sub(1, 11) == "codex_leaf_" then
         self.codex_leaf = tonumber(id:sub(12))
         self:log("codex leaf " .. tostring(self.codex_leaf))
-    elseif id == "hub_chronicle" then self:go("chronicle")
-    elseif id == "hub_guestbook" then self:open_guest_book()
-    elseif id == "hub_inndesk" then self:open_inn_desk()
-    elseif id == "hub_letterbox" then self:open_letter_box()
-    elseif id == "hub_mirrorroom" then self:open_mirror_room()
+    elseif id == "hub_chronicle" then
+        self:go("chronicle")
+    elseif id == "hub_guestbook" then
+        self:open_guest_book()
+    elseif id == "hub_inndesk" then
+        self:open_inn_desk()
+    elseif id == "hub_letterbox" then
+        self:open_letter_box()
+    elseif id == "hub_mirrorroom" then
+        self:open_mirror_room()
     elseif id == "hub_ferry_board" then
         self:open_ferry()
     elseif id == "hub_timetable_board" then
@@ -1718,44 +1735,41 @@ function App:on_button(id)
             self:timetable_run()
         end
     elseif id:sub(1, 11) == "ferry_name_" then
-        local name = self.ferry and self.ferry.order
-            and self.ferry.order[tonumber(id:sub(12))]
+        local name = self.ferry and self.ferry.order and self.ferry.order[tonumber(id:sub(12))]
         if name and self.ferry.state == "open" then
             self:ferry_press(name)
         end
     elseif id:sub(1, 8) == "mr_name_" then
-        local spec =
-            Content.mirror_room.creatures[tonumber(id:sub(9))]
-        if spec and self.mirror_room
-            and self.mirror_room.state == "open" then
+        local spec = Content.mirror_room.creatures[tonumber(id:sub(9))]
+        if spec and self.mirror_room and self.mirror_room.state == "open" then
             self:mirror_room_press(spec.name)
         end
     elseif id:sub(1, 8) == "gb_name_" then
         local name = GUEST_BOOK_NAMES[tonumber(id:sub(9))]
-        if name and self.guest_book
-            and self.guest_book.state == "open" then
+        if name and self.guest_book and self.guest_book.state == "open" then
             self:guest_book_lookup(name)
         end
     elseif id:sub(1, 8) == "lb_name_" then
         local name = LETTER_BOX_NAMES[tonumber(id:sub(9))]
-        if name and self.letter_box
-            and self.letter_box.state == "open" then
+        if name and self.letter_box and self.letter_box.state == "open" then
             self:letter_box_press(name)
         end
     elseif id:sub(1, 10) == "desk_name_" then
         local name = INN_DESK_GUESTS[tonumber(id:sub(11))]
-        if name and self.inn_desk
-            and self.inn_desk.state == "open" then
+        if name and self.inn_desk and self.inn_desk.state == "open" then
             self:inn_desk_press(name)
         end
     elseif id == "demo_next" then
         self:demo_advance()
-    elseif id == "ed_run" then self:run_gate()
+    elseif id == "ed_run" then
+        self:run_gate()
     elseif id == "ed_back" then
         self:ed_persist_drafts()
         self:go("hub")
-    elseif id == "ed_contract" then self.editor.show_contract = true
-    elseif id == "ed_contract_close" then self.editor.show_contract = false
+    elseif id == "ed_contract" then
+        self.editor.show_contract = true
+    elseif id == "ed_contract_close" then
+        self.editor.show_contract = false
     elseif id == "ed_hint" then
         local act = self:ed_act()
         local used = self.state.hints_used[act.id] or 0
@@ -1769,20 +1783,17 @@ function App:on_button(id)
         self.editor.act = tonumber(id:sub(7))
     elseif id:sub(1, 6) == "token_" then
         local tok = TOKENS[tonumber(id:sub(7))]
-        if tok then self:editor_text(tok) end
+        if tok then
+            self:editor_text(tok)
+        end
     elseif id == "gate_primary" then
         if self.gate_view.level.acts and not self.practice then
             self.codex_leaf = nil
-            self.completion = (self.gate_view.level.id == Boss6.id
-                and Content.completion_d6)
-                or (self.gate_view.level.id == Boss5.id
-                and Content.completion_d5)
-                or (self.gate_view.level.id == Boss4.id
-                and Content.completion_d4)
-                or (self.gate_view.level.id == Boss3.id
-                and Content.completion_d3)
-                or (self.gate_view.level.id == Boss2.id
-                    and Content.completion_d2)
+            self.completion = (self.gate_view.level.id == Boss6.id and Content.completion_d6)
+                or (self.gate_view.level.id == Boss5.id and Content.completion_d5)
+                or (self.gate_view.level.id == Boss4.id and Content.completion_d4)
+                or (self.gate_view.level.id == Boss3.id and Content.completion_d3)
+                or (self.gate_view.level.id == Boss2.id and Content.completion_d2)
                 or Content.completion
             self:go("completion")
         else
@@ -1794,36 +1805,58 @@ function App:on_button(id)
         self:go("backlash")
     elseif id == "gate_editor" or id == "backlash_editor" then
         self:backlash_to_editor()
-    elseif id == "backlash_hall" then self:go("hub")
-    elseif id == "page_back" then self:go("hub")
-    elseif id == "completion_chronicle" then self:go("chronicle")
-    elseif id == "completion_title" then self:go("title")
+    elseif id == "backlash_hall" then
+        self:go("hub")
+    elseif id == "page_back" then
+        self:go("hub")
+    elseif id == "completion_chronicle" then
+        self:go("chronicle")
+    elseif id == "completion_title" then
+        self:go("title")
     end
 end
 
 function App:render()
     self.buttons = {}
     local s = self.screen
-    if s == "motion" then self:render_motion()
-    elseif s == "title" then self:render_title()
+    if s == "motion" then
+        self:render_motion()
+    elseif s == "title" then
+        self:render_title()
     elseif s == "arrival" then
         self:render_title()
-    elseif s == "hub" or s == "commission" then self:render_hub()
-    elseif s == "demo" then self:render_demo()
-    elseif s == "editor" then self:render_editor()
-    elseif s == "gate" then self:render_gate()
-    elseif s == "backlash" then self:render_backlash()
-    elseif s == "guestbook" then self:render_guest_book()
-    elseif s == "inndesk" then self:render_inn_desk()
-    elseif s == "letterbox" then self:render_letter_box()
-    elseif s == "mirrorroom" then self:render_mirror_room()
-    elseif s == "ferry" then self:render_ferry()
-    elseif s == "timetable" then self:render_timetable()
-    elseif s == "codex" then self:render_codex()
-    elseif s == "chronicle" then self:render_chronicle()
-    elseif s == "completion" then self:render_completion()
+    elseif s == "hub" or s == "commission" then
+        self:render_hub()
+    elseif s == "demo" then
+        self:render_demo()
+    elseif s == "editor" then
+        self:render_editor()
+    elseif s == "gate" then
+        self:render_gate()
+    elseif s == "backlash" then
+        self:render_backlash()
+    elseif s == "guestbook" then
+        self:render_guest_book()
+    elseif s == "inndesk" then
+        self:render_inn_desk()
+    elseif s == "letterbox" then
+        self:render_letter_box()
+    elseif s == "mirrorroom" then
+        self:render_mirror_room()
+    elseif s == "ferry" then
+        self:render_ferry()
+    elseif s == "timetable" then
+        self:render_timetable()
+    elseif s == "codex" then
+        self:render_codex()
+    elseif s == "chronicle" then
+        self:render_chronicle()
+    elseif s == "completion" then
+        self:render_completion()
     end
-    if self.dialogue then self:render_dialogue() end
+    if self.dialogue then
+        self:render_dialogue()
+    end
     self:render_effects()
 end
 

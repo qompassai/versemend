@@ -8,8 +8,16 @@ local HOOK_EVERY = 1000
 local bit = require("bit")
 
 local BASE_NAMES = {
-    "assert", "error", "ipairs", "next", "pairs", "pcall", "select",
-    "tonumber", "tostring", "type",
+    "assert",
+    "error",
+    "ipairs",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "tonumber",
+    "tostring",
+    "type",
 }
 
 local function make_vim()
@@ -37,10 +45,14 @@ end
 
 local function make_env()
     local env = {}
-    for _, k in ipairs(BASE_NAMES) do env[k] = _G[k] end
+    for _, k in ipairs(BASE_NAMES) do
+        env[k] = _G[k]
+    end
     for _, k in ipairs({ "string", "table", "math" }) do
         local lib = {}
-        for lk, lv in pairs(_G[k]) do lib[lk] = lv end
+        for lk, lv in pairs(_G[k]) do
+            lib[lk] = lv
+        end
         env[k] = lib
     end
     env.vim = make_vim()
@@ -49,8 +61,12 @@ end
 
 local function sorted_keys(t)
     local ks = {}
-    for k in pairs(t) do ks[#ks + 1] = k end
-    table.sort(ks, function(a, b) return tostring(a) < tostring(b) end)
+    for k in pairs(t) do
+        ks[#ks + 1] = k
+    end
+    table.sort(ks, function(a, b)
+        return tostring(a) < tostring(b)
+    end)
     return ks
 end
 
@@ -64,11 +80,36 @@ local function djb2(s)
 end
 
 local TESTS = {
-    { id = "v1", run = function(slug) return slug(" Hello World ") == "hello-world" end },
-    { id = "v2", run = function(slug) return slug("Lua") == "lua" end },
-    { id = "v3", run = function(slug) return slug("") == "" end },
-    { id = "a1", run = function(slug) return slug("a b  c") == "a-b--c" end },
-    { id = "a2", run = function(slug) return slug("  Trim Me  ") == "trim-me" end },
+    {
+        id = "v1",
+        run = function(slug)
+            return slug(" Hello World ") == "hello-world"
+        end,
+    },
+    {
+        id = "v2",
+        run = function(slug)
+            return slug("Lua") == "lua"
+        end,
+    },
+    {
+        id = "v3",
+        run = function(slug)
+            return slug("") == ""
+        end,
+    },
+    {
+        id = "a1",
+        run = function(slug)
+            return slug("a b  c") == "a-b--c"
+        end,
+    },
+    {
+        id = "a2",
+        run = function(slug)
+            return slug("  Trim Me  ") == "trim-me"
+        end,
+    },
 }
 
 local function run_gate(source)
@@ -77,20 +118,28 @@ local function run_gate(source)
     -- bound JIT-compiled player code — the first run of this harness hung
     -- on exactly that. Strand gates therefore run INTERPRETED (jit.off for
     -- the gate's duration): determinism and budget before speed.
-    if jit then jit.off() end
+    if jit then
+        jit.off()
+    end
     local lines = {}
-    local function emit(s) lines[#lines + 1] = s end
+    local function emit(s)
+        lines[#lines + 1] = s
+    end
     emit("VERSEMMEND-GATE-JIT 1")
     emit("runtime " .. _VERSION .. " (LuaJIT strand)")
     local budget_blown = false
     local count = 0
     local function hook()
         count = count + HOOK_EVERY
-        if count > STEP_MAX then error("STEP_BUDGET_EXCEEDED", 0) end
+        if count > STEP_MAX then
+            error("STEP_BUDGET_EXCEEDED", 0)
+        end
     end
     local env = make_env()
     local before = {}
-    for _, k in ipairs(sorted_keys(env)) do before[k] = true end
+    for _, k in ipairs(sorted_keys(env)) do
+        before[k] = true
+    end
     local chunk, cerr = loadstring(source, "player")
     if not chunk then
         emit("load FAIL " .. tostring(cerr):gsub("\n", " "))
@@ -103,17 +152,23 @@ local function run_gate(source)
     local ok, lerr = pcall(chunk)
     debug.sethook()
     if not ok then
-        if lerr == "STEP_BUDGET_EXCEEDED" then budget_blown = true end
+        if lerr == "STEP_BUDGET_EXCEEDED" then
+            budget_blown = true
+        end
         emit("load FAIL " .. tostring(lerr):gsub("\n", " "))
         emit("budget " .. (budget_blown and "FAIL" or "PASS"))
         emit("verdict FAIL")
-        if jit then jit.on() end
+        if jit then
+            jit.on()
+        end
         return table.concat(lines, "\n") .. "\n"
     end
     emit("load PASS")
     local leaked = {}
     for _, k in ipairs(sorted_keys(env)) do
-        if not before[k] and k ~= "slug" then leaked[#leaked + 1] = tostring(k) end
+        if not before[k] and k ~= "slug" then
+            leaked[#leaked + 1] = tostring(k)
+        end
     end
     if #leaked > 0 then
         emit("leak FAIL " .. table.concat(leaked, ","))
@@ -130,7 +185,9 @@ local function run_gate(source)
             debug.sethook(hook, "", HOOK_EVERY)
             local tok, terr = pcall(t.run, env.slug)
             debug.sethook()
-            if terr == "STEP_BUDGET_EXCEEDED" then budget_blown = true end
+            if terr == "STEP_BUDGET_EXCEEDED" then
+                budget_blown = true
+            end
             if tok and terr == true then
                 emit("test " .. t.id .. " PASS")
             else
@@ -140,9 +197,13 @@ local function run_gate(source)
         end
     end
     emit("budget " .. (budget_blown and "FAIL" or "PASS"))
-    if budget_blown then all_pass = false end
+    if budget_blown then
+        all_pass = false
+    end
     emit("verdict " .. (all_pass and "PASS" or "FAIL"))
-    if jit then jit.on() end
+    if jit then
+        jit.on()
+    end
     return table.concat(lines, "\n") .. "\n"
 end
 

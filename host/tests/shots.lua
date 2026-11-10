@@ -25,7 +25,9 @@ function Shots.run(factory)
         for line in (source .. "\n"):gmatch("(.-)\n") do
             buf.lines[#buf.lines + 1] = line
         end
-        if #buf.lines == 0 then buf.lines[1] = "" end
+        if #buf.lines == 0 then
+            buf.lines[1] = ""
+        end
         buf.row, buf.col, buf.scroll = 1, 0, 0
     end
 
@@ -34,13 +36,17 @@ function Shots.run(factory)
     beat("02-title")
     click(640, 694) -- begin
     beat("03-arrival")
-    for _ = 1, 4 do click(1080, 717) end
+    for _ = 1, 4 do
+        click(1080, 717)
+    end
     beat("04-hub")
     click(700, 171) -- Level 1 commission
     beat("05-commission")
     click(1080, 717) -- the brief
     beat("06-demo")
-    for _ = 1, 3 do click(640, 604) end
+    for _ = 1, 3 do
+        click(640, 604)
+    end
     beat("07-editor-starter")
     set_buffer(1, require("fixtures").d1l1.solution)
     beat("08-editor-solution")
@@ -53,8 +59,12 @@ function Shots.run(factory)
     local function seal(level, board_y, demo_cards, srcs)
         click(700, board_y)
         click(1080, 717)
-        for _ = 1, demo_cards do click(640, 604) end
-        for i, s in ipairs(srcs) do set_buffer(i, s) end
+        for _ = 1, demo_cards do
+            click(640, 604)
+        end
+        for i, s in ipairs(srcs) do
+            set_buffer(i, s)
+        end
         click(1045, 82)
         click(640, 714)
     end
@@ -63,7 +73,9 @@ function Shots.run(factory)
     -- Backlash: practice Level 1 with the wrong program.
     click(700, 171)
     click(1080, 717)
-    for _ = 1, 3 do click(640, 604) end
+    for _ = 1, 3 do
+        click(640, 604)
+    end
     set_buffer(1, F.d1l1.wrong)
     click(1045, 82)
     beat("10-gate-fail")

@@ -1,0 +1,21 @@
+# Versemend tree-wide StyLua configuration (D-1194 adoption, 2026-11-10).
+# Pinned formatter: StyLua 2.6.0 (user-level install, ~/.local/bin/stylua):
+#   cargo install stylua --version 2.6.0 --locked --features lua54
+# The --features lua54 is load-bearing: a default-features build parses
+# with the Lua 5.1 grammar and rejects this tree (the Lua 5.3+ bitwise
+# operators in host/game/gate.lua's fnv1a fail with "invalid symbol ~").
+# The ~/.cargo/bin StyLua 2.3.1 has the same defect. sha256 of the pin:
+# df4c234b74fc73cfe4090c3226e083ac97d10a06aa3723b1296d88c8694f1e5c
+# Choices match the codebase's existing hand style, verified by inspection
+# before adoption: 4-space space indentation, double quotes dominant
+# (app.lua: 1562 double vs 26 single quote marks), Unix line endings.
+column_width = 120
+line_endings = "Unix"
+indent_type = "Spaces"
+indent_width = 4
+quote_style = "AutoPreferDouble"
+call_parentheses = "Always"
+collapse_simple_statement = "Never"
+
+[sort_requires]
+enabled = false

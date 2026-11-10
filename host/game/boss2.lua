@@ -68,16 +68,16 @@ local Boss2 = {
         {
             id = "d2boss-act1",
             title = "The Clerk's Round",
-            contract = "round(rooms) -> \"occupied <n>\"\n"
+            contract = 'round(rooms) -> "occupied <n>"\n'
                 .. "  rooms is the wing as the clerk presents it: guest\n"
                 .. "  names, one per room, where a room standing empty\n"
                 .. "  is simply not there — the array may have holes.\n"
                 .. "  n is the number of guests standing in the wing.\n"
                 .. "evening(rooms) -> string\n"
                 .. "  The evening report, canonical: one line\n"
-                .. "  \"room <i>: <name>\" per standing guest, rooms\n"
-                .. "  ascending, then the line \"occupied <n>\". An\n"
-                .. "  empty wing reports \"occupied 0\".",
+                .. '  "room <i>: <name>" per standing guest, rooms\n'
+                .. '  ascending, then the line "occupied <n>". An\n'
+                .. '  empty wing reports "occupied 0".',
             starter = [=[
 -- The Clerk's Round (Boss of Domain 2, first act) — repair
 -- Contract: round(rooms) -> "occupied <n>"
@@ -102,40 +102,48 @@ end
 ]=],
             provides = { "round", "evening" },
             tests = {
-                { id = "v1", kind = "validation",
-                  say = "A full wing, three guests in a row: the round and the report agree at three.",
-                  run = function(env)
-                      local rooms = { "Ada", "Bo", "Cy" }
-                      return env.round(rooms) == "occupied 3"
-                          and env.evening(rooms)
-                              == "room 1: Ada\nroom 2: Bo\nroom 3: Cy\noccupied 3"
-                  end },
-                { id = "v2", kind = "validation",
-                  say = "An empty wing reports occupied 0 — no room lines, no complaint.",
-                  run = function(env)
-                      local rooms = {}
-                      return env.round(rooms) == "occupied 0"
-                          and env.evening(rooms) == "occupied 0"
-                  end },
-                { id = "a1", kind = "adversarial",
-                  say = "Room 2 stands empty and room 3 still sleeps: the count is two. The border says otherwise — it is the seam.",
-                  run = function(env)
-                      local rooms = { "Ada", "Bo", "Cy" }
-                      rooms[2] = nil
-                      return env.round(rooms) == "occupied 2"
-                          and env.evening(rooms)
-                              == "room 1: Ada\nroom 3: Cy\noccupied 2"
-                  end },
-                { id = "a2", kind = "adversarial",
-                  say = "The wing begins with an empty room: two guests stand, at rooms 2 and 3, and the count is two.",
-                  run = function(env)
-                      local rooms = {}
-                      rooms[2] = "Bo"
-                      rooms[3] = "Cy"
-                      return env.round(rooms) == "occupied 2"
-                          and env.evening(rooms)
-                              == "room 2: Bo\nroom 3: Cy\noccupied 2"
-                  end },
+                {
+                    id = "v1",
+                    kind = "validation",
+                    say = "A full wing, three guests in a row: the round and the report agree at three.",
+                    run = function(env)
+                        local rooms = { "Ada", "Bo", "Cy" }
+                        return env.round(rooms) == "occupied 3"
+                            and env.evening(rooms) == "room 1: Ada\nroom 2: Bo\nroom 3: Cy\noccupied 3"
+                    end,
+                },
+                {
+                    id = "v2",
+                    kind = "validation",
+                    say = "An empty wing reports occupied 0 — no room lines, no complaint.",
+                    run = function(env)
+                        local rooms = {}
+                        return env.round(rooms) == "occupied 0" and env.evening(rooms) == "occupied 0"
+                    end,
+                },
+                {
+                    id = "a1",
+                    kind = "adversarial",
+                    say = "Room 2 stands empty and room 3 still sleeps: the count is two. The border says otherwise — it is the seam.",
+                    run = function(env)
+                        local rooms = { "Ada", "Bo", "Cy" }
+                        rooms[2] = nil
+                        return env.round(rooms) == "occupied 2"
+                            and env.evening(rooms) == "room 1: Ada\nroom 3: Cy\noccupied 2"
+                    end,
+                },
+                {
+                    id = "a2",
+                    kind = "adversarial",
+                    say = "The wing begins with an empty room: two guests stand, at rooms 2 and 3, and the count is two.",
+                    run = function(env)
+                        local rooms = {}
+                        rooms[2] = "Bo"
+                        rooms[3] = "Cy"
+                        return env.round(rooms) == "occupied 2"
+                            and env.evening(rooms) == "room 2: Bo\nroom 3: Cy\noccupied 2"
+                    end,
+                },
             },
             hints = {
                 "Count the standing guests by walking the wing and tallying every room that holds a name — pairs walks holes without ending at them.",
@@ -170,9 +178,9 @@ end
                 .. "    library at every letting and freeing.\n"
                 .. "  inn:room_of(guest) -> room | nil, err\n"
                 .. "  inn:report() -> string\n"
-                .. "    One line \"room <i>: <name>\" per standing guest,\n"
-                .. "    rooms ascending, then \"occupied <n> of\n"
-                .. "    <capacity>\". An empty house reports the\n"
+                .. '    One line "room <i>: <name>" per standing guest,\n'
+                .. '    rooms ascending, then "occupied <n> of\n'
+                .. '    <capacity>". An empty house reports the\n'
                 .. "    summary line alone.\n"
                 .. "  inn:plan() -> table\n"
                 .. "    A copy of the house as a plan. What a caller\n"
@@ -209,178 +217,240 @@ end
 ]=],
             provides = { "Inn" },
             tests = {
-                { id = "v1", kind = "validation",
-                  say = "Rooms are let from the door: Ada 1, Wren 2, Cy 3, and the report walks them in order.",
-                  run = function(env)
-                      local inn = env.Inn.new(3)
-                      if inn == nil then return false end
-                      local r1 = inn:allocate("Ada")
-                      local r2 = inn:allocate("Wren")
-                      local r3 = inn:allocate("Cy")
-                      return r1 == 1 and r2 == 2 and r3 == 3
-                          and inn:count() == 3
-                          and inn:room_of("Wren") == 2
-                          and inn:report()
-                              == "room 1: Ada\nroom 2: Wren\nroom 3: Cy\noccupied 3 of 3"
-                  end },
-                { id = "v2", kind = "validation",
-                  say = "A freed room is let again: the count falls to two, then the lowest free room is the next room given.",
-                  run = function(env)
-                      local inn = env.Inn.new(3)
-                      inn:allocate("Ada"); inn:allocate("Wren"); inn:allocate("Cy")
-                      local freed = inn:release(2)
-                      local kept = inn:count()
-                      local room = inn:allocate("Di")
-                      return freed == true and kept == 2 and inn:count() == 3 and room == 2
-                          and inn:report()
-                              == "room 1: Ada\nroom 2: Di\nroom 3: Cy\noccupied 3 of 3"
-                  end },
-                { id = "v3", kind = "validation",
-                  say = "Compaction slides the standing guests to the door, keeping their order: Bo, then Di.",
-                  run = function(env)
-                      local inn = env.Inn.new(5)
-                      inn:allocate("Ada"); inn:allocate("Bo")
-                      inn:allocate("Cy"); inn:allocate("Di")
-                      inn:release(1); inn:release(3)
-                      local ok = inn:compact()
-                      return ok == true and inn:count() == 2
-                          and inn:room_of("Bo") == 1 and inn:room_of("Di") == 2
-                          and inn:report()
-                              == "room 1: Bo\nroom 2: Di\noccupied 2 of 5"
-                  end },
-                { id = "v4", kind = "validation",
-                  say = "The inn diverged from its naive model somewhere in the script. Keep the count at every letting and freeing.",
-                  run = function(env)
-                      local inn = env.Inn.new(6)
-                      if inn == nil then return false end
-                      local m_rooms, m_where, m_count = {}, {}, 0
-                      local pool = { "Ada", "Wren", "Cy", "Bo", "Di", "Eli", "Fay", "Gil" }
-                      local s = 20261110
-                      local function rnd(n)
-                          s = (s * 1103515245 + 12345) % 2147483648
-                          return s % n + 1
-                      end
-                      local function m_report()
-                          local lines = {}
-                          for i = 1, 6 do
-                              if m_rooms[i] ~= nil then
-                                  lines[#lines + 1] = "room " .. i .. ": " .. m_rooms[i]
-                              end
-                          end
-                          lines[#lines + 1] = "occupied " .. m_count .. " of 6"
-                          return table.concat(lines, "\n")
-                      end
-                      for step = 1, 120 do
-                          local op = rnd(4)
-                          if op <= 2 then
-                              local guest = pool[rnd(#pool)]
-                              local room, err = inn:allocate(guest)
-                              if m_where[guest] ~= nil or m_count >= 6 then
-                                  if room ~= nil or type(err) ~= "string" then return false end
-                              else
-                                  local want = 1
-                                  while m_rooms[want] ~= nil do want = want + 1 end
-                                  if room ~= want then return false end
-                                  m_rooms[want] = guest
-                                  m_where[guest] = want
-                                  m_count = m_count + 1
-                              end
-                          elseif op == 3 then
-                              local room = rnd(6)
-                              local ok, err = inn:release(room)
-                              if m_rooms[room] ~= nil then
-                                  if ok ~= true then return false end
-                                  m_where[m_rooms[room]] = nil
-                                  m_rooms[room] = nil
-                                  m_count = m_count - 1
-                              else
-                                  if ok ~= nil or type(err) ~= "string" then return false end
-                              end
-                          else
-                              local ok = inn:compact()
-                              if ok ~= true then return false end
-                              local standing = {}
-                              for i = 1, 6 do
-                                  if m_rooms[i] ~= nil then
-                                      standing[#standing + 1] = m_rooms[i]
-                                  end
-                              end
-                              m_rooms, m_where = {}, {}
-                              for i, guest in ipairs(standing) do
-                                  m_rooms[i] = guest
-                                  m_where[guest] = i
-                              end
-                          end
-                          if inn:count() ~= m_count or inn:report() ~= m_report() then
-                              return false
-                          end
-                      end
-                      return true
-                  end },
-                { id = "a1", kind = "adversarial",
-                  say = "The adopted house keeps its shape: Cy stands at room 3 across the hole, and the next letting takes room 2.",
-                  run = function(env)
-                      local plan = { [1] = "Ada", [3] = "Cy" }
-                      local inn = env.Inn.adopt(4, plan)
-                      if inn == nil then return false end
-                      local room = inn:allocate("Bo")
-                      return inn:count() == 3 and room == 2
-                          and inn:room_of("Cy") == 3 and inn:room_of("Ada") == 1
-                          and inn:report()
-                              == "room 1: Ada\nroom 2: Bo\nroom 3: Cy\noccupied 3 of 4"
-                  end },
-                { id = "a2", kind = "adversarial",
-                  say = "A room freed twice, a room never let, a room beyond the house: each is answered, and the count does not move.",
-                  run = function(env)
-                      local inn = env.Inn.new(3)
-                      inn:allocate("Ada")
-                      local first = inn:release(1)
-                      local again, e1 = inn:release(1)
-                      local never, e2 = inn:release(2)
-                      local beyond, e3 = inn:release(99)
-                      return first == true
-                          and again == nil and type(e1) == "string"
-                          and never == nil and type(e2) == "string"
-                          and beyond == nil and type(e3) == "string"
-                          and inn:count() == 0
-                  end },
-                { id = "a3", kind = "adversarial",
-                  say = "The caller's tables are the caller's: scribble on the plan, scribble on the copy — the inn's report does not change.",
-                  run = function(env)
-                      local plan = { [1] = "Ada", [3] = "Cy" }
-                      local inn = env.Inn.adopt(4, plan)
-                      if inn == nil then return false end
-                      plan[1] = "Mallory"
-                      plan[3] = nil
-                      plan[2] = "Bo"
-                      local copy = inn:plan()
-                      copy[1] = "Mallory"
-                      copy[3] = nil
-                      return inn:count() == 2
-                          and inn:report()
-                              == "room 1: Ada\nroom 3: Cy\noccupied 2 of 4"
-                  end },
-                { id = "a4", kind = "adversarial",
-                  say = "Discourtesies are answered, not obeyed: no name, the same name twice, a full house, a house of no rooms.",
-                  run = function(env)
-                      local nohouse, e0 = env.Inn.new(0)
-                      local half, e1 = env.Inn.new(2.5)
-                      local inn = env.Inn.new(1)
-                      local noname, e2 = inn:allocate("")
-                      local absent, e3 = inn:allocate(nil)
-                      inn:allocate("Ada")
-                      local dup, e4 = inn:allocate("Ada")
-                      local full, e5 = inn:allocate("Bo")
-                      local twice, e6 = env.Inn.adopt(3, { [1] = "Ada", [2] = "Ada" })
-                      return nohouse == nil and type(e0) == "string"
-                          and half == nil and type(e1) == "string"
-                          and noname == nil and type(e2) == "string"
-                          and absent == nil and type(e3) == "string"
-                          and dup == nil and type(e4) == "string"
-                          and full == nil and type(e5) == "string"
-                          and twice == nil and type(e6) == "string"
-                          and inn:count() == 1
-                  end },
+                {
+                    id = "v1",
+                    kind = "validation",
+                    say = "Rooms are let from the door: Ada 1, Wren 2, Cy 3, and the report walks them in order.",
+                    run = function(env)
+                        local inn = env.Inn.new(3)
+                        if inn == nil then
+                            return false
+                        end
+                        local r1 = inn:allocate("Ada")
+                        local r2 = inn:allocate("Wren")
+                        local r3 = inn:allocate("Cy")
+                        return r1 == 1
+                            and r2 == 2
+                            and r3 == 3
+                            and inn:count() == 3
+                            and inn:room_of("Wren") == 2
+                            and inn:report() == "room 1: Ada\nroom 2: Wren\nroom 3: Cy\noccupied 3 of 3"
+                    end,
+                },
+                {
+                    id = "v2",
+                    kind = "validation",
+                    say = "A freed room is let again: the count falls to two, then the lowest free room is the next room given.",
+                    run = function(env)
+                        local inn = env.Inn.new(3)
+                        inn:allocate("Ada")
+                        inn:allocate("Wren")
+                        inn:allocate("Cy")
+                        local freed = inn:release(2)
+                        local kept = inn:count()
+                        local room = inn:allocate("Di")
+                        return freed == true
+                            and kept == 2
+                            and inn:count() == 3
+                            and room == 2
+                            and inn:report() == "room 1: Ada\nroom 2: Di\nroom 3: Cy\noccupied 3 of 3"
+                    end,
+                },
+                {
+                    id = "v3",
+                    kind = "validation",
+                    say = "Compaction slides the standing guests to the door, keeping their order: Bo, then Di.",
+                    run = function(env)
+                        local inn = env.Inn.new(5)
+                        inn:allocate("Ada")
+                        inn:allocate("Bo")
+                        inn:allocate("Cy")
+                        inn:allocate("Di")
+                        inn:release(1)
+                        inn:release(3)
+                        local ok = inn:compact()
+                        return ok == true
+                            and inn:count() == 2
+                            and inn:room_of("Bo") == 1
+                            and inn:room_of("Di") == 2
+                            and inn:report() == "room 1: Bo\nroom 2: Di\noccupied 2 of 5"
+                    end,
+                },
+                {
+                    id = "v4",
+                    kind = "validation",
+                    say = "The inn diverged from its naive model somewhere in the script. Keep the count at every letting and freeing.",
+                    run = function(env)
+                        local inn = env.Inn.new(6)
+                        if inn == nil then
+                            return false
+                        end
+                        local m_rooms, m_where, m_count = {}, {}, 0
+                        local pool = { "Ada", "Wren", "Cy", "Bo", "Di", "Eli", "Fay", "Gil" }
+                        local s = 20261110
+                        local function rnd(n)
+                            s = (s * 1103515245 + 12345) % 2147483648
+                            return s % n + 1
+                        end
+                        local function m_report()
+                            local lines = {}
+                            for i = 1, 6 do
+                                if m_rooms[i] ~= nil then
+                                    lines[#lines + 1] = "room " .. i .. ": " .. m_rooms[i]
+                                end
+                            end
+                            lines[#lines + 1] = "occupied " .. m_count .. " of 6"
+                            return table.concat(lines, "\n")
+                        end
+                        for step = 1, 120 do
+                            local op = rnd(4)
+                            if op <= 2 then
+                                local guest = pool[rnd(#pool)]
+                                local room, err = inn:allocate(guest)
+                                if m_where[guest] ~= nil or m_count >= 6 then
+                                    if room ~= nil or type(err) ~= "string" then
+                                        return false
+                                    end
+                                else
+                                    local want = 1
+                                    while m_rooms[want] ~= nil do
+                                        want = want + 1
+                                    end
+                                    if room ~= want then
+                                        return false
+                                    end
+                                    m_rooms[want] = guest
+                                    m_where[guest] = want
+                                    m_count = m_count + 1
+                                end
+                            elseif op == 3 then
+                                local room = rnd(6)
+                                local ok, err = inn:release(room)
+                                if m_rooms[room] ~= nil then
+                                    if ok ~= true then
+                                        return false
+                                    end
+                                    m_where[m_rooms[room]] = nil
+                                    m_rooms[room] = nil
+                                    m_count = m_count - 1
+                                else
+                                    if ok ~= nil or type(err) ~= "string" then
+                                        return false
+                                    end
+                                end
+                            else
+                                local ok = inn:compact()
+                                if ok ~= true then
+                                    return false
+                                end
+                                local standing = {}
+                                for i = 1, 6 do
+                                    if m_rooms[i] ~= nil then
+                                        standing[#standing + 1] = m_rooms[i]
+                                    end
+                                end
+                                m_rooms, m_where = {}, {}
+                                for i, guest in ipairs(standing) do
+                                    m_rooms[i] = guest
+                                    m_where[guest] = i
+                                end
+                            end
+                            if inn:count() ~= m_count or inn:report() ~= m_report() then
+                                return false
+                            end
+                        end
+                        return true
+                    end,
+                },
+                {
+                    id = "a1",
+                    kind = "adversarial",
+                    say = "The adopted house keeps its shape: Cy stands at room 3 across the hole, and the next letting takes room 2.",
+                    run = function(env)
+                        local plan = { [1] = "Ada", [3] = "Cy" }
+                        local inn = env.Inn.adopt(4, plan)
+                        if inn == nil then
+                            return false
+                        end
+                        local room = inn:allocate("Bo")
+                        return inn:count() == 3
+                            and room == 2
+                            and inn:room_of("Cy") == 3
+                            and inn:room_of("Ada") == 1
+                            and inn:report() == "room 1: Ada\nroom 2: Bo\nroom 3: Cy\noccupied 3 of 4"
+                    end,
+                },
+                {
+                    id = "a2",
+                    kind = "adversarial",
+                    say = "A room freed twice, a room never let, a room beyond the house: each is answered, and the count does not move.",
+                    run = function(env)
+                        local inn = env.Inn.new(3)
+                        inn:allocate("Ada")
+                        local first = inn:release(1)
+                        local again, e1 = inn:release(1)
+                        local never, e2 = inn:release(2)
+                        local beyond, e3 = inn:release(99)
+                        return first == true
+                            and again == nil
+                            and type(e1) == "string"
+                            and never == nil
+                            and type(e2) == "string"
+                            and beyond == nil
+                            and type(e3) == "string"
+                            and inn:count() == 0
+                    end,
+                },
+                {
+                    id = "a3",
+                    kind = "adversarial",
+                    say = "The caller's tables are the caller's: scribble on the plan, scribble on the copy — the inn's report does not change.",
+                    run = function(env)
+                        local plan = { [1] = "Ada", [3] = "Cy" }
+                        local inn = env.Inn.adopt(4, plan)
+                        if inn == nil then
+                            return false
+                        end
+                        plan[1] = "Mallory"
+                        plan[3] = nil
+                        plan[2] = "Bo"
+                        local copy = inn:plan()
+                        copy[1] = "Mallory"
+                        copy[3] = nil
+                        return inn:count() == 2 and inn:report() == "room 1: Ada\nroom 3: Cy\noccupied 2 of 4"
+                    end,
+                },
+                {
+                    id = "a4",
+                    kind = "adversarial",
+                    say = "Discourtesies are answered, not obeyed: no name, the same name twice, a full house, a house of no rooms.",
+                    run = function(env)
+                        local nohouse, e0 = env.Inn.new(0)
+                        local half, e1 = env.Inn.new(2.5)
+                        local inn = env.Inn.new(1)
+                        local noname, e2 = inn:allocate("")
+                        local absent, e3 = inn:allocate(nil)
+                        inn:allocate("Ada")
+                        local dup, e4 = inn:allocate("Ada")
+                        local full, e5 = inn:allocate("Bo")
+                        local twice, e6 = env.Inn.adopt(3, { [1] = "Ada", [2] = "Ada" })
+                        return nohouse == nil
+                            and type(e0) == "string"
+                            and half == nil
+                            and type(e1) == "string"
+                            and noname == nil
+                            and type(e2) == "string"
+                            and absent == nil
+                            and type(e3) == "string"
+                            and dup == nil
+                            and type(e4) == "string"
+                            and full == nil
+                            and type(e5) == "string"
+                            and twice == nil
+                            and type(e6) == "string"
+                            and inn:count() == 1
+                    end,
+                },
             },
             hints = {
                 "Keep the house in three parts: the rooms, a name-to-room index, and the count — the count written only where a room is let or freed.",

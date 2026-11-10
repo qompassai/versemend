@@ -18,7 +18,7 @@ local Boss4 = {
         "strangers as if they were its own.",
         "",
         "Set the household right, then raise the road's class",
-        "system to release quality: the Answering Mirror itself."
+        "system to release quality: the Answering Mirror itself.",
     },
     demo = {
         {
@@ -26,26 +26,26 @@ local Boss4 = {
             lines = {
                 "Squares minted from one household all show",
                 "the same side, because the side lives on the",
-                "class, not on each square."
+                "class, not on each square.",
             },
             boxes = {
                 { text = "side 9", sub = "the first square, asked" },
-                { text = "side 9", sub = "the second, unasked" }
-            }
+                { text = "side 9", sub = "the second, unasked" },
+            },
         },
         {
             title = "The mirror that answers",
             lines = {
                 "A class system with locked mirrors, cycles",
                 "refused at the door by name, validated",
-                "records, and constants sealed in a ledger."
+                "records, and constants sealed in a ledger.",
             },
             boxes = {
                 { text = "CHAIN_MAX", sub = "8, the chain's bound" },
                 { text = "cycle", sub = "refused, and named" },
-                { text = "__metatable", sub = "the seal itself" }
-            }
-        }
+                { text = "__metatable", sub = "the seal itself" },
+            },
+        },
     },
     loot = "The Answering Mirror",
     codex = {
@@ -54,8 +54,8 @@ local Boss4 = {
             "Know what your mirror holds and what your guest",
             "holds. It works because a field on the mirror is",
             "not a field on the thing — and a lookup that",
-            "cannot end is a loop wearing a mirror."
-        }
+            "cannot end is a loop wearing a mirror.",
+        },
     },
     acts = {
         {
@@ -114,7 +114,7 @@ end
                     say = "A square of side 3 has area 9.",
                     run = function(env)
                         return env.Square.new(3):area() == 9
-                    end
+                    end,
                 },
                 {
                     id = "v2",
@@ -122,7 +122,7 @@ end
                     say = "A square describes itself: its side and its area, in its own words.",
                     run = function(env)
                         return env.Square.new(3):describe() == "square of side 3, area 9"
-                    end
+                    end,
                 },
                 {
                     id = "v3",
@@ -133,7 +133,7 @@ end
                         local b = env.Square.new(5)
                         local s = a + b
                         return s:area() == 49 and a:area() == 4 and b:area() == 25
-                    end
+                    end,
                 },
                 {
                     id = "a1",
@@ -143,17 +143,21 @@ end
                         local a = env.Square.new(2)
                         local b = env.Square.new(9)
                         return a:area() == 4 and b:area() == 81
-                    end
+                    end,
                 },
                 {
                     id = "a2",
                     kind = "adversarial",
                     say = "A square refuses a stranger: adding a number or a bare table raises the refusal, naming the square.",
                     run = function(env)
-                        local ok1, err1 = pcall(function() return env.Square.new(2) + 5 end)
-                        local ok2 = pcall(function() return env.Square.new(2) + {} end)
+                        local ok1, err1 = pcall(function()
+                            return env.Square.new(2) + 5
+                        end)
+                        local ok2 = pcall(function()
+                            return env.Square.new(2) + {}
+                        end)
                         return ok1 == false and tostring(err1):find("square", 1, true) ~= nil and ok2 == false
-                    end
+                    end,
                 },
                 {
                     id = "a3",
@@ -163,21 +167,20 @@ end
                         local a = env.Square.new(4)
                         local b = env.Square.new(6)
                         return env.Square.side == nil
-                    end
-                }
+                    end,
+                },
             },
             hints = {
                 "The side belongs in the instance table returned by new — one table per square, its mirror the shared Square.",
                 "__add receives both operands: refuse unless the other operand's metatable is the square's own mirror, and say so in the error.",
-                "Test the trap the way it hides: mint two squares, then ask the FIRST for its area."
-            }
-        }
-    }
+                "Test the trap the way it hides: mint two squares, then ask the FIRST for its area.",
+            },
+        },
+    },
 }
 
 -- Boss4 Act 2: The Answering Mirror (spliced by the host
 -- from the lane's boss4-act2.lua; act table follows).
-
 
 Boss4.acts[2] = {
     id = "d4boss-act2",
@@ -313,149 +316,181 @@ end
             kind = "validation",
             say = "The chain of mirrors reflects inheritance faithfully.",
             run = function(env)
-                local A = env.Mirror.define("A");
-                A.greet = function(self) return "I am " .. self.name end;
-                local B = env.Mirror.define("B", A);
-                local C = env.Mirror.define("C", B);
-                C.ping = function(self) return "pong" end;
-                local inst = env.Mirror.new(C, { name = "Vex" });
+                local A = env.Mirror.define("A")
+                A.greet = function(self)
+                    return "I am " .. self.name
+                end
+                local B = env.Mirror.define("B", A)
+                local C = env.Mirror.define("C", B)
+                C.ping = function(self)
+                    return "pong"
+                end
+                local inst = env.Mirror.new(C, { name = "Vex" })
                 return inst:greet() == "I am Vex" and inst:ping() == "pong"
-            end
+            end,
         },
         {
             id = "v2",
             kind = "validation",
             say = "The mirror recognizes its own lineage and no other.",
             run = function(env)
-                local A = env.Mirror.define("VA");
-                local B = env.Mirror.define("VB", A);
-                local inst = env.Mirror.new(B, {});
-                return env.Mirror.is_a(inst, A) and env.Mirror.is_a(inst, B) and env.Mirror.is_a(inst, env.Point) == false and env.Mirror.is_a({}, A) == false
-            end
+                local A = env.Mirror.define("VA")
+                local B = env.Mirror.define("VB", A)
+                local inst = env.Mirror.new(B, {})
+                return env.Mirror.is_a(inst, A)
+                    and env.Mirror.is_a(inst, B)
+                    and env.Mirror.is_a(inst, env.Point) == false
+                    and env.Mirror.is_a({}, A) == false
+            end,
         },
         {
             id = "v3",
             kind = "validation",
             say = "The record keeps its own counsel, separate from its kin.",
             run = function(env)
-                local maker = env.Mirror.record({ name = "string", seat = "integer" });
-                local rec = maker();
-                rec.name = "Ada";
-                rec.seat = 4;
-                local fresh = maker();
+                local maker = env.Mirror.record({ name = "string", seat = "integer" })
+                local rec = maker()
+                rec.name = "Ada"
+                rec.seat = 4
+                local fresh = maker()
                 return rec.name == "Ada" and rec.seat == 4 and fresh.name == nil
-            end
+            end,
         },
         {
             id = "v4",
             kind = "validation",
             say = "Points move through space according to their nature.",
             run = function(env)
-                local p = env.Mirror.new(env.Point, { x = 1, y = 2 });
-                local q = env.Mirror.new(env.Point, { x = 3, y = 4 });
-                local s = p + q;
-                return s.x == 4 and s.y == 6 and tostring(p) == "point(1, 2)" and p:length2() == 5 and env.Constants.CHAIN_MAX == 8 and env.Constants.HANDLER_MAX == 8
-            end
+                local p = env.Mirror.new(env.Point, { x = 1, y = 2 })
+                local q = env.Mirror.new(env.Point, { x = 3, y = 4 })
+                local s = p + q
+                return s.x == 4
+                    and s.y == 6
+                    and tostring(p) == "point(1, 2)"
+                    and p:length2() == 5
+                    and env.Constants.CHAIN_MAX == 8
+                    and env.Constants.HANDLER_MAX == 8
+            end,
         },
         {
             id = "v5",
             kind = "validation",
             say = "The mirror accepts what is offered when it fits the form.",
             run = function(env)
-                local maker, err = env.Mirror.record({ name = "string" });
-                local rec = maker({ name = "Bo" });
+                local maker, err = env.Mirror.record({ name = "string" })
+                local rec = maker({ name = "Bo" })
                 return rec.name == "Bo"
-            end
+            end,
         },
         {
             id = "v6",
             kind = "validation",
             say = "The foundry rejects what cannot be shaped into a mirror.",
             run = function(env)
-                local c1, e1 = env.Mirror.define(5);
-                local c2, e2 = env.Mirror.define("Q", {});
+                local c1, e1 = env.Mirror.define(5)
+                local c2, e2 = env.Mirror.define("Q", {})
                 return c1 == nil and type(e1) == "string" and c2 == nil and type(e2) == "string"
-            end
+            end,
         },
         {
             id = "a1",
             kind = "adversarial",
             say = "The sealed mirror resists tampering with its form.",
             run = function(env)
-                local A = env.Mirror.define("TA");
-                local inst = env.Mirror.new(A, {});
-                local ok1 = pcall(setmetatable, A, {});
-                local ok2 = pcall(setmetatable, inst, {});
+                local A = env.Mirror.define("TA")
+                local inst = env.Mirror.new(A, {})
+                local ok1 = pcall(setmetatable, A, {})
+                local ok2 = pcall(setmetatable, inst, {})
                 return ok1 == false and ok2 == false and getmetatable(A) == "the mirror is sealed"
-            end
+            end,
         },
         {
             id = "a2",
             kind = "adversarial",
             say = "The cycle in the chain is named and the casting refused.",
             run = function(env)
-                local X = env.Mirror.define("X");
-                local Y = env.Mirror.define("Y", X);
-                Y.parent = Y;
-                local c, err = env.Mirror.define("Z", Y);
-                return c == nil and type(err) == "string" and err:find("cycle", 1, true) ~= nil and err:find("Y", 1, true) ~= nil
-            end
+                local X = env.Mirror.define("X")
+                local Y = env.Mirror.define("Y", X)
+                Y.parent = Y
+                local c, err = env.Mirror.define("Z", Y)
+                return c == nil
+                    and type(err) == "string"
+                    and err:find("cycle", 1, true) ~= nil
+                    and err:find("Y", 1, true) ~= nil
+            end,
         },
         {
             id = "a3",
             kind = "adversarial",
             say = "Points refuse union with strangers to their kind.",
             run = function(env)
-                local p = env.Mirror.new(env.Point, { x = 1, y = 2 });
-                local ok1, err1 = pcall(function() return p + 5 end);
-                local ok2 = pcall(function() return p + {} end);
+                local p = env.Mirror.new(env.Point, { x = 1, y = 2 })
+                local ok1, err1 = pcall(function()
+                    return p + 5
+                end)
+                local ok2 = pcall(function()
+                    return p + {}
+                end)
                 return ok1 == false and tostring(err1):find("point", 1, true) ~= nil and ok2 == false
-            end
+            end,
         },
         {
             id = "a4",
             kind = "adversarial",
             say = "Each point stands alone, untouched by another's passage.",
             run = function(env)
-                local p = env.Mirror.new(env.Point, { x = 1, y = 2 });
-                local q = env.Mirror.new(env.Point, { x = 9, y = 9 });
+                local p = env.Mirror.new(env.Point, { x = 1, y = 2 })
+                local q = env.Mirror.new(env.Point, { x = 9, y = 9 })
                 return p.x == 1 and q.x == 9 and env.Point.x == nil
-            end
+            end,
         },
         {
             id = "a5",
             kind = "adversarial",
             say = "The chain that exceeds the measure is named and broken.",
             run = function(env)
-                local parent = nil;
-                local ok = true;
+                local parent = nil
+                local ok = true
                 for i = 1, 8 do
-                    parent = env.Mirror.define("Deep" .. i, parent);
-                    if parent == nil then ok = false end
-                end;
-                local too_deep, err = env.Mirror.define("Deep9", parent);
+                    parent = env.Mirror.define("Deep" .. i, parent)
+                    if parent == nil then
+                        ok = false
+                    end
+                end
+                local too_deep, err = env.Mirror.define("Deep9", parent)
                 return ok and too_deep == nil and type(err) == "string" and err:find("CHAIN_MAX", 1, true) ~= nil
-            end
+            end,
         },
         {
             id = "a6",
             kind = "adversarial",
             say = "The record's law is absolute: only the declared may enter.",
             run = function(env)
-                local maker = env.Mirror.record({ seat = "integer" });
-                local rec = maker();
-                rec.seat = 4;
-                local ok1, e1 = pcall(function() rec.secret = 1 end);
-                local ok2, e2 = pcall(function() rec.seat = "x" end);
-                return ok1 == false and type(e1) == "table" and e1.field == "secret" and ok2 == false and type(e2) == "table" and e2.field == "seat" and rawget(rec, "seat") == nil and next(rec) == nil
-            end
-        }
+                local maker = env.Mirror.record({ seat = "integer" })
+                local rec = maker()
+                rec.seat = 4
+                local ok1, e1 = pcall(function()
+                    rec.secret = 1
+                end)
+                local ok2, e2 = pcall(function()
+                    rec.seat = "x"
+                end)
+                return ok1 == false
+                    and type(e1) == "table"
+                    and e1.field == "secret"
+                    and ok2 == false
+                    and type(e2) == "table"
+                    and e2.field == "seat"
+                    and rawget(rec, "seat") == nil
+                    and next(rec) == nil
+            end,
+        },
     },
     hints = {
         "K as upvalues: the classes the mirror cast, and each instance's class; the mirrors stay locked because the bookkeeping never travels through them.",
         "W's chain with a visited set before casting: a revisit is the cycle — name it and the class where the walk closes; count the walk against CHAIN_MAX.",
-        "A's __add is a courier, not the author: it resolves the class's own __add field through the chain and hands it both operands entire, so the refusal lives in one place."
-    }
+        "A's __add is a courier, not the author: it resolves the class's own __add field through the chain and hands it both operands entire, so the refusal lives in one place.",
+    },
 }
 
 return Boss4

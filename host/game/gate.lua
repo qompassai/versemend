@@ -21,13 +21,26 @@ local HOOK_EVERY = 1000
 local BUDGET_ERR = "STEP_BUDGET_EXCEEDED"
 
 local BASE_NAMES = {
-    "assert", "error", "ipairs", "next", "pairs", "pcall", "select",
-    "tonumber", "tostring", "type", "xpcall",
+    "assert",
+    "error",
+    "ipairs",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "tonumber",
+    "tostring",
+    "type",
+    "xpcall",
     -- The mirror functions (Domain 4's subject): a program that
     -- teaches metatables must be able to hold them. The budget and
     -- the leak audit are unchanged; these names are part of the
     -- environment from birth, so the audit's baseline includes them.
-    "getmetatable", "setmetatable", "rawget", "rawset", "rawequal",
+    "getmetatable",
+    "setmetatable",
+    "rawget",
+    "rawset",
+    "rawequal",
     "rawlen",
 }
 local LIB_NAMES = { "string", "table", "math", "utf8" }
@@ -43,8 +56,12 @@ end
 
 local function sorted_keys(t)
     local ks = {}
-    for k in pairs(t) do ks[#ks + 1] = k end
-    table.sort(ks, function(a, b) return tostring(a) < tostring(b) end)
+    for k in pairs(t) do
+        ks[#ks + 1] = k
+    end
+    table.sort(ks, function(a, b)
+        return tostring(a) < tostring(b)
+    end)
     return ks
 end
 
@@ -59,15 +76,21 @@ end
 -- thread the program creates.
 local function make_env(hook)
     local env = {}
-    for _, k in ipairs(BASE_NAMES) do env[k] = _G[k] end
+    for _, k in ipairs(BASE_NAMES) do
+        env[k] = _G[k]
+    end
     for _, k in ipairs(LIB_NAMES) do
         local lib = {}
-        for lk, lv in pairs(_G[k]) do lib[lk] = lv end
+        for lk, lv in pairs(_G[k]) do
+            lib[lk] = lv
+        end
         env[k] = lib
     end
     -- Coroutine library with the budget hook installed per thread.
     local colib = {}
-    for lk, lv in pairs(coroutine) do colib[lk] = lv end
+    for lk, lv in pairs(coroutine) do
+        colib[lk] = lv
+    end
     colib.create = function(f)
         return coroutine.create(function(...)
             debug.sethook(hook, "", HOOK_EVERY)
@@ -98,9 +121,13 @@ local function run_act(act, source, emit, state)
     local env = make_env(hook)
 
     local before = {}
-    for _, k in ipairs(sorted_keys(env)) do before[k] = true end
+    for _, k in ipairs(sorted_keys(env)) do
+        before[k] = true
+    end
     local provided = {}
-    for _, name in ipairs(act.provides) do provided[name] = true end
+    for _, name in ipairs(act.provides) do
+        provided[name] = true
+    end
 
     local chunk, cerr = load(source, "player", "t", env)
     if not chunk then
@@ -112,7 +139,9 @@ local function run_act(act, source, emit, state)
     local ok, lerr = pcall(chunk)
     debug.sethook()
     if not ok then
-        if lerr == BUDGET_ERR then state.budget_blown = true end
+        if lerr == BUDGET_ERR then
+            state.budget_blown = true
+        end
         emit("load FAIL " .. normalize(lerr))
         return false
     end
@@ -143,7 +172,9 @@ local function run_act(act, source, emit, state)
         debug.sethook(hook, "", HOOK_EVERY)
         local tok, terr = pcall(t.run, env)
         debug.sethook()
-        if terr == BUDGET_ERR then state.budget_blown = true end
+        if terr == BUDGET_ERR then
+            state.budget_blown = true
+        end
         if tok and terr == true then
             emit("test " .. t.id .. " PASS")
         else
@@ -195,7 +226,9 @@ end
 
 local function run(level, source)
     local lines = {}
-    local function emit(s) lines[#lines + 1] = s end
+    local function emit(s)
+        lines[#lines + 1] = s
+    end
     local state = { budget_blown = false }
     emit("VERSEMEND-GATE 1")
     emit("level " .. level.id)
@@ -214,7 +247,9 @@ local function run(level, source)
         passed = run_act(level, source, emit, state)
     end
     emit("budget " .. (state.budget_blown and "FAIL" or "PASS"))
-    if state.budget_blown then passed = false end
+    if state.budget_blown then
+        passed = false
+    end
     emit("verdict " .. (passed and "PASS" or "FAIL"))
     return table.concat(lines, "\n") .. "\n", passed
 end

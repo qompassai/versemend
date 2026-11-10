@@ -1103,7 +1103,6 @@ end
     wrong_first_fail = "a2",
 }
 
-
 F.boss3_act1 = {
     solution = [=[function greeters(names)
     local row = {}
@@ -2029,7 +2028,6 @@ end
 ]=],
     wrong_first_fail = "a2",
 }
-
 
 F.d5l1 = {
     solution = [=[
@@ -3105,7 +3103,6 @@ end
 ]=],
     wrong_first_fail = "a5",
 }
-
 
 -- Domain 6 fixtures: the Ferryman's second craft.
 F.d6l1 = {
@@ -4213,6 +4210,5 @@ end
 ]=],
     wrong_first_fail = "v1",
 }
-
 
 return F

@@ -33,9 +33,9 @@ local Boss3 = {
                 "house's count.",
             },
             boxes = {
-                { text = "\"Wren lights (3)\"", sub = "Ada's lamp, struck" },
-                { text = "\"Wren lights (3)\"", sub = "Wren's lamp, struck" },
-                { text = "\"Wren lights (3)\"", sub = "Cy's lamp, struck" },
+                { text = '"Wren lights (3)"', sub = "Ada's lamp, struck" },
+                { text = '"Wren lights (3)"', sub = "Wren's lamp, struck" },
+                { text = '"Wren lights (3)"', sub = "Cy's lamp, struck" },
             },
         },
         {
@@ -69,7 +69,7 @@ local Boss3 = {
             title = "The Greeters",
             contract = "greeters(names) -> array of functions\n"
                 .. "  One greeter per name, in order. A greeter, called\n"
-                .. "  with no arguments, answers \"<name> lights their\n"
+                .. '  with no arguments, answers "<name> lights their\n'
                 .. "  lamp (n)\", where n is that greeter's own count of\n"
                 .. "  lightings, from 1. Greeters minted together still\n"
                 .. "  count apart, and each speaks its own name.",
@@ -95,35 +95,54 @@ end
 ]=],
             provides = { "greeters" },
             tests = {
-                { id = "v1", kind = "validation",
-                  say = "Two greeters, Ada and Wren, each speak their own name and count from 1.",
-                  run = function(env)
-                      local g = env.greeters({ "Ada", "Wren" })
-                      return g[1]() == "Ada lights their lamp (1)"
-                  end },
-                { id = "v2", kind = "validation",
-                  say = "Three greeters: Wren struck once answers (2), Cy struck once answers (1).",
-                  run = function(env)
-                      local g = env.greeters({ "Ada", "Wren", "Cy" })
-                      g[2]()
-                      return g[2]() == "Wren lights their lamp (2)" and g[3]() == "Cy lights their lamp (1)"
-                  end },
-                { id = "a1", kind = "adversarial",
-                  say = "Rows minted apart count apart: Ada struck twice, Wren once, interleaved.",
-                  run = function(env)
-                      local g = env.greeters({ "Ada", "Wren", "Cy" })
-                      g[1](); g[1](); g[2]()
-                      local a = g[1](); local w = g[2](); local c = g[3]()
-                      return a == "Ada lights their lamp (3)" and w == "Wren lights their lamp (2)" and c == "Cy lights their lamp (1)"
-                  end },
-                { id = "a2", kind = "adversarial",
-                  say = "A row minted later starts its own count from one, however often an earlier row was struck.",
-                  run = function(env)
-                      local first = env.greeters({ "Ada" })
-                      first[1](); first[1]()
-                      local second = env.greeters({ "Bo" })
-                      return second[1]() == "Bo lights their lamp (1)"
-                  end },
+                {
+                    id = "v1",
+                    kind = "validation",
+                    say = "Two greeters, Ada and Wren, each speak their own name and count from 1.",
+                    run = function(env)
+                        local g = env.greeters({ "Ada", "Wren" })
+                        return g[1]() == "Ada lights their lamp (1)"
+                    end,
+                },
+                {
+                    id = "v2",
+                    kind = "validation",
+                    say = "Three greeters: Wren struck once answers (2), Cy struck once answers (1).",
+                    run = function(env)
+                        local g = env.greeters({ "Ada", "Wren", "Cy" })
+                        g[2]()
+                        return g[2]() == "Wren lights their lamp (2)" and g[3]() == "Cy lights their lamp (1)"
+                    end,
+                },
+                {
+                    id = "a1",
+                    kind = "adversarial",
+                    say = "Rows minted apart count apart: Ada struck twice, Wren once, interleaved.",
+                    run = function(env)
+                        local g = env.greeters({ "Ada", "Wren", "Cy" })
+                        g[1]()
+                        g[1]()
+                        g[2]()
+                        local a = g[1]()
+                        local w = g[2]()
+                        local c = g[3]()
+                        return a == "Ada lights their lamp (3)"
+                            and w == "Wren lights their lamp (2)"
+                            and c == "Cy lights their lamp (1)"
+                    end,
+                },
+                {
+                    id = "a2",
+                    kind = "adversarial",
+                    say = "A row minted later starts its own count from one, however often an earlier row was struck.",
+                    run = function(env)
+                        local first = env.greeters({ "Ada" })
+                        first[1]()
+                        first[1]()
+                        local second = env.greeters({ "Bo" })
+                        return second[1]() == "Bo lights their lamp (1)"
+                    end,
+                },
             },
             hints = {
                 "Mint the name inside the minting: for i = 1, #names do local name = names[i]; ... end — a local born in the loop body is born again each round.",
@@ -208,109 +227,166 @@ end
 ]=],
             provides = { "Letters", "HANDLER_MAX" },
             tests = {
-                { id = "v1", kind = "validation",
-                  say = "Registration and order — a log table; box = env.Letters.new(); box:on(\"bell\", function() log[#log + 1] = \"a\" end) and two more appending \"b\", \"c\"; local delivered, errors = box:emit(\"bell\"); return delivered == 3 and #errors == 0 and table.concat(log) == \"abc\".",
-                  run = function(env)
-                      local log = {}
-                      local box = env.Letters.new()
-                      box:on("bell", function() log[#log + 1] = "a" end)
-                      box:on("bell", function() log[#log + 1] = "b" end)
-                      box:on("bell", function() log[#log + 1] = "c" end)
-                      local delivered, errors = box:emit("bell")
-                      return delivered == 3 and #errors == 0 and table.concat(log) == "abc"
-                  end },
-                { id = "v2", kind = "validation",
-                  say = "Unsubscribe by token — two handlers appending \"a\" and \"b\"; off the first token returns true; off it again returns false; emit leaves log == \"b\"; box:count(\"bell\") == 1.",
-                  run = function(env)
-                      local log = {}
-                      local box = env.Letters.new()
-                      local t1 = box:on("bell", function() log[#log + 1] = "a" end)
-                      local t2 = box:on("bell", function() log[#log + 1] = "b" end)
-                      local ok1 = box:off(t1)
-                      local ok2 = box:off(t1)
-                      local delivered, errors = box:emit("bell")
-                      return ok1 == true and ok2 == false and delivered == 1 and #errors == 0 and table.concat(log) == "b" and box:count("bell") == 1
-                  end },
-                { id = "v3", kind = "validation",
-                  say = "Per-event isolation — a handler on \"bell\" and one on \"post\"; emit(\"post\") runs only the post handler; box:count() == 2 and box:count(\"bell\") == 1.",
-                  run = function(env)
-                      local log = {}
-                      local box = env.Letters.new()
-                      box:on("bell", function() log[#log + 1] = "bell" end)
-                      box:on("post", function() log[#log + 1] = "post" end)
-                      local delivered, errors = box:emit("post")
-                      return delivered == 1 and #errors == 0 and table.concat(log) == "post" and box:count() == 2 and box:count("bell") == 1
-                  end },
-                { id = "v4", kind = "validation",
-                  say = "The whole message: a handler receives the round's arguments entire — three of them, the second a silence.",
-                  run = function(env)
-                      local saw = {}
-                      local box = env.Letters.new()
-                      box:on("bell", function(...)
-                          saw.n = select("#", ...)
-                          saw.second = select(2, ...)
-                      end)
-                      box:emit("bell", 1, nil, "x")
-                      return saw.n == 3 and saw.second == nil
-                  end },
-                { id = "a1", kind = "adversarial",
-                  say = "Loop-minted handlers keep their own state — for i = 1, 3 do box:on(\"bell\", function() log[#log + 1] = tostring(i) end) end; emit; table.concat(log) == \"123\".",
-                  run = function(env)
-                      local log = {}
-                      local box = env.Letters.new()
-                      for i = 1, 3 do
-                          box:on("bell", function() log[#log + 1] = tostring(i) end)
-                      end
-                      box:emit("bell")
-                      return table.concat(log) == "123"
-                  end },
-                { id = "a2", kind = "adversarial",
-                  say = "The error is collected, never fatal — handlers: one appends \"a\", one calls error(\"the ink is dry\"), one appends \"c\"; delivered == 2, #errors == 1, errors[1] contains \"the ink is dry\" (find with plain text), and the log is \"ac\" — the round finished.",
-                  run = function(env)
-                      local log = {}
-                      local errors = {}
-                      local box = env.Letters.new()
-                      box:on("bell", function() log[#log + 1] = "a" end)
-                      box:on("bell", function() error("the ink is dry") end)
-                      box:on("bell", function() log[#log + 1] = "c" end)
-                      local delivered, errs = box:emit("bell")
-                      errors = errs
-                      return delivered == 2 and #errors == 1 and string.find(errors[1], "the ink is dry") and table.concat(log) == "ac"
-                  end },
-                { id = "a3", kind = "adversarial",
-                  say = "The snapshot round: a handler that takes up a second handler mid-round does not hear it until the next round.",
-                  run = function(env)
-                      local log = {}
-                      local box = env.Letters.new()
-                      local armed = true
-                      box:on("bell", function()
-                          log[#log + 1] = "first"
-                          if armed then
-                              armed = false
-                              box:on("bell", function()
-                                  log[#log + 1] = "late"
-                              end)
-                          end
-                      end)
-                      box:emit("bell")
-                      local round1 = table.concat(log)
-                      box:emit("bell")
-                      return round1 == "first"
-                          and table.concat(log) == "firstfirstlate"
-                  end },
-                { id = "a4", kind = "adversarial",
-                  say = "The bound is kept per event: eight handlers stand, the ninth is refused by name, and another event still takes its first.",
-                  run = function(env)
-                      local box = env.Letters.new()
-                      local tokens = {}
-                      for i = 1, 8 do
-                          local t = box:on("bell", function() end)
-                          tokens[i] = t
-                      end
-                      local t9 = box:on("bell", function() end)
-                      local t_other = box:on("other", function() end)
-                      return env.HANDLER_MAX == 8 and t9 == nil and t_other ~= nil and box:count("bell") == 8
-                  end },
+                {
+                    id = "v1",
+                    kind = "validation",
+                    say = 'Registration and order — a log table; box = env.Letters.new(); box:on("bell", function() log[#log + 1] = "a" end) and two more appending "b", "c"; local delivered, errors = box:emit("bell"); return delivered == 3 and #errors == 0 and table.concat(log) == "abc".',
+                    run = function(env)
+                        local log = {}
+                        local box = env.Letters.new()
+                        box:on("bell", function()
+                            log[#log + 1] = "a"
+                        end)
+                        box:on("bell", function()
+                            log[#log + 1] = "b"
+                        end)
+                        box:on("bell", function()
+                            log[#log + 1] = "c"
+                        end)
+                        local delivered, errors = box:emit("bell")
+                        return delivered == 3 and #errors == 0 and table.concat(log) == "abc"
+                    end,
+                },
+                {
+                    id = "v2",
+                    kind = "validation",
+                    say = 'Unsubscribe by token — two handlers appending "a" and "b"; off the first token returns true; off it again returns false; emit leaves log == "b"; box:count("bell") == 1.',
+                    run = function(env)
+                        local log = {}
+                        local box = env.Letters.new()
+                        local t1 = box:on("bell", function()
+                            log[#log + 1] = "a"
+                        end)
+                        local t2 = box:on("bell", function()
+                            log[#log + 1] = "b"
+                        end)
+                        local ok1 = box:off(t1)
+                        local ok2 = box:off(t1)
+                        local delivered, errors = box:emit("bell")
+                        return ok1 == true
+                            and ok2 == false
+                            and delivered == 1
+                            and #errors == 0
+                            and table.concat(log) == "b"
+                            and box:count("bell") == 1
+                    end,
+                },
+                {
+                    id = "v3",
+                    kind = "validation",
+                    say = 'Per-event isolation — a handler on "bell" and one on "post"; emit("post") runs only the post handler; box:count() == 2 and box:count("bell") == 1.',
+                    run = function(env)
+                        local log = {}
+                        local box = env.Letters.new()
+                        box:on("bell", function()
+                            log[#log + 1] = "bell"
+                        end)
+                        box:on("post", function()
+                            log[#log + 1] = "post"
+                        end)
+                        local delivered, errors = box:emit("post")
+                        return delivered == 1
+                            and #errors == 0
+                            and table.concat(log) == "post"
+                            and box:count() == 2
+                            and box:count("bell") == 1
+                    end,
+                },
+                {
+                    id = "v4",
+                    kind = "validation",
+                    say = "The whole message: a handler receives the round's arguments entire — three of them, the second a silence.",
+                    run = function(env)
+                        local saw = {}
+                        local box = env.Letters.new()
+                        box:on("bell", function(...)
+                            saw.n = select("#", ...)
+                            saw.second = select(2, ...)
+                        end)
+                        box:emit("bell", 1, nil, "x")
+                        return saw.n == 3 and saw.second == nil
+                    end,
+                },
+                {
+                    id = "a1",
+                    kind = "adversarial",
+                    say = 'Loop-minted handlers keep their own state — for i = 1, 3 do box:on("bell", function() log[#log + 1] = tostring(i) end) end; emit; table.concat(log) == "123".',
+                    run = function(env)
+                        local log = {}
+                        local box = env.Letters.new()
+                        for i = 1, 3 do
+                            box:on("bell", function()
+                                log[#log + 1] = tostring(i)
+                            end)
+                        end
+                        box:emit("bell")
+                        return table.concat(log) == "123"
+                    end,
+                },
+                {
+                    id = "a2",
+                    kind = "adversarial",
+                    say = 'The error is collected, never fatal — handlers: one appends "a", one calls error("the ink is dry"), one appends "c"; delivered == 2, #errors == 1, errors[1] contains "the ink is dry" (find with plain text), and the log is "ac" — the round finished.',
+                    run = function(env)
+                        local log = {}
+                        local errors = {}
+                        local box = env.Letters.new()
+                        box:on("bell", function()
+                            log[#log + 1] = "a"
+                        end)
+                        box:on("bell", function()
+                            error("the ink is dry")
+                        end)
+                        box:on("bell", function()
+                            log[#log + 1] = "c"
+                        end)
+                        local delivered, errs = box:emit("bell")
+                        errors = errs
+                        return delivered == 2
+                            and #errors == 1
+                            and string.find(errors[1], "the ink is dry")
+                            and table.concat(log) == "ac"
+                    end,
+                },
+                {
+                    id = "a3",
+                    kind = "adversarial",
+                    say = "The snapshot round: a handler that takes up a second handler mid-round does not hear it until the next round.",
+                    run = function(env)
+                        local log = {}
+                        local box = env.Letters.new()
+                        local armed = true
+                        box:on("bell", function()
+                            log[#log + 1] = "first"
+                            if armed then
+                                armed = false
+                                box:on("bell", function()
+                                    log[#log + 1] = "late"
+                                end)
+                            end
+                        end)
+                        box:emit("bell")
+                        local round1 = table.concat(log)
+                        box:emit("bell")
+                        return round1 == "first" and table.concat(log) == "firstfirstlate"
+                    end,
+                },
+                {
+                    id = "a4",
+                    kind = "adversarial",
+                    say = "The bound is kept per event: eight handlers stand, the ninth is refused by name, and another event still takes its first.",
+                    run = function(env)
+                        local box = env.Letters.new()
+                        local tokens = {}
+                        for i = 1, 8 do
+                            local t = box:on("bell", function() end)
+                            tokens[i] = t
+                        end
+                        local t9 = box:on("bell", function() end)
+                        local t_other = box:on("other", function() end)
+                        return env.HANDLER_MAX == 8 and t9 == nil and t_other ~= nil and box:count("bell") == 8
+                    end,
+                },
             },
             hints = {
                 "Keep each handler with its token: the list holds { token = t, fn = f } pairs, and a separate record maps a token to its event, so off can strike exactly one.",

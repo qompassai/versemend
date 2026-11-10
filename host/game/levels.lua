@@ -33,7 +33,7 @@ Levels[#Levels + 1] = {
             },
             boxes = {
                 { text = "3", sub = "?" },
-                { text = "\"lamp\"", sub = "?" },
+                { text = '"lamp"', sub = "?" },
                 { text = "true", sub = "?" },
             },
         },
@@ -46,7 +46,7 @@ Levels[#Levels + 1] = {
             },
             boxes = {
                 { text = "3", sub = "number" },
-                { text = "\"lamp\"", sub = "string" },
+                { text = '"lamp"', sub = "string" },
                 { text = "true", sub = "boolean" },
             },
         },
@@ -59,7 +59,7 @@ Levels[#Levels + 1] = {
             },
             boxes = {
                 { text = "3", sub = "number" },
-                { text = "\"lamp\"", sub = "string" },
+                { text = '"lamp"', sub = "string" },
                 { text = "true", sub = "boolean" },
                 { text = "—", sub = "nil" },
             },
@@ -68,8 +68,8 @@ Levels[#Levels + 1] = {
     contract = "census(entries) -> string\n"
         .. "  entries: an array of entry tables, { name = ..., value = ... }.\n"
         .. "  An entry's value may be absent; count it under its kind.\n"
-        .. "  Return one line per kind present: \"<kind> <count>\", kinds\n"
-        .. "  in alphabetical order, lines joined with \"\\n\".",
+        .. '  Return one line per kind present: "<kind> <count>", kinds\n'
+        .. '  in alphabetical order, lines joined with "\\n".',
     starter = [=[
 -- The Census (Domain 1, Level 1)
 -- Contract: census(entries) -> string
@@ -85,71 +85,92 @@ end
 ]=],
     provides = { "census" },
     tests = {
-        { id = "v1", kind = "validation",
-          say = "The plain table was miscounted: three things, three kinds, one each.",
-          run = function(env)
-              local e = {
-                  { name = "Ada", value = 3 },
-                  { name = "Bo", value = "lamp" },
-                  { name = "Cy", value = true },
-              }
-              return env.census(e) == "boolean 1\nnumber 1\nstring 1"
-          end },
-        { id = "v2", kind = "validation",
-          say = "An empty table has an empty census — no lines at all.",
-          run = function(env)
-              return env.census({}) == ""
-          end },
-        { id = "v3", kind = "validation",
-          say = "Three and three-and-a-half are one kind: number. The census counts kinds.",
-          run = function(env)
-              local e = {
-                  { name = "A", value = 3 },
-                  { name = "B", value = 3.5 },
-                  { name = "C", value = {} },
-                  { name = "D", value = function() end },
-              }
-              return env.census(e) == "function 1\nnumber 2\ntable 1"
-          end },
-        { id = "v4", kind = "validation",
-          say = "A place holding false is a place holding something. false is a value.",
-          run = function(env)
-              local e = { { name = "Ada", value = false } }
-              return env.census(e) == "boolean 1"
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "The empty place was not counted. Absence is a value: receive it.",
-          run = function(env)
-              local e = {
-                  { name = "Ada", value = 1 },
-                  { name = "The Hollow Place" },
-              }
-              return env.census(e) == "nil 1\nnumber 1"
-          end },
-        { id = "a2", kind = "adversarial",
-          say = "A thing was counted by its name card. A function's kind is not its name.",
-          run = function(env)
-              local e = {
-                  { name = "greeting", value = function() end },
-                  { name = "sum", value = "a string" },
-              }
-              return env.census(e) == "function 1\nstring 1"
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "The thread was missed, or the strings were split apart. Kinds gather.",
-          run = function(env)
-              local e = {
-                  { name = "A", value = "x" },
-                  { name = "B", value = coroutine.create(function() end) },
-                  { name = "C", value = "y" },
-              }
-              return env.census(e) == "string 2\nthread 1"
-          end },
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The plain table was miscounted: three things, three kinds, one each.",
+            run = function(env)
+                local e = {
+                    { name = "Ada", value = 3 },
+                    { name = "Bo", value = "lamp" },
+                    { name = "Cy", value = true },
+                }
+                return env.census(e) == "boolean 1\nnumber 1\nstring 1"
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "An empty table has an empty census — no lines at all.",
+            run = function(env)
+                return env.census({}) == ""
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "Three and three-and-a-half are one kind: number. The census counts kinds.",
+            run = function(env)
+                local e = {
+                    { name = "A", value = 3 },
+                    { name = "B", value = 3.5 },
+                    { name = "C", value = {} },
+                    { name = "D", value = function() end },
+                }
+                return env.census(e) == "function 1\nnumber 2\ntable 1"
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "A place holding false is a place holding something. false is a value.",
+            run = function(env)
+                local e = { { name = "Ada", value = false } }
+                return env.census(e) == "boolean 1"
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "The empty place was not counted. Absence is a value: receive it.",
+            run = function(env)
+                local e = {
+                    { name = "Ada", value = 1 },
+                    { name = "The Hollow Place" },
+                }
+                return env.census(e) == "nil 1\nnumber 1"
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "A thing was counted by its name card. A function's kind is not its name.",
+            run = function(env)
+                local e = {
+                    { name = "greeting", value = function() end },
+                    { name = "sum", value = "a string" },
+                }
+                return env.census(e) == "function 1\nstring 1"
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "The thread was missed, or the strings were split apart. Kinds gather.",
+            run = function(env)
+                local e = {
+                    { name = "A", value = "x" },
+                    { name = "B", value = coroutine.create(function() end) },
+                    { name = "C", value = "y" },
+                }
+                return env.census(e) == "string 2\nthread 1"
+            end,
+        },
     },
     hints = {
         "Walk every entry. For each one, ask its value for its kind: type(entry.value).",
         "Keep a count per kind in a table of your own. A kind you have not seen yet counts from zero — (counts[kind] or 0) + 1.",
-        "Collect the kinds, table.sort them, and build one line per kind: kind .. \" \" .. count. Join the lines with \"\\n\".",
+        'Collect the kinds, table.sort them, and build one line per kind: kind .. " " .. count. Join the lines with "\\n".',
     },
 }
 
@@ -185,7 +206,7 @@ Levels[#Levels + 1] = {
                 { text = "nil", sub = "false" },
                 { text = "false", sub = "false" },
                 { text = "0", sub = "true" },
-                { text = "\"\"", sub = "true" },
+                { text = '""', sub = "true" },
             },
         },
         {
@@ -193,7 +214,7 @@ Levels[#Levels + 1] = {
             lines = {
                 "Write `options.enabled or true` and a guest who",
                 "chose false is overruled — the `or` cannot tell",
-                "\"absent\" from \"chosen false\". Only one test can:",
+                '"absent" from "chosen false". Only one test can:',
                 "enabled == nil.",
             },
             boxes = {
@@ -203,7 +224,7 @@ Levels[#Levels + 1] = {
             },
         },
     },
-    contract = "admit(guest, options) -> \"admit\" | \"refuse\"\n"
+    contract = 'admit(guest, options) -> "admit" | "refuse"\n'
         .. "  The rite in force admits a guest who holds standing while\n"
         .. "  a place remains. Absent `enabled` means the rite has not\n"
         .. "  been suspended; only a chosen false suspends it. Standing\n"
@@ -236,58 +257,78 @@ end
 ]=],
     provides = { "admit", "fee" },
     tests = {
-        { id = "v1", kind = "validation",
-          say = "A plain member, rite in force, places free — the door refused them.",
-          run = function(env)
-              return env.admit({ name = "Ada", member = true },
-                  { enabled = true, places = 2 }) == "admit"
-          end },
-        { id = "v2", kind = "validation",
-          say = "A guest with no standing was admitted. Absent standing refuses.",
-          run = function(env)
-              return env.admit({ name = "Bo" },
-                  { enabled = true, places = 2 }) == "refuse"
-          end },
-        { id = "v3", kind = "validation",
-          say = "A chosen suspension was overruled. false is a value the user chose.",
-          run = function(env)
-              return env.admit({ member = true },
-                  { enabled = false, places = 2 }) == "refuse"
-          end },
-        { id = "v4", kind = "validation",
-          say = "A full hall admitted one more. Zero places is a fact, not an absence.",
-          run = function(env)
-              return env.admit({ member = true },
-                  { enabled = true, places = 0 }) == "refuse"
-          end },
-        { id = "v5", kind = "validation",
-          say = "The fee is wrong on a plain day: absent fee is 2, a stated fee is itself.",
-          run = function(env)
-              return env.fee({}) == 2 and env.fee({ fee = 5 }) == 5
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "Standing written in words was refused. Truth is not spelled `true`.",
-          run = function(env)
-              return env.admit({ member = "of the guild" },
-                  { enabled = true, places = 1 }) == "admit"
-          end },
-        { id = "a2", kind = "adversarial",
-          say = "An unspoken rite was treated as suspended. Absence is tested with == nil, never by spelling.",
-          run = function(env)
-              return env.admit({ member = true },
-                  { places = 1 }) == "admit"
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "A waived fee was charged anyway. false was chosen; it must survive.",
-          run = function(env)
-              return env.fee({ fee = false }) == 0
-          end },
-        { id = "a4", kind = "adversarial",
-          say = "A guest holding the carved token was refused. A table in the hand is true.",
-          run = function(env)
-              return env.admit({ member = {} },
-                  { enabled = true, places = 1 }) == "admit"
-          end },
+        {
+            id = "v1",
+            kind = "validation",
+            say = "A plain member, rite in force, places free — the door refused them.",
+            run = function(env)
+                return env.admit({ name = "Ada", member = true }, { enabled = true, places = 2 }) == "admit"
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "A guest with no standing was admitted. Absent standing refuses.",
+            run = function(env)
+                return env.admit({ name = "Bo" }, { enabled = true, places = 2 }) == "refuse"
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "A chosen suspension was overruled. false is a value the user chose.",
+            run = function(env)
+                return env.admit({ member = true }, { enabled = false, places = 2 }) == "refuse"
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "A full hall admitted one more. Zero places is a fact, not an absence.",
+            run = function(env)
+                return env.admit({ member = true }, { enabled = true, places = 0 }) == "refuse"
+            end,
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "The fee is wrong on a plain day: absent fee is 2, a stated fee is itself.",
+            run = function(env)
+                return env.fee({}) == 2 and env.fee({ fee = 5 }) == 5
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "Standing written in words was refused. Truth is not spelled `true`.",
+            run = function(env)
+                return env.admit({ member = "of the guild" }, { enabled = true, places = 1 }) == "admit"
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "An unspoken rite was treated as suspended. Absence is tested with == nil, never by spelling.",
+            run = function(env)
+                return env.admit({ member = true }, { places = 1 }) == "admit"
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "A waived fee was charged anyway. false was chosen; it must survive.",
+            run = function(env)
+                return env.fee({ fee = false }) == 0
+            end,
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "A guest holding the carved token was refused. A table in the hand is true.",
+            run = function(env)
+                return env.admit({ member = {} }, { enabled = true, places = 1 }) == "admit"
+            end,
+        },
     },
     hints = {
         "Two seams, both spelled with comparisons from a stricter country. Find every place the draft tests a value against a spelling of truth.",
@@ -348,7 +389,7 @@ Levels[#Levels + 1] = {
         .. "  assay.share(n, d)  -> n / d: exact parts; float nature.\n"
         .. "  assay.rest(n, d)   -> n % d: the remainder; its sign follows\n"
         .. "    the divisor, its nature follows the operands.\n"
-        .. "  assay.nature(v)    -> \"integer\" | \"float\" for numbers,\n"
+        .. '  assay.nature(v)    -> "integer" | "float" for numbers,\n'
         .. "    otherwise the value's kind.\n"
         .. "  assay.weigh(v)     -> the written weight: integers plainly,\n"
         .. "    floats so they read back to the identical value.\n"
@@ -392,54 +433,77 @@ end
 ]=],
     provides = { "assay" },
     tests = {
-        { id = "v1", kind = "validation",
-          say = "The halving is wrong: seven halved owes three whole pieces, of integer nature.",
-          run = function(env)
-              local h = env.assay.halve(7, 2)
-              return h == 3 and env.assay.nature(h) == "integer"
-          end },
-        { id = "v2", kind = "validation",
-          say = "The sharing is wrong: seven shared by two is three and a half, a float.",
-          run = function(env)
-              local s = env.assay.share(7, 2)
-              return s == 3.5 and env.assay.nature(s) == "float"
-          end },
-        { id = "v3", kind = "validation",
-          say = "One and one-point-nought are equal but not the same nature. Both halves must hold.",
-          run = function(env)
-              return env.assay.same(1, 1.0) == true
-                  and env.assay.nature(1) == "integer"
-                  and env.assay.nature(1.0) == "float"
-          end },
-        { id = "v4", kind = "validation",
-          say = "The written weights are wrong: the integer prints plainly, the float keeps its mark.",
-          run = function(env)
-              return env.assay.weigh(3) == "3" and env.assay.weigh(3.0) == "3.0"
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "A debt halved was rounded toward the debtor. Halving floors: -7 // 2 is -4, whole and integer.",
-          run = function(env)
-              local h = env.assay.halve(-7, 2)
-              return h == -4 and env.assay.nature(h) == "integer"
-          end },
-        { id = "a2", kind = "adversarial",
-          say = "The remainder took the wrong sign. A remainder follows its divisor: -7 % 3 is 2.",
-          run = function(env)
-              return env.assay.rest(-7, 3) == 2
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "A written weight could not be read back. Floats are written to round-trip, exactly.",
-          run = function(env)
-              local third = 1 / 3
-              return tonumber(env.assay.weigh(third)) == third
-                  and env.assay.nature(env.assay.share(1, 3)) == "float"
-          end },
-        { id = "a4", kind = "adversarial",
-          say = "A float remainder was forced into integer dress. The nature follows the operands.",
-          run = function(env)
-              local r = env.assay.rest(7.5, 2)
-              return r == 1.5 and env.assay.nature(r) == "float"
-          end },
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The halving is wrong: seven halved owes three whole pieces, of integer nature.",
+            run = function(env)
+                local h = env.assay.halve(7, 2)
+                return h == 3 and env.assay.nature(h) == "integer"
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "The sharing is wrong: seven shared by two is three and a half, a float.",
+            run = function(env)
+                local s = env.assay.share(7, 2)
+                return s == 3.5 and env.assay.nature(s) == "float"
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "One and one-point-nought are equal but not the same nature. Both halves must hold.",
+            run = function(env)
+                return env.assay.same(1, 1.0) == true
+                    and env.assay.nature(1) == "integer"
+                    and env.assay.nature(1.0) == "float"
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "The written weights are wrong: the integer prints plainly, the float keeps its mark.",
+            run = function(env)
+                return env.assay.weigh(3) == "3" and env.assay.weigh(3.0) == "3.0"
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A debt halved was rounded toward the debtor. Halving floors: -7 // 2 is -4, whole and integer.",
+            run = function(env)
+                local h = env.assay.halve(-7, 2)
+                return h == -4 and env.assay.nature(h) == "integer"
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "The remainder took the wrong sign. A remainder follows its divisor: -7 % 3 is 2.",
+            run = function(env)
+                return env.assay.rest(-7, 3) == 2
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "A written weight could not be read back. Floats are written to round-trip, exactly.",
+            run = function(env)
+                local third = 1 / 3
+                return tonumber(env.assay.weigh(third)) == third and env.assay.nature(env.assay.share(1, 3)) == "float"
+            end,
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "A float remainder was forced into integer dress. The nature follows the operands.",
+            run = function(env)
+                local r = env.assay.rest(7.5, 2)
+                return r == 1.5 and env.assay.nature(r) == "float"
+            end,
+        },
     },
     hints = {
         "The tongue has two divisions because it has two questions: // owes whole pieces, / owes exact parts. The operators state the nature for you.",
@@ -480,9 +544,9 @@ Levels[#Levels + 1] = {
                 "take the name they are given — and no place.",
             },
             boxes = {
-                { text = "\"Ada\"", sub = "place 1" },
-                { text = "name = \"Bo\"", sub = "a key" },
-                { text = "\"Cy\"", sub = "place 2" },
+                { text = '"Ada"', sub = "place 1" },
+                { text = 'name = "Bo"', sub = "a key" },
+                { text = '"Cy"', sub = "place 2" },
             },
         },
         {
@@ -494,25 +558,25 @@ Levels[#Levels + 1] = {
                 "walk and counted by nobody; it was never there.",
             },
             boxes = {
-                { text = "[1] = \"x\"", sub = "counted" },
-                { text = "[3] = \"z\"", sub = "counted" },
+                { text = '[1] = "x"', sub = "counted" },
+                { text = '[3] = "z"', sub = "counted" },
                 { text = "[2]", sub = "not there" },
             },
         },
     },
     contract = "house(kind) -> table | nil, err\n"
-        .. "  kind is \"sequence\", \"record\", or \"mixture\"; any\n"
+        .. '  kind is "sequence", "record", or "mixture"; any\n'
         .. "  other word is a discourtesy, answered nil, err.\n"
-        .. "  \"sequence\": the roll of the first watch, in order —\n"
+        .. '  "sequence": the roll of the first watch, in order —\n'
         .. "    Ada, Bo, Cy; places only, no keys.\n"
-        .. "  \"record\": the Registrar's own entry, keys only —\n"
-        .. "    name = \"The Registrar\", office = \"The Roll Room\",\n"
+        .. '  "record": the Registrar\'s own entry, keys only —\n'
+        .. '    name = "The Registrar", office = "The Roll Room",\n'
         .. "    lamps = 3.\n"
-        .. "  \"mixture\": the interleaved house — Ada at place 1,\n"
-        .. "    Cy at place 2, and the keyed entries name = \"Bo\",\n"
+        .. '  "mixture": the interleaved house — Ada at place 1,\n'
+        .. '    Cy at place 2, and the keyed entries name = "Bo",\n'
         .. "    watch = 2 standing among them.\n"
         .. "shape(t) -> string\n"
-        .. "  \"<a> array, <r> record\": a counts the integer keys\n"
+        .. '  "<a> array, <r> record": a counts the integer keys\n'
         .. "  of t, 1 and upward, that are present — counted by\n"
         .. "  walking, never by a border; r counts every other key.\n"
         .. "  A value of false or 0 is present, and is counted.",
@@ -546,59 +610,90 @@ end
 ]=],
     provides = { "house", "shape" },
     tests = {
-        { id = "v1", kind = "validation",
-          say = "The sequence house is wrong: Ada, Bo, Cy at places 1, 2, 3, and nothing keyed.",
-          run = function(env)
-              local t, err = env.house("sequence")
-              if t == nil then return false end
-              return t[1] == "Ada" and t[2] == "Bo" and t[3] == "Cy"
-                  and env.shape(t) == "3 array, 0 record"
-          end },
-        { id = "v2", kind = "validation",
-          say = "The record house is wrong: three keyed entries, and no places at all.",
-          run = function(env)
-              local t, err = env.house("record")
-              if t == nil then return false end
-              return t.name == "The Registrar" and t.office == "The Roll Room"
-                  and t.lamps == 3 and env.shape(t) == "0 array, 3 record"
-          end },
-        { id = "v3", kind = "validation",
-          say = "The mixture is the lesson: keyed entries take no place, so Cy stands at place 2, not 3.",
-          run = function(env)
-              local t, err = env.house("mixture")
-              if t == nil then return false end
-              return t[1] == "Ada" and t[2] == "Cy" and t.name == "Bo"
-                  and t.watch == 2 and env.shape(t) == "2 array, 2 record"
-          end },
-        { id = "v4", kind = "validation",
-          say = "A holed house still has a shape: two places stand, one key is hung. Count what is there.",
-          run = function(env)
-              local t = { [1] = "x", [3] = "z", mark = true }
-              return env.shape(t) == "2 array, 1 record"
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "A kind the house does not know is a discourtesy: answer nil with the reason named.",
-          run = function(env)
-              local t, err = env.house("attic")
-              return t == nil and type(err) == "string"
-          end },
-        { id = "a2", kind = "adversarial",
-          say = "\"Sequence\" is not \"sequence\". The roll is case-true; a near word is no word.",
-          run = function(env)
-              local t, err = env.house("Sequence")
-              return t == nil and type(err) == "string"
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "Zero is present. false is present. Absence is the only absence — count what stands.",
-          run = function(env)
-              local t = { [1] = 0, flag = false }
-              return env.shape(t) == "1 array, 1 record"
-          end },
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The sequence house is wrong: Ada, Bo, Cy at places 1, 2, 3, and nothing keyed.",
+            run = function(env)
+                local t, err = env.house("sequence")
+                if t == nil then
+                    return false
+                end
+                return t[1] == "Ada" and t[2] == "Bo" and t[3] == "Cy" and env.shape(t) == "3 array, 0 record"
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "The record house is wrong: three keyed entries, and no places at all.",
+            run = function(env)
+                local t, err = env.house("record")
+                if t == nil then
+                    return false
+                end
+                return t.name == "The Registrar"
+                    and t.office == "The Roll Room"
+                    and t.lamps == 3
+                    and env.shape(t) == "0 array, 3 record"
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "The mixture is the lesson: keyed entries take no place, so Cy stands at place 2, not 3.",
+            run = function(env)
+                local t, err = env.house("mixture")
+                if t == nil then
+                    return false
+                end
+                return t[1] == "Ada"
+                    and t[2] == "Cy"
+                    and t.name == "Bo"
+                    and t.watch == 2
+                    and env.shape(t) == "2 array, 2 record"
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "A holed house still has a shape: two places stand, one key is hung. Count what is there.",
+            run = function(env)
+                local t = { [1] = "x", [3] = "z", mark = true }
+                return env.shape(t) == "2 array, 1 record"
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A kind the house does not know is a discourtesy: answer nil with the reason named.",
+            run = function(env)
+                local t, err = env.house("attic")
+                return t == nil and type(err) == "string"
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = '"Sequence" is not "sequence". The roll is case-true; a near word is no word.',
+            run = function(env)
+                local t, err = env.house("Sequence")
+                return t == nil and type(err) == "string"
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "Zero is present. false is present. Absence is the only absence — count what stands.",
+            run = function(env)
+                local t = { [1] = 0, flag = false }
+                return env.shape(t) == "1 array, 1 record"
+            end,
+        },
     },
     hints = {
         "A constructor reads its entries in order: the unkeyed ones take the next place, the keyed ones take their name and no place at all.",
         "shape walks the table with pairs and sorts each key it meets: an integer, 1 or greater, is a place; anything else is a key hung on the house.",
-        "for k in pairs(t) do if type(k) == \"number\" and k % 1 == 0 and k >= 1 then a = a + 1 else r = r + 1 end end — never #t: the border is not a count.",
+        'for k in pairs(t) do if type(k) == "number" and k % 1 == 0 and k >= 1 then a = a + 1 else r = r + 1 end end — never #t: the border is not a count.',
     },
 }
 
@@ -668,9 +763,9 @@ Levels[#Levels + 1] = {
         .. "    roll.kept, written at every change — the field\n"
         .. "    is part of the contract.\n"
         .. "  roll:span() -> the bridge's length in places.\n"
-        .. "  roll:walk() -> one line per place, \"<place>: <name>\",\n"
-        .. "    a lifted plank shown as \"<place>: —\", lines joined\n"
-        .. "    with \"\\n\"; an empty bridge answers \"\".",
+        .. '  roll:walk() -> one line per place, "<place>: <name>",\n'
+        .. '    a lifted plank shown as "<place>: —", lines joined\n'
+        .. '    with "\\n"; an empty bridge answers "".',
     starter = [=[
 -- The Missing Plank (Domain 2, Level 2)
 -- Contract: Roll.new() -> roll, with push / remove_at / get /
@@ -733,130 +828,185 @@ end
 ]=],
     provides = { "Roll" },
     tests = {
-        { id = "v1", kind = "validation",
-          say = "Three planks laid: the count is three, the ledger field says three, the bridge spans three.",
-          run = function(env)
-              local roll = env.Roll.new()
-              roll:push("Ada"); roll:push("Bo"); roll:push("Cy")
-              return roll:count() == 3 and roll.kept == 3 and roll:span() == 3
-                  and roll:walk() == "1: Ada\n2: Bo\n3: Cy"
-          end },
-        { id = "v2", kind = "validation",
-          say = "A lifted plank leaves the bridge its length: span three, count two, a gap at place 2.",
-          run = function(env)
-              local roll = env.Roll.new()
-              roll:push("Ada"); roll:push("Bo"); roll:push("Cy")
-              local lifted = roll:remove_at(2)
-              return lifted == "Bo" and roll:count() == 2 and roll.kept == 2
-                  and roll:span() == 3 and roll:get(2) == nil
-                  and roll:walk() == "1: Ada\n2: —\n3: Cy"
-          end },
-        { id = "v3", kind = "validation",
-          say = "A new plank is laid past the bridge's end, not in the gap: places are history, not vacancies.",
-          run = function(env)
-              local roll = env.Roll.new()
-              roll:push("Ada"); roll:push("Bo"); roll:push("Cy")
-              roll:remove_at(2)
-              roll:push("Di")
-              return roll:span() == 4 and roll:count() == 3 and roll.kept == 3
-                  and roll:get(4) == "Di"
-                  and roll:walk() == "1: Ada\n2: —\n3: Cy\n4: Di"
-          end },
-        { id = "v4", kind = "validation",
-          say = "The roll diverged from its model somewhere in the script. Keep the count at every single change.",
-          run = function(env)
-              local roll = env.Roll.new()
-              local m_items, m_span, m_kept = {}, 0, 0
-              local pool = { "Ada", "Bo", "Cy", "Di", "Eli" }
-              local s = 20261109
-              local function rnd(n)
-                  s = (s * 1103515245 + 12345) % 2147483648
-                  return s % n + 1
-              end
-              local function m_walk()
-                  local lines = {}
-                  for i = 1, m_span do
-                      lines[#lines + 1] = i .. ": "
-                          .. (m_items[i] ~= nil and tostring(m_items[i]) or "—")
-                  end
-                  return table.concat(lines, "\n")
-              end
-              for step = 1, 60 do
-                  local op = rnd(3)
-                  if op == 1 or m_span == 0 then
-                      local v = pool[rnd(#pool)]
-                      local ok = roll:push(v)
-                      if ok ~= true then return false end
-                      m_span = m_span + 1
-                      m_items[m_span] = v
-                      m_kept = m_kept + 1
-                  elseif op == 2 then
-                      local place = rnd(m_span + 1)
-                      local got, err = roll:remove_at(place)
-                      if m_items[place] ~= nil then
-                          if got ~= m_items[place] then return false end
-                          m_items[place] = nil
-                          m_kept = m_kept - 1
-                      else
-                          if got ~= nil or type(err) ~= "string" then return false end
-                      end
-                  else
-                      local place = rnd(m_span + 1)
-                      local got, err = roll:get(place)
-                      if m_items[place] ~= nil then
-                          if got ~= m_items[place] then return false end
-                      else
-                          if got ~= nil or type(err) ~= "string" then return false end
-                      end
-                  end
-                  if roll:count() ~= m_kept or roll.kept ~= m_kept
-                      or roll:span() ~= m_span or roll:walk() ~= m_walk() then
-                      return false
-                  end
-              end
-              return true
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "A plank already lifted cannot be lifted again: the place stands empty, and the count must not fall twice.",
-          run = function(env)
-              local roll = env.Roll.new()
-              roll:push("Ada"); roll:push("Bo"); roll:push("Cy")
-              roll:remove_at(2)
-              local gone, err = roll:remove_at(2)
-              return gone == nil and type(err) == "string"
-                  and roll:count() == 2 and roll.kept == 2
-          end },
-        { id = "a2", kind = "adversarial",
-          say = "Places beyond the bridge, and place zero, are not places: answer nil with the reason named.",
-          run = function(env)
-              local roll = env.Roll.new()
-              roll:push("Ada")
-              local g0, e0 = roll:get(0)
-              local g9, e9 = roll:get(99)
-              local r9, e8 = roll:remove_at(99)
-              return g0 == nil and type(e0) == "string"
-                  and g9 == nil and type(e9) == "string"
-                  and r9 == nil and type(e8) == "string"
-                  and roll:count() == 1 and roll.kept == 1
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "A plank of nothing is refused. nil is not a name, and the count must not move for it.",
-          run = function(env)
-              local roll = env.Roll.new()
-              roll:push("Ada")
-              local ok, err = roll:push(nil)
-              return ok == nil and type(err) == "string"
-                  and roll:count() == 1 and roll.kept == 1 and roll:span() == 1
-          end },
-        { id = "a4", kind = "adversarial",
-          say = "Here is the border lie, named: the bridge ends at 1 or 3 by the border's weather, and the count is two. Keep it yourself.",
-          run = function(env)
-              local roll = env.Roll.new()
-              roll:push("Ada"); roll:push("Bo"); roll:push("Cy")
-              roll:remove_at(2)
-              return roll:count() == 2 and roll.kept == 2
-                  and roll:walk() == "1: Ada\n2: —\n3: Cy"
-          end },
+        {
+            id = "v1",
+            kind = "validation",
+            say = "Three planks laid: the count is three, the ledger field says three, the bridge spans three.",
+            run = function(env)
+                local roll = env.Roll.new()
+                roll:push("Ada")
+                roll:push("Bo")
+                roll:push("Cy")
+                return roll:count() == 3
+                    and roll.kept == 3
+                    and roll:span() == 3
+                    and roll:walk() == "1: Ada\n2: Bo\n3: Cy"
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "A lifted plank leaves the bridge its length: span three, count two, a gap at place 2.",
+            run = function(env)
+                local roll = env.Roll.new()
+                roll:push("Ada")
+                roll:push("Bo")
+                roll:push("Cy")
+                local lifted = roll:remove_at(2)
+                return lifted == "Bo"
+                    and roll:count() == 2
+                    and roll.kept == 2
+                    and roll:span() == 3
+                    and roll:get(2) == nil
+                    and roll:walk() == "1: Ada\n2: —\n3: Cy"
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "A new plank is laid past the bridge's end, not in the gap: places are history, not vacancies.",
+            run = function(env)
+                local roll = env.Roll.new()
+                roll:push("Ada")
+                roll:push("Bo")
+                roll:push("Cy")
+                roll:remove_at(2)
+                roll:push("Di")
+                return roll:span() == 4
+                    and roll:count() == 3
+                    and roll.kept == 3
+                    and roll:get(4) == "Di"
+                    and roll:walk() == "1: Ada\n2: —\n3: Cy\n4: Di"
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "The roll diverged from its model somewhere in the script. Keep the count at every single change.",
+            run = function(env)
+                local roll = env.Roll.new()
+                local m_items, m_span, m_kept = {}, 0, 0
+                local pool = { "Ada", "Bo", "Cy", "Di", "Eli" }
+                local s = 20261109
+                local function rnd(n)
+                    s = (s * 1103515245 + 12345) % 2147483648
+                    return s % n + 1
+                end
+                local function m_walk()
+                    local lines = {}
+                    for i = 1, m_span do
+                        lines[#lines + 1] = i .. ": " .. (m_items[i] ~= nil and tostring(m_items[i]) or "—")
+                    end
+                    return table.concat(lines, "\n")
+                end
+                for step = 1, 60 do
+                    local op = rnd(3)
+                    if op == 1 or m_span == 0 then
+                        local v = pool[rnd(#pool)]
+                        local ok = roll:push(v)
+                        if ok ~= true then
+                            return false
+                        end
+                        m_span = m_span + 1
+                        m_items[m_span] = v
+                        m_kept = m_kept + 1
+                    elseif op == 2 then
+                        local place = rnd(m_span + 1)
+                        local got, err = roll:remove_at(place)
+                        if m_items[place] ~= nil then
+                            if got ~= m_items[place] then
+                                return false
+                            end
+                            m_items[place] = nil
+                            m_kept = m_kept - 1
+                        else
+                            if got ~= nil or type(err) ~= "string" then
+                                return false
+                            end
+                        end
+                    else
+                        local place = rnd(m_span + 1)
+                        local got, err = roll:get(place)
+                        if m_items[place] ~= nil then
+                            if got ~= m_items[place] then
+                                return false
+                            end
+                        else
+                            if got ~= nil or type(err) ~= "string" then
+                                return false
+                            end
+                        end
+                    end
+                    if
+                        roll:count() ~= m_kept
+                        or roll.kept ~= m_kept
+                        or roll:span() ~= m_span
+                        or roll:walk() ~= m_walk()
+                    then
+                        return false
+                    end
+                end
+                return true
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A plank already lifted cannot be lifted again: the place stands empty, and the count must not fall twice.",
+            run = function(env)
+                local roll = env.Roll.new()
+                roll:push("Ada")
+                roll:push("Bo")
+                roll:push("Cy")
+                roll:remove_at(2)
+                local gone, err = roll:remove_at(2)
+                return gone == nil and type(err) == "string" and roll:count() == 2 and roll.kept == 2
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "Places beyond the bridge, and place zero, are not places: answer nil with the reason named.",
+            run = function(env)
+                local roll = env.Roll.new()
+                roll:push("Ada")
+                local g0, e0 = roll:get(0)
+                local g9, e9 = roll:get(99)
+                local r9, e8 = roll:remove_at(99)
+                return g0 == nil
+                    and type(e0) == "string"
+                    and g9 == nil
+                    and type(e9) == "string"
+                    and r9 == nil
+                    and type(e8) == "string"
+                    and roll:count() == 1
+                    and roll.kept == 1
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "A plank of nothing is refused. nil is not a name, and the count must not move for it.",
+            run = function(env)
+                local roll = env.Roll.new()
+                roll:push("Ada")
+                local ok, err = roll:push(nil)
+                return ok == nil and type(err) == "string" and roll:count() == 1 and roll.kept == 1 and roll:span() == 1
+            end,
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "Here is the border lie, named: the bridge ends at 1 or 3 by the border's weather, and the count is two. Keep it yourself.",
+            run = function(env)
+                local roll = env.Roll.new()
+                roll:push("Ada")
+                roll:push("Bo")
+                roll:push("Cy")
+                roll:remove_at(2)
+                return roll:count() == 2 and roll.kept == 2 and roll:walk() == "1: Ada\n2: —\n3: Cy"
+            end,
+        },
     },
     hints = {
         "Keep three numbers' worth of truth: the planks, the bridge's span, and the count — the count written up and written down at every change, never recomputed.",
@@ -917,16 +1067,16 @@ Levels[#Levels + 1] = {
     },
     contract = "walks — the three walks and the canonical one.\n"
         .. "  walks.by_pairs(t) -> string\n"
-        .. "    Every entry of t, one line \"<key>=<value>\"; the\n"
+        .. '    Every entry of t, one line "<key>=<value>"; the\n'
         .. "    walk promises each entry once and no order at all.\n"
         .. "  walks.by_ipairs(t) -> string\n"
         .. "    The values at places 1, 2, 3, ..., one per line,\n"
         .. "    in order, ending at the first missing place.\n"
         .. "  walks.by_next(t) -> string\n"
-        .. "    Every entry of t, one line \"<key>=<value>\", walked\n"
+        .. '    Every entry of t, one line "<key>=<value>", walked\n'
         .. "    by next from key to key; no order promised.\n"
         .. "  walks.canonical(t) -> string\n"
-        .. "    Every entry, one line \"<key>=<value>\": integer keys\n"
+        .. '    Every entry, one line "<key>=<value>": integer keys\n'
         .. "    first, ascending; then string keys, alphabetical.\n"
         .. "    The same table always walks to the same string.\n"
         .. "  Values are written with tostring. The keys on this\n"
@@ -977,79 +1127,104 @@ end
 ]=],
     provides = { "walks" },
     tests = {
-        { id = "v1", kind = "validation",
-          say = "The canonical walk is ordered: places ascending — 1, 2, 10 — then the names alphabetical.",
-          run = function(env)
-              local t = { [1] = "Ada", [2] = "Bo", [10] = "Di", name = "Cy", seat = 4 }
-              return env.walks.canonical(t) == "1=Ada\n2=Bo\n10=Di\nname=Cy\nseat=4"
-          end },
-        { id = "v2", kind = "validation",
-          say = "ipairs stops at the first missing place: place 4's guest is not reached from place 1.",
-          run = function(env)
-              local t = { [1] = "Ada", [2] = "Bo", [4] = "Di" }
-              return env.walks.by_ipairs(t) == "Ada\nBo"
-          end },
-        { id = "v3", kind = "validation",
-          say = "by_pairs owes every entry exactly once. Count the lines and sort them: the set is the promise.",
-          run = function(env)
-              local t = { [1] = "Ada", [2] = "Bo", [10] = "Di", name = "Cy", seat = 4 }
-              local got = {}
-              for line in (env.walks.by_pairs(t) .. "\n"):gmatch("(.-)\n") do
-                  got[#got + 1] = line
-              end
-              table.sort(got)
-              return table.concat(got, "\n") == "10=Di\n1=Ada\n2=Bo\nname=Cy\nseat=4"
-          end },
-        { id = "v4", kind = "validation",
-          say = "by_next walks the same whole table as pairs — every entry, once — and ipairs walks a clean row fully.",
-          run = function(env)
-              local t = { [1] = "Ada", [2] = "Bo", [10] = "Di", name = "Cy", seat = 4 }
-              local got = {}
-              for line in (env.walks.by_next(t) .. "\n"):gmatch("(.-)\n") do
-                  got[#got + 1] = line
-              end
-              table.sort(got)
-              local seq = { [1] = "a", [2] = "b", [3] = "c" }
-              return table.concat(got, "\n") == "10=Di\n1=Ada\n2=Bo\nname=Cy\nseat=4"
-                  and env.walks.by_ipairs(seq) == "a\nb\nc"
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "The same feast, seated in a different order as it was built, read differently. Determinism is a walk you choose.",
-          run = function(env)
-              local t1 = { [1] = "Ada", [2] = "Bo", [10] = "Di", name = "Cy", seat = 4 }
-              local t2 = {}
-              t2.seat = 4
-              t2.name = "Cy"
-              t2[10] = "Di"
-              t2[2] = "Bo"
-              t2[1] = "Ada"
-              local want = "1=Ada\n2=Bo\n10=Di\nname=Cy\nseat=4"
-              return env.walks.canonical(t1) == want
-                  and env.walks.canonical(t2) == want
-          end },
-        { id = "a2", kind = "adversarial",
-          say = "A walk of places that begins with a gap ends at once: nothing stands at place 1.",
-          run = function(env)
-              local t = { [2] = "Bo" }
-              return env.walks.by_ipairs(t) == ""
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "A negative place is still a place: integer keys ascend through it, ahead of every name.",
-          run = function(env)
-              local t = { [-1] = "west", [1] = "Ada", name = "Cy" }
-              return env.walks.canonical(t) == "-1=west\n1=Ada\nname=Cy"
-          end },
-        { id = "a4", kind = "adversarial",
-          say = "An empty table walks to an empty roll — every walk, no lines, no complaint.",
-          run = function(env)
-              return env.walks.canonical({}) == "" and env.walks.by_pairs({}) == ""
-                  and env.walks.by_next({}) == "" and env.walks.by_ipairs({}) == ""
-          end },
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The canonical walk is ordered: places ascending — 1, 2, 10 — then the names alphabetical.",
+            run = function(env)
+                local t = { [1] = "Ada", [2] = "Bo", [10] = "Di", name = "Cy", seat = 4 }
+                return env.walks.canonical(t) == "1=Ada\n2=Bo\n10=Di\nname=Cy\nseat=4"
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "ipairs stops at the first missing place: place 4's guest is not reached from place 1.",
+            run = function(env)
+                local t = { [1] = "Ada", [2] = "Bo", [4] = "Di" }
+                return env.walks.by_ipairs(t) == "Ada\nBo"
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "by_pairs owes every entry exactly once. Count the lines and sort them: the set is the promise.",
+            run = function(env)
+                local t = { [1] = "Ada", [2] = "Bo", [10] = "Di", name = "Cy", seat = 4 }
+                local got = {}
+                for line in (env.walks.by_pairs(t) .. "\n"):gmatch("(.-)\n") do
+                    got[#got + 1] = line
+                end
+                table.sort(got)
+                return table.concat(got, "\n") == "10=Di\n1=Ada\n2=Bo\nname=Cy\nseat=4"
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "by_next walks the same whole table as pairs — every entry, once — and ipairs walks a clean row fully.",
+            run = function(env)
+                local t = { [1] = "Ada", [2] = "Bo", [10] = "Di", name = "Cy", seat = 4 }
+                local got = {}
+                for line in (env.walks.by_next(t) .. "\n"):gmatch("(.-)\n") do
+                    got[#got + 1] = line
+                end
+                table.sort(got)
+                local seq = { [1] = "a", [2] = "b", [3] = "c" }
+                return table.concat(got, "\n") == "10=Di\n1=Ada\n2=Bo\nname=Cy\nseat=4"
+                    and env.walks.by_ipairs(seq) == "a\nb\nc"
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "The same feast, seated in a different order as it was built, read differently. Determinism is a walk you choose.",
+            run = function(env)
+                local t1 = { [1] = "Ada", [2] = "Bo", [10] = "Di", name = "Cy", seat = 4 }
+                local t2 = {}
+                t2.seat = 4
+                t2.name = "Cy"
+                t2[10] = "Di"
+                t2[2] = "Bo"
+                t2[1] = "Ada"
+                local want = "1=Ada\n2=Bo\n10=Di\nname=Cy\nseat=4"
+                return env.walks.canonical(t1) == want and env.walks.canonical(t2) == want
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "A walk of places that begins with a gap ends at once: nothing stands at place 1.",
+            run = function(env)
+                local t = { [2] = "Bo" }
+                return env.walks.by_ipairs(t) == ""
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "A negative place is still a place: integer keys ascend through it, ahead of every name.",
+            run = function(env)
+                local t = { [-1] = "west", [1] = "Ada", name = "Cy" }
+                return env.walks.canonical(t) == "-1=west\n1=Ada\nname=Cy"
+            end,
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "An empty table walks to an empty roll — every walk, no lines, no complaint.",
+            run = function(env)
+                return env.walks.canonical({}) == ""
+                    and env.walks.by_pairs({}) == ""
+                    and env.walks.by_next({}) == ""
+                    and env.walks.by_ipairs({}) == ""
+            end,
+        },
     },
     hints = {
         "canonical is a walk you choose: collect the keys into a list of your own first — a list has an order because you give it one.",
         "Sort the collected keys in two companies: the integers among themselves ascending, the strings among themselves alphabetical; then walk your list, not the table.",
-        "table.sort(ints); table.sort(strs) — then read t[k] in list order. Never sort keys by their spellings: \"10\" walks before \"2\" as a word, and after it as a place.",
+        'table.sort(ints); table.sort(strs) — then read t[k] in list order. Never sort keys by their spellings: "10" walks before "2" as a word, and after it as a place.',
     },
 }
 
@@ -1087,9 +1262,9 @@ Levels[#Levels + 1] = {
                 "holdings; the name is the key.",
             },
             boxes = {
-                { text = "\"double\"", sub = "a function, kept" },
-                { text = "\"kind\"", sub = "a function, kept" },
-                { text = "\"greet\"", sub = "a function, kept" },
+                { text = '"double"', sub = "a function, kept" },
+                { text = '"kind"', sub = "a function, kept" },
+                { text = '"greet"', sub = "a function, kept" },
             },
         },
         {
@@ -1102,9 +1277,9 @@ Levels[#Levels + 1] = {
                 "and give back exactly that.",
             },
             boxes = {
-                { text = "\"Ada\"", sub = "given" },
+                { text = '"Ada"', sub = "given" },
                 { text = "—", sub = "a silence, given" },
-                { text = "\"Bo\"", sub = "given" },
+                { text = '"Bo"', sub = "given" },
             },
         },
     },
@@ -1114,9 +1289,9 @@ Levels[#Levels + 1] = {
         .. "    name is already kept or fn is not a function.\n"
         .. "  stall:call(name, ...) -> the service's own results, or\n"
         .. "    nil, err when the stall keeps no service of that name.\n"
-        .. "  A new stall keeps three services: \"double\" (a number,\n"
-        .. "  doubled), \"kind\" (any value, its kind named), \"greet\"\n"
-        .. "  (a name, answered \"The lamp is lit, <name>.\").\n"
+        .. '  A new stall keeps three services: "double" (a number,\n'
+        .. '  doubled), "kind" (any value, its kind named), "greet"\n'
+        .. '  (a name, answered "The lamp is lit, <name>.").\n'
         .. "relay(...) -> function\n"
         .. "  Returns a function that, called with no arguments,\n"
         .. "  returns exactly the values relay was given — all of\n"
@@ -1156,84 +1331,125 @@ end
 ]=],
     provides = { "make_stall", "relay" },
     tests = {
-        { id = "v1", kind = "validation",
-          say = "The service \"double\" is wrong: 21 doubled is 42, and the stall keeps it.",
-          run = function(env)
-              local stall = env.make_stall()
-              return stall:call("double", 21) == 42
-          end },
-        { id = "v2", kind = "validation",
-          say = "The service \"kind\" is wrong: \"lamp\" is a string, nil is nil, true is boolean.",
-          run = function(env)
-              local stall = env.make_stall()
-              return stall:call("kind", "lamp") == "string"
-                  and stall:call("kind", nil) == "nil"
-                  and stall:call("kind", true) == "boolean"
-          end },
-        { id = "v3", kind = "validation",
-          say = "The service \"greet\" is wrong: Ada is greeted with the lamp lit.",
-          run = function(env)
-              local stall = env.make_stall()
-              return stall:call("greet", "Ada") == "The lamp is lit, Ada."
-          end },
-        { id = "v4", kind = "validation",
-          say = "A service the stall does not keep is refused: morse is not there.",
-          run = function(env)
-              local stall = env.make_stall()
-              local v, err = stall:call("morse", 1)
-              return v == nil and type(err) == "string"
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "A new service can be registered at runtime: triple is kept and called.",
-          run = function(env)
-              local stall = env.make_stall()
-              stall:register("triple", function(n) return n * 3 end)
-              return stall:call("triple", 7) == 21
-          end },
-        { id = "a2", kind = "adversarial",
-          say = "A service cannot be overwritten: double remains doubled.",
-          run = function(env)
-              local stall = env.make_stall()
-              stall:register("double", function(n) return 0 end)
-              return stall:call("double", 3) == 6
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "Two stalls keep their own services: s2's triple is not s1's.",
-          run = function(env)
-              local s1 = env.make_stall()
-              local s2 = env.make_stall()
-              s2:register("triple", function(n) return n * 3 end)
-              local v, err = s1:call("triple", 1)
-              return v == nil and type(err) == "string"
-          end },
-        { id = "v5", kind = "validation",
-          say = "The relay keeps the whole message: three values are returned in order.",
-          run = function(env)
-              local f = env.relay(1, 2, 3)
-              local a, b, c = f()
-              return a == 1 and b == 2 and c == 3
-          end },
-        { id = "v6", kind = "validation",
-          say = "The relay keeps an empty message: nothing is returned.",
-          run = function(env)
-              local f = env.relay()
-              return select("#", f()) == 0
-          end },
-        { id = "a4", kind = "adversarial",
-          say = "The relay keeps silences: nil is counted and returned.",
-          run = function(env)
-              local f = env.relay(nil, "x", nil)
-              local n = select("#", f())
-              local _, second = f()
-              return n == 3 and second == "x"
-          end },
-        { id = "a5", kind = "adversarial",
-          say = "The relay keeps functions: g is returned as g.",
-          run = function(env)
-              local g = function() return 1 end
-              local f = env.relay(g)
-              return f() == g
-          end },
+        {
+            id = "v1",
+            kind = "validation",
+            say = 'The service "double" is wrong: 21 doubled is 42, and the stall keeps it.',
+            run = function(env)
+                local stall = env.make_stall()
+                return stall:call("double", 21) == 42
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = 'The service "kind" is wrong: "lamp" is a string, nil is nil, true is boolean.',
+            run = function(env)
+                local stall = env.make_stall()
+                return stall:call("kind", "lamp") == "string"
+                    and stall:call("kind", nil) == "nil"
+                    and stall:call("kind", true) == "boolean"
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = 'The service "greet" is wrong: Ada is greeted with the lamp lit.',
+            run = function(env)
+                local stall = env.make_stall()
+                return stall:call("greet", "Ada") == "The lamp is lit, Ada."
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "A service the stall does not keep is refused: morse is not there.",
+            run = function(env)
+                local stall = env.make_stall()
+                local v, err = stall:call("morse", 1)
+                return v == nil and type(err) == "string"
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A new service can be registered at runtime: triple is kept and called.",
+            run = function(env)
+                local stall = env.make_stall()
+                stall:register("triple", function(n)
+                    return n * 3
+                end)
+                return stall:call("triple", 7) == 21
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "A service cannot be overwritten: double remains doubled.",
+            run = function(env)
+                local stall = env.make_stall()
+                stall:register("double", function(n)
+                    return 0
+                end)
+                return stall:call("double", 3) == 6
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "Two stalls keep their own services: s2's triple is not s1's.",
+            run = function(env)
+                local s1 = env.make_stall()
+                local s2 = env.make_stall()
+                s2:register("triple", function(n)
+                    return n * 3
+                end)
+                local v, err = s1:call("triple", 1)
+                return v == nil and type(err) == "string"
+            end,
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "The relay keeps the whole message: three values are returned in order.",
+            run = function(env)
+                local f = env.relay(1, 2, 3)
+                local a, b, c = f()
+                return a == 1 and b == 2 and c == 3
+            end,
+        },
+        {
+            id = "v6",
+            kind = "validation",
+            say = "The relay keeps an empty message: nothing is returned.",
+            run = function(env)
+                local f = env.relay()
+                return select("#", f()) == 0
+            end,
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "The relay keeps silences: nil is counted and returned.",
+            run = function(env)
+                local f = env.relay(nil, "x", nil)
+                local n = select("#", f())
+                local _, second = f()
+                return n == 3 and second == "x"
+            end,
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "The relay keeps functions: g is returned as g.",
+            run = function(env)
+                local g = function()
+                    return 1
+                end
+                local f = env.relay(g)
+                return f() == g
+            end,
+        },
     },
     hints = {
         "Keep the services in a table inside make_stall, one table per stall: services[name] = fn. Call looks the name up; a missing name is the refusal.",
@@ -1369,66 +1585,93 @@ end
 ]=],
     provides = { "make_counter", "make_row", "row_diagnosis", "STEP_MAX", "walk" },
     tests = {
-        { id = "v1", kind = "validation",
-          say = "The counter is wrong: the first call answers 1, the second 2, the third 3.",
-          run = function(env)
-              local c = env.make_counter(0, 1)
-              return c() == 1 and c() == 2 and c() == 3
-          end },
-        { id = "v2", kind = "validation",
-          say = "Two counters count apart: a starts at 10, b at 0, and the calls are interleaved.",
-          run = function(env)
-              local a = env.make_counter(10, 5)
-              local b = env.make_counter(0, 2)
-              a()
-              a()
-              local bb = b()
-              return a() == 25 and bb == 2
-          end },
-        { id = "v3", kind = "validation",
-          say = "A counter in the row answers its own tally: the second counter, struck three times, says 1, 2, 3.",
-          run = function(env)
-              local row = env.make_row(3)
-              return row[2]() == 1 and row[2]() == 2 and row[2]() == 3
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "The row is wired to one flame: the first lamp is struck twice, then the second and third once each, and all three answer 1.",
-          run = function(env)
-              local row = env.make_row(3)
-              row[1]()
-              row[1]()
-              local other = row[2]()
-              local third = row[3]()
-              return other == 1 and third == 1
-          end },
-        { id = "a2", kind = "adversarial",
-          say = "The diagnosis names the shared upvalue: the tally was born outside the loop.",
-          run = function(env)
-              local d = env.row_diagnosis():lower()
-              return d:find("shared", 1, true) ~= nil and d:find("upvalue", 1, true) ~= nil
-          end },
-        { id = "v4", kind = "validation",
-          say = "The stair walks the steps: 0 steps is 0, 5000 steps is 5000.",
-          run = function(env)
-              return env.walk(0) == 0 and env.walk(5000) == 5000
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "STEP_MAX is proclaimed at the door: 100000 steps.",
-          run = function(env)
-              return env.STEP_MAX == 100000
-          end },
-        { id = "a4", kind = "adversarial",
-          say = "The stair refuses a count past STEP_MAX: 100001 steps is refused before walking.",
-          run = function(env)
-              local v, err = env.walk(env.STEP_MAX + 1)
-              return v == nil and type(err) == "string"
-          end },
-        { id = "a5", kind = "adversarial",
-          say = "The stair refuses a negative count: -5 steps is refused before walking.",
-          run = function(env)
-              local v, err = env.walk(-5)
-              return v == nil and type(err) == "string"
-          end },
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The counter is wrong: the first call answers 1, the second 2, the third 3.",
+            run = function(env)
+                local c = env.make_counter(0, 1)
+                return c() == 1 and c() == 2 and c() == 3
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "Two counters count apart: a starts at 10, b at 0, and the calls are interleaved.",
+            run = function(env)
+                local a = env.make_counter(10, 5)
+                local b = env.make_counter(0, 2)
+                a()
+                a()
+                local bb = b()
+                return a() == 25 and bb == 2
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "A counter in the row answers its own tally: the second counter, struck three times, says 1, 2, 3.",
+            run = function(env)
+                local row = env.make_row(3)
+                return row[2]() == 1 and row[2]() == 2 and row[2]() == 3
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "The row is wired to one flame: the first lamp is struck twice, then the second and third once each, and all three answer 1.",
+            run = function(env)
+                local row = env.make_row(3)
+                row[1]()
+                row[1]()
+                local other = row[2]()
+                local third = row[3]()
+                return other == 1 and third == 1
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "The diagnosis names the shared upvalue: the tally was born outside the loop.",
+            run = function(env)
+                local d = env.row_diagnosis():lower()
+                return d:find("shared", 1, true) ~= nil and d:find("upvalue", 1, true) ~= nil
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "The stair walks the steps: 0 steps is 0, 5000 steps is 5000.",
+            run = function(env)
+                return env.walk(0) == 0 and env.walk(5000) == 5000
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "STEP_MAX is proclaimed at the door: 100000 steps.",
+            run = function(env)
+                return env.STEP_MAX == 100000
+            end,
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "The stair refuses a count past STEP_MAX: 100001 steps is refused before walking.",
+            run = function(env)
+                local v, err = env.walk(env.STEP_MAX + 1)
+                return v == nil and type(err) == "string"
+            end,
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "The stair refuses a negative count: -5 steps is refused before walking.",
+            run = function(env)
+                local v, err = env.walk(-5)
+                return v == nil and type(err) == "string"
+            end,
+        },
     },
     hints = {
         "Each counter is born in make_counter's own call: the count is a local of that call, and the returned function is its only keeper.",
@@ -1490,8 +1733,8 @@ Levels[#Levels + 1] = {
         },
     },
     contract = "SealedHouse.new() -> house\n"
-        .. "  A house keeps three lamps: \"door\", \"hearth\",\n"
-        .. "  \"stair\".\n"
+        .. '  A house keeps three lamps: "door", "hearth",\n'
+        .. '  "stair".\n'
         .. "  house:strike(lamp) -> that lamp's new count, or\n"
         .. "    nil, err for a lamp the house does not keep.\n"
         .. "  house:count(lamp) -> that lamp's count, or nil, err.\n"
@@ -1528,62 +1771,80 @@ provides = { "SealedHouse" }
 ]=],
     provides = { "SealedHouse" },
     tests = {
-        { id = "a2", kind = "adversarial",
-          say = "The diagnosis names the shared upvalue: the tally was born outside the loop.",
-          run = function(env)
-              local snap = {}
-              for k in pairs(env) do
-                  snap[k] = true
-              end
-              local h = env.SealedHouse.new()
-              h:strike("door")
-              h:count("door")
-              h:strike("hearth")
-              h:count("hearth")
-              h:strike("stair")
-              h:count("stair")
-              for k in pairs(env) do
-                  if not snap[k] then
-                      return false
-                  end
-              end
-              return true
-          end },
-        { id = "v1", kind = "validation",
-          say = "The counter is wrong: the first call answers 1, the second 2, the third 3.",
-          run = function(env)
-              local h = env.SealedHouse.new()
-              return h:strike("door") == 1 and h:strike("door") == 2 and h:count("door") == 2 and h:count("hearth") == 0
-          end },
-        { id = "v2", kind = "validation",
-          say = "Two counters count apart: a starts at 10, b at 0, and the calls are interleaved.",
-          run = function(env)
-              local h = env.SealedHouse.new()
-              local v, err = h:strike("roof")
-              local v2, err2 = h:count("roof")
-              return v == nil and type(err) == "string" and v2 == nil and type(err2) == "string"
-          end },
-        { id = "a1", kind = "adversarial",
-          say = "The row is wired to one flame: the first lamp is struck twice, then the second and third once each, and all three answer 1.",
-          run = function(env)
-              local h = env.SealedHouse.new()
-              h:strike("stair")
-              for _, value in pairs(h) do
-                  if type(value) ~= "function" then
-                      return false
-                  end
-              end
-              return true
-          end },
-        { id = "a3", kind = "adversarial",
-          say = "STEP_MAX is proclaimed at the door: 100000 steps.",
-          run = function(env)
-              local h1 = env.SealedHouse.new()
-              local h2 = env.SealedHouse.new()
-              h1:strike("door")
-              h1:strike("door")
-              return h2:count("door") == 0 and h1:count("door") == 2
-          end },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "The diagnosis names the shared upvalue: the tally was born outside the loop.",
+            run = function(env)
+                local snap = {}
+                for k in pairs(env) do
+                    snap[k] = true
+                end
+                local h = env.SealedHouse.new()
+                h:strike("door")
+                h:count("door")
+                h:strike("hearth")
+                h:count("hearth")
+                h:strike("stair")
+                h:count("stair")
+                for k in pairs(env) do
+                    if not snap[k] then
+                        return false
+                    end
+                end
+                return true
+            end,
+        },
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The counter is wrong: the first call answers 1, the second 2, the third 3.",
+            run = function(env)
+                local h = env.SealedHouse.new()
+                return h:strike("door") == 1
+                    and h:strike("door") == 2
+                    and h:count("door") == 2
+                    and h:count("hearth") == 0
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "Two counters count apart: a starts at 10, b at 0, and the calls are interleaved.",
+            run = function(env)
+                local h = env.SealedHouse.new()
+                local v, err = h:strike("roof")
+                local v2, err2 = h:count("roof")
+                return v == nil and type(err) == "string" and v2 == nil and type(err2) == "string"
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "The row is wired to one flame: the first lamp is struck twice, then the second and third once each, and all three answer 1.",
+            run = function(env)
+                local h = env.SealedHouse.new()
+                h:strike("stair")
+                for _, value in pairs(h) do
+                    if type(value) ~= "function" then
+                        return false
+                    end
+                end
+                return true
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "STEP_MAX is proclaimed at the door: 100000 steps.",
+            run = function(env)
+                local h1 = env.SealedHouse.new()
+                local h2 = env.SealedHouse.new()
+                h1:strike("door")
+                h1:strike("door")
+                return h2:count("door") == 0 and h1:count("door") == 2
+            end,
+        },
     },
     hints = {
         "A name assigned without local is proclaimed to the whole environment. The gate's audit reads the environment after your program loads — and this suite reads it again after the house is used.",
@@ -1591,7 +1852,6 @@ provides = { "SealedHouse" }
         "A house shows only its methods. If a value rides in the house table it is a field any hand can read or move; state belongs in upvalues.",
     },
 }
-
 
 -- Domain 4 — Metatables & metamethods. Kept by the Keeper
 -- of Mirrors. Appended to the same Levels table, on the
@@ -1632,8 +1892,8 @@ Levels[#Levels + 1] = {
             boxes = {
                 { text = "point(3, -2)", sub = "its honest name" },
                 { text = "__add", sub = "the mirror speaks" },
-                { text = "rawget", sub = "past the mirror" }
-            }
+                { text = "rawget", sub = "past the mirror" },
+            },
         },
         {
             title = "One mirror, every point",
@@ -1643,9 +1903,9 @@ Levels[#Levels + 1] = {
                 "the table does not hold is the mirror's to supply.",
             },
             boxes = {
-                { text = "kind", sub = "\"point\", by the mirror" },
-                { text = "the table itself", sub = "holds only x and y" }
-            }
+                { text = "kind", sub = '"point", by the mirror' },
+                { text = "the table itself", sub = "holds only x and y" },
+            },
         },
         {
             title = "The family of houses",
@@ -1658,9 +1918,9 @@ Levels[#Levels + 1] = {
             boxes = {
                 { text = "Ashford", sub = "the base house" },
                 { text = "thatch", sub = "the child's own roof" },
-                { text = "roses", sub = "the grandchild's garden" }
-            }
-        }
+                { text = "roses", sub = "the grandchild's garden" },
+            },
+        },
     },
     contract = [[
 make_point(x, y) -> point
@@ -1734,7 +1994,7 @@ end
             run = function(env)
                 local p = env.make_point(3, -2)
                 return p.x == 3 and p.y == -2 and rawget(p, "x") == 3
-            end
+            end,
         },
         {
             id = "v2",
@@ -1745,7 +2005,7 @@ end
                 local b = env.make_point(3, 4)
                 local s = a + b
                 return s.x == 4 and s.y == 6 and a.x == 1 and a.y == 2
-            end
+            end,
         },
         {
             id = "v3",
@@ -1755,7 +2015,7 @@ end
                 local d = env.make_point(5, 5) - env.make_point(2, 3)
                 local n = -env.make_point(2, -3)
                 return d.x == 3 and d.y == 2 and n.x == -2 and n.y == 3
-            end
+            end,
         },
         {
             id = "v4",
@@ -1764,7 +2024,7 @@ end
             run = function(env)
                 local p = env.make_point(3, -2)
                 return tostring(p) == "point(3, -2)" and p:length2() == 13
-            end
+            end,
         },
         {
             id = "v5",
@@ -1772,7 +2032,7 @@ end
             say = "Points are equal when both coordinates match.",
             run = function(env)
                 return env.make_point(1, 2) == env.make_point(1, 2) and env.make_point(1, 2) ~= env.make_point(1, 3)
-            end
+            end,
         },
         {
             id = "v6",
@@ -1780,8 +2040,12 @@ end
             say = "The family of houses shares fields up the chain.",
             run = function(env)
                 local base, child, grandchild = env.make_family()
-                return base.house_name == "Ashford" and child.roof == "thatch" and base.roof == "slate" and grandchild.garden == "roses" and grandchild:introduce() == "Ashford house, thatch roof"
-            end
+                return base.house_name == "Ashford"
+                    and child.roof == "thatch"
+                    and base.roof == "slate"
+                    and grandchild.garden == "roses"
+                    and grandchild:introduce() == "Ashford house, thatch roof"
+            end,
         },
         {
             id = "a1",
@@ -1790,7 +2054,7 @@ end
             run = function(env)
                 local p = env.make_point(1, 1)
                 return p.kind == "point" and rawget(p, "kind") == nil
-            end
+            end,
         },
         {
             id = "a2",
@@ -1799,7 +2063,7 @@ end
             run = function(env)
                 local p = env.make_point(1, 1)
                 return env.raw_kind(p) == nil
-            end
+            end,
         },
         {
             id = "a3",
@@ -1807,7 +2071,7 @@ end
             say = "Every point shares one metatable.",
             run = function(env)
                 return getmetatable(env.make_point(1, 1)) == getmetatable(env.make_point(2, 2))
-            end
+            end,
         },
         {
             id = "a4",
@@ -1815,10 +2079,14 @@ end
             say = "A point refuses to combine with a stranger.",
             run = function(env)
                 local p = env.make_point(1, 2)
-                local ok1, err1 = pcall(function() return p + 5 end)
-                local ok2 = pcall(function() return p + {} end)
+                local ok1, err1 = pcall(function()
+                    return p + 5
+                end)
+                local ok2 = pcall(function()
+                    return p + {}
+                end)
                 return ok1 == false and tostring(err1):find("point", 1, true) ~= nil and ok2 == false
-            end
+            end,
         },
         {
             id = "a5",
@@ -1826,8 +2094,11 @@ end
             say = "The family chain lets fields rise and fall.",
             run = function(env)
                 local base, child, grandchild = env.make_family()
-                return child.house_name == "Ashford" and rawget(child, "house_name") == nil and grandchild.house_name == "Ashford" and grandchild.roof == "thatch"
-            end
+                return child.house_name == "Ashford"
+                    and rawget(child, "house_name") == nil
+                    and grandchild.house_name == "Ashford"
+                    and grandchild.roof == "thatch"
+            end,
         },
         {
             id = "a6",
@@ -1839,14 +2110,14 @@ end
                 local shadowed = child.floors == 3 and base.floors == 1
                 child.floors = nil
                 return shadowed and child.floors == 1
-            end
-        }
+            end,
+        },
     },
     hints = {
         "one local metatable, set on every point in make_point; __index is a table holding kind and length2.",
         "a metamethod that receives a stranger must refuse: check getmetatable(other) against the shared mirror before combining.",
-        "the family is chained, not copied: setmetatable(child, { __index = base }); a write lands on the child itself, and setting it to nil lets the parent's field show through again."
-    }
+        "the family is chained, not copied: setmetatable(child, { __index = base }); a write lands on the child itself, and setting it to nil lets the parent's field show through again.",
+    },
 }
 
 -- Domain 4 entry: d4l2 - The Doorkeeper
@@ -1870,7 +2141,7 @@ Levels[#Levels + 1] = {
         "",
         "Keep the door, Apprentice. What the doorkeeper",
         "refuses, he refuses by name — and what the ledger",
-        "holds, it holds for every later hand on the road."
+        "holds, it holds for every later hand on the road.",
     },
     demo = {
         {
@@ -1878,40 +2149,40 @@ Levels[#Levels + 1] = {
                 "The proxy at the door: the record the world",
                 "touches is empty; the store lives in an",
                 "upvalue of its making; every read and write",
-                "passes the doorkeeper."
+                "passes the doorkeeper.",
             },
             title = "The proxy at the door",
             boxes = {
                 { text = "the proxy", sub = "empty, on show" },
-                { text = "the store", sub = "an upvalue, unshown" }
-            }
+                { text = "the store", sub = "an upvalue, unshown" },
+            },
         },
         {
             lines = {
                 "Refusals with names: an undeclared field,",
                 "or a declared field given the wrong kind of",
                 "value, is refused by an error object that",
-                "names the field and the rule."
+                "names the field and the rule.",
             },
             title = "Refusals with names",
             boxes = {
                 { text = "err.field", sub = "who was refused" },
-                { text = "err.rule", sub = "the rule spoken" }
-            }
+                { text = "err.rule", sub = "the rule spoken" },
+            },
         },
         {
             lines = {
                 "The sealed ledger: the road's constants sit",
                 "under a mirror that refuses every write,",
                 "and the mirror itself is locked: getmetatable",
-                "answers a seal, not the table."
+                "answers a seal, not the table.",
             },
             title = "The sealed ledger",
             boxes = {
                 { text = "CHAIN_MAX", sub = "8, unmoved" },
-                { text = "__metatable", sub = "the seal itself" }
-            }
-        }
+                { text = "__metatable", sub = "the seal itself" },
+            },
+        },
     },
     contract = [[
 make_record() -> record (a proxy)
@@ -1970,7 +2241,7 @@ Constants = {
                 r.seat = 4
                 r.lamp = false
                 return r.name == "Ada" and r.seat == 4 and r.lamp == false
-            end
+            end,
         },
         {
             id = "v2",
@@ -1979,7 +2250,7 @@ Constants = {
             run = function(env)
                 local r = env.make_record()
                 return r.name == nil and r.seat == nil and r.secret == nil
-            end
+            end,
         },
         {
             id = "v3",
@@ -1990,23 +2261,28 @@ Constants = {
                 r.seat = 4
                 r.seat = 7
                 return r.seat == 7
-            end
+            end,
         },
         {
             id = "v4",
             kind = "validation",
             say = "The ledger's bounds read as published: CHAIN_MAX 8, HANDLER_MAX 8, STEP_MAX 200000, DOMAIN_COUNT 14.",
             run = function(env)
-                return env.Constants.CHAIN_MAX == 8 and env.Constants.HANDLER_MAX == 8 and env.Constants.STEP_MAX == 200000 and env.Constants.DOMAIN_COUNT == 14
-            end
+                return env.Constants.CHAIN_MAX == 8
+                    and env.Constants.HANDLER_MAX == 8
+                    and env.Constants.STEP_MAX == 200000
+                    and env.Constants.DOMAIN_COUNT == 14
+            end,
         },
         {
             id = "v5",
             kind = "validation",
             say = "The ledger's names read as published: the road's name and the census of types.",
             run = function(env)
-                return env.Constants.ROAD_NAME == "The Old Tongue" and env.Constants.TYPE_CENSUS == "nil, boolean, number, string, function, table, userdata, thread"
-            end
+                return env.Constants.ROAD_NAME == "The Old Tongue"
+                    and env.Constants.TYPE_CENSUS
+                        == "nil, boolean, number, string, function, table, userdata, thread"
+            end,
         },
         {
             id = "a1",
@@ -2014,9 +2290,11 @@ Constants = {
             say = "An undeclared field is refused by an error object naming the field and the rule.",
             run = function(env)
                 local r = env.make_record()
-                local ok, err = pcall(function() r.secret = 1 end)
+                local ok, err = pcall(function()
+                    r.secret = 1
+                end)
                 return ok == false and type(err) == "table" and err.field == "secret" and err.rule == "undeclared field"
-            end
+            end,
         },
         {
             id = "a2",
@@ -2024,11 +2302,25 @@ Constants = {
             say = "A declared field given the wrong kind of value is refused, naming the field and the kind it keeps.",
             run = function(env)
                 local r = env.make_record()
-                local ok1, e1 = pcall(function() r.seat = "four" end)
-                local ok2, e2 = pcall(function() r.name = 5 end)
-                local ok3, e3 = pcall(function() r.lamp = 1 end)
-                return ok1 == false and e1.field == "seat" and e1.rule:find("integer", 1, true) ~= nil and ok2 == false and e2.field == "name" and e2.rule:find("string", 1, true) ~= nil and ok3 == false and e3.field == "lamp" and e3.rule:find("boolean", 1, true) ~= nil
-            end
+                local ok1, e1 = pcall(function()
+                    r.seat = "four"
+                end)
+                local ok2, e2 = pcall(function()
+                    r.name = 5
+                end)
+                local ok3, e3 = pcall(function()
+                    r.lamp = 1
+                end)
+                return ok1 == false
+                    and e1.field == "seat"
+                    and e1.rule:find("integer", 1, true) ~= nil
+                    and ok2 == false
+                    and e2.field == "name"
+                    and e2.rule:find("string", 1, true) ~= nil
+                    and ok3 == false
+                    and e3.field == "lamp"
+                    and e3.rule:find("boolean", 1, true) ~= nil
+            end,
         },
         {
             id = "a3",
@@ -2038,7 +2330,7 @@ Constants = {
                 local r = env.make_record()
                 r.seat = 4
                 return rawget(r, "seat") == nil and next(r) == nil
-            end
+            end,
         },
         {
             id = "a4",
@@ -2047,9 +2339,11 @@ Constants = {
             run = function(env)
                 local r = env.make_record()
                 r.seat = 4
-                pcall(function() r.seat = "x" end)
+                pcall(function()
+                    r.seat = "x"
+                end)
                 return r.seat == 4 and r.secret == nil
-            end
+            end,
         },
         {
             id = "a5",
@@ -2060,25 +2354,33 @@ Constants = {
                 local b = env.make_record()
                 a.name = "Ada"
                 return b.name == nil and a.name == "Ada"
-            end
+            end,
         },
         {
             id = "a6",
             kind = "adversarial",
             say = "The ledger refuses every write and every new mirror, and its seal answers for its metatable.",
             run = function(env)
-                local ok1 = pcall(function() env.Constants.CHAIN_MAX = 9 end)
-                local ok2 = pcall(function() env.Constants.NEW = 1 end)
+                local ok1 = pcall(function()
+                    env.Constants.CHAIN_MAX = 9
+                end)
+                local ok2 = pcall(function()
+                    env.Constants.NEW = 1
+                end)
                 local ok3 = pcall(setmetatable, env.Constants, {})
-                return ok1 == false and ok2 == false and ok3 == false and env.Constants.CHAIN_MAX == 8 and getmetatable(env.Constants) == "the ledger is sealed"
-            end
-        }
+                return ok1 == false
+                    and ok2 == false
+                    and ok3 == false
+                    and env.Constants.CHAIN_MAX == 8
+                    and getmetatable(env.Constants) == "the ledger is sealed"
+            end,
+        },
     },
     hints = {
         "The proxy is an empty table; its __index and __newindex are functions closing over a local store and a local declared-fields table.",
         "Refuse by raising: error({ field = name, rule = ... }, 2) — level 2 blames the caller's line, and the object carries the field and the rule.",
-        "A read-only table is a proxy too, or a table whose metatable's __newindex always errors; __metatable = \"the ledger is sealed\" locks the mirror itself."
-    }
+        'A read-only table is a proxy too, or a table whose metatable\'s __newindex always errors; __metatable = "the ledger is sealed" locks the mirror itself.',
+    },
 }
 
 -- Domain 4 entry: The Class Foundry
@@ -2099,7 +2401,7 @@ Levels[#Levels + 1] = {
         "— the road eats its own cooking — and its",
         "first lesson is the classic trap: state",
         "cast onto the class is shared by every",
-        "instance it ever makes."
+        "instance it ever makes.",
     },
     demo = {
         {
@@ -2110,12 +2412,12 @@ Levels[#Levels + 1] = {
                 "class's mirror is its parent; method",
                 "lookup walks the chain, and : is",
                 "sugar over an explicit first",
-                "argument."
+                "argument.",
             },
             boxes = {
                 { text = "define_class", sub = "the casting" },
-                { text = "is_a", sub = "the walk up" }
-            }
+                { text = "is_a", sub = "the walk up" },
+            },
         },
         {
             title = "The trap, named",
@@ -2123,13 +2425,13 @@ Levels[#Levels + 1] = {
                 "State defined on the class table is",
                 "one state for every instance; state",
                 "belongs on instances, minted per",
-                "instance at construction."
+                "instance at construction.",
             },
             boxes = {
                 { text = "on the class", sub = "shared by all" },
-                { text = "on the instance", sub = "its own" }
-            }
-        }
+                { text = "on the instance", sub = "its own" },
+            },
+        },
     },
     contract = [[Constants -> a sealed ledger (as the Doorkeeper
   keeps it) holding CHAIN_MAX = 8: the deepest
@@ -2212,42 +2514,135 @@ GrandHouse = define_class("GrandHouse", TallHouse)
 ]],
     provides = { "Constants", "define_class", "is_a", "House", "TallHouse", "GrandHouse" },
     tests = {
-        { id = "v1", kind = "validation", say = "A house built with two rooms keeps them, and labels itself a house.", run = function(env)
-            local h = env.House:new({ rooms = 2 }); return h.rooms == 2 and h:label() == "house"
-        end },
-        { id = "v2", kind = "validation", say = "A tall house labels itself tall, and greets by its own label.", run = function(env)
-            local h = env.TallHouse:new({}); return h:label() == "tall house" and h:greet() == "greetings from the tall house"
-        end },
-        { id = "v3", kind = "validation", say = "A grand house inherits the tall label, and is_a walks all three generations.", run = function(env)
-            local g = env.GrandHouse:new({}); return g:label() == "tall house" and env.is_a(g, env.House) and env.is_a(g, env.TallHouse) and env.is_a(g, env.GrandHouse)
-        end },
-        { id = "v4", kind = "validation", say = "A method defined on a parent answers for a child class's instance.", run = function(env)
-            local C = env.define_class("Box"); C.count = function(self) return self.n or 0 end; local D = env.define_class("BigBox", C); return C:new({ n = 7 }):count() == 7 and D:new({ n = 1 }):count() == 1
-        end },
-        { id = "a1", kind = "adversarial", say = "Two houses visited apart keep apart counts, and the class table stays clean.", run = function(env)
-            local a = env.House:new({}); local b = env.House:new({}); a:visit(); a:visit(); b:visit(); return a.visits == 2 and b.visits == 1 and env.House.visits == nil
-        end },
-        { id = "a2", kind = "adversarial", say = "is_a refuses what is not there: a parent is not its child, and strangers are not houses.", run = function(env)
-            return env.is_a(env.House:new({}), env.TallHouse) == false and env.is_a({}, env.House) == false and env.is_a("x", env.House) == false
-        end },
-        { id = "a3", kind = "adversarial", say = "Eight castings stand; the ninth, past CHAIN_MAX, is refused.", run = function(env)
-            local parent = nil; local ok = true; for i = 1, 8 do parent = env.define_class("Chain" .. i, parent); if parent == nil then ok = false end end; local too_deep, err = env.define_class("Chain9", parent); return ok and too_deep == nil and type(err) == "string"
-        end },
-        { id = "a4", kind = "adversarial", say = "The foundry refuses a nameless casting and a parent it did not cast.", run = function(env)
-            local c1, e1 = env.define_class(5); local c2, e2 = env.define_class("X", {}); local c3, e3 = env.define_class("Y", "House"); return c1 == nil and type(e1) == "string" and c2 == nil and type(e2) == "string" and c3 == nil and type(e3) == "string"
-        end },
-        { id = "a5", kind = "adversarial", say = "A field written on one instance moves neither its sibling nor its class.", run = function(env)
-            local a = env.House:new({ rooms = 2 }); local b = env.House:new({ rooms = 3 }); a.rooms = 9; return b.rooms == 3 and env.House.rooms == nil
-        end },
-        { id = "a6", kind = "adversarial", say = "The foundry's ledger is sealed: CHAIN_MAX reads 8 and no write moves it.", run = function(env)
-            local ok = pcall(function() env.Constants.CHAIN_MAX = 9 end); return env.Constants.CHAIN_MAX == 8 and ok == false and getmetatable(env.Constants) == "the ledger is sealed"
-        end }
+        {
+            id = "v1",
+            kind = "validation",
+            say = "A house built with two rooms keeps them, and labels itself a house.",
+            run = function(env)
+                local h = env.House:new({ rooms = 2 })
+                return h.rooms == 2 and h:label() == "house"
+            end,
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "A tall house labels itself tall, and greets by its own label.",
+            run = function(env)
+                local h = env.TallHouse:new({})
+                return h:label() == "tall house" and h:greet() == "greetings from the tall house"
+            end,
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "A grand house inherits the tall label, and is_a walks all three generations.",
+            run = function(env)
+                local g = env.GrandHouse:new({})
+                return g:label() == "tall house"
+                    and env.is_a(g, env.House)
+                    and env.is_a(g, env.TallHouse)
+                    and env.is_a(g, env.GrandHouse)
+            end,
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "A method defined on a parent answers for a child class's instance.",
+            run = function(env)
+                local C = env.define_class("Box")
+                C.count = function(self)
+                    return self.n or 0
+                end
+                local D = env.define_class("BigBox", C)
+                return C:new({ n = 7 }):count() == 7 and D:new({ n = 1 }):count() == 1
+            end,
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "Two houses visited apart keep apart counts, and the class table stays clean.",
+            run = function(env)
+                local a = env.House:new({})
+                local b = env.House:new({})
+                a:visit()
+                a:visit()
+                b:visit()
+                return a.visits == 2 and b.visits == 1 and env.House.visits == nil
+            end,
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "is_a refuses what is not there: a parent is not its child, and strangers are not houses.",
+            run = function(env)
+                return env.is_a(env.House:new({}), env.TallHouse) == false
+                    and env.is_a({}, env.House) == false
+                    and env.is_a("x", env.House) == false
+            end,
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "Eight castings stand; the ninth, past CHAIN_MAX, is refused.",
+            run = function(env)
+                local parent = nil
+                local ok = true
+                for i = 1, 8 do
+                    parent = env.define_class("Chain" .. i, parent)
+                    if parent == nil then
+                        ok = false
+                    end
+                end
+                local too_deep, err = env.define_class("Chain9", parent)
+                return ok and too_deep == nil and type(err) == "string"
+            end,
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "The foundry refuses a nameless casting and a parent it did not cast.",
+            run = function(env)
+                local c1, e1 = env.define_class(5)
+                local c2, e2 = env.define_class("X", {})
+                local c3, e3 = env.define_class("Y", "House")
+                return c1 == nil
+                    and type(e1) == "string"
+                    and c2 == nil
+                    and type(e2) == "string"
+                    and c3 == nil
+                    and type(e3) == "string"
+            end,
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "A field written on one instance moves neither its sibling nor its class.",
+            run = function(env)
+                local a = env.House:new({ rooms = 2 })
+                local b = env.House:new({ rooms = 3 })
+                a.rooms = 9
+                return b.rooms == 3 and env.House.rooms == nil
+            end,
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "The foundry's ledger is sealed: CHAIN_MAX reads 8 and no write moves it.",
+            run = function(env)
+                local ok = pcall(function()
+                    env.Constants.CHAIN_MAX = 9
+                end)
+                return env.Constants.CHAIN_MAX == 8
+                    and ok == false
+                    and getmetatable(env.Constants) == "the ledger is sealed"
+            end,
+        },
     },
     hints = {
         "a class is a table whose metatable's __index is its parent; an instance is a table whose metatable's __index is its class; is_a walks the parent fields, bounded by CHAIN_MAX.",
         "new copies init onto the fresh instance table and nowhere else; a method that counts must count on self, never on the class it was found on.",
-        "keep a local registry of the classes this foundry cast, so a stranger table cannot pass itself off as a parent."
-    }
+        "keep a local registry of the classes this foundry cast, so a stranger table cannot pass itself off as a parent.",
+    },
 }
 
 -- Domain 5 — Iterators & the generic for. Kept by the
@@ -2277,7 +2672,7 @@ Levels[#Levels + 1] = {
         "",
         "Take up the Guest Ledger — the first loot of this road —",
         "and learn its walks: forward, backward, and by lamplight,",
-        "each written by hand before it is trusted to the loop."
+        "each written by hand before it is trusted to the loop.",
     },
     demo = {
         {
@@ -2287,13 +2682,13 @@ Levels[#Levels + 1] = {
                 "the iterator function, the invariant state, and the",
                 "control variable. On this road the control is lent,",
                 "never owned — a body that needs a cursor of its own",
-                "declares a local inside the loop."
+                "declares a local inside the loop.",
             },
             boxes = {
                 { text = "walk_step", sub = "iterator function" },
                 { text = "ledger", sub = "invariant state" },
-                { text = "control", sub = "lent value" }
-            }
+                { text = "control", sub = "lent value" },
+            },
         },
         {
             title = "By hand",
@@ -2301,13 +2696,13 @@ Levels[#Levels + 1] = {
                 "Written out by hand — a while-true loop holding the",
                 "iterator, the state, and the control in plain sight —",
                 "the walk agrees with the generic for step for step.",
-                "A step-tracer records both, and the traces are one."
+                "A step-tracer records both, and the traces are one.",
             },
             boxes = {
                 { text = "while true do", sub = "loop" },
                 { text = "local state, control", sub = "explicit state" },
-                { text = "step(state, control)", sub = "protocol step" }
-            }
+                { text = "step(state, control)", sub = "protocol step" },
+            },
         },
         {
             title = "The Ferryman's Ledger",
@@ -2315,14 +2710,14 @@ Levels[#Levels + 1] = {
                 "A stateless step carries everything in its state and",
                 "allocates nothing per journey: one shared function,",
                 "the ledger itself as the state. Its walks run",
-                "forward, in reverse, and filtered to lamplit guests."
+                "forward, in reverse, and filtered to lamplit guests.",
             },
             boxes = {
                 { text = "ledger_forward", sub = "forward walk" },
                 { text = "ledger_reverse", sub = "reverse walk" },
-                { text = "ledger_lit", sub = "filtered walk" }
-            }
-        }
+                { text = "ledger_lit", sub = "filtered walk" },
+            },
+        },
     },
     contract = [[
 A ledger is an array of entries { name = <string>, seat = <number>, lamp = <boolean> }.
@@ -2435,7 +2830,7 @@ end
         "trace_hand",
         "ledger_forward",
         "ledger_reverse",
-        "ledger_lit"
+        "ledger_lit",
     },
     tests = {
         {
@@ -2446,10 +2841,10 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 return env.trace_for(ledger) == "1:Ada,2:Wren,3:Cy"
-            end
+            end,
         },
         {
             id = "v2",
@@ -2459,18 +2854,23 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 local rec1, rec2 = {}, {}
-                local function record1(idx, name) table.insert(rec1, idx .. ":" .. name) end
-                local function record2(idx, name) table.insert(rec2, idx .. ":" .. name) end
+                local function record1(idx, name)
+                    table.insert(rec1, idx .. ":" .. name)
+                end
+                local function record2(idx, name)
+                    table.insert(rec2, idx .. ":" .. name)
+                end
                 local t1 = env.trace_for(ledger, record1)
                 local t2 = env.trace_hand(ledger, record2)
                 local expected = { "1:Ada", "2:Wren", "3:Cy" }
-                return t1 == t2 and t1 == "1:Ada,2:Wren,3:Cy" and
-                       table.concat(rec1, ",") == table.concat(expected, ",") and
-                       table.concat(rec2, ",") == table.concat(expected, ",")
-            end
+                return t1 == t2
+                    and t1 == "1:Ada,2:Wren,3:Cy"
+                    and table.concat(rec1, ",") == table.concat(expected, ",")
+                    and table.concat(rec2, ",") == table.concat(expected, ",")
+            end,
         },
         {
             id = "v3",
@@ -2480,14 +2880,14 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 local names = {}
                 for control, entry in env.ledger_forward(ledger) do
                     table.insert(names, entry.name)
                 end
                 return table.concat(names, ",") == "Ada,Wren,Cy"
-            end
+            end,
         },
         {
             id = "v4",
@@ -2497,14 +2897,14 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 local names = {}
                 for control, entry in env.ledger_reverse(ledger) do
                     table.insert(names, entry.name)
                 end
                 return table.concat(names, ",") == "Cy,Wren,Ada"
-            end
+            end,
         },
         {
             id = "v5",
@@ -2514,14 +2914,14 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 local names = {}
                 for control, entry in env.ledger_lit(ledger) do
                     table.insert(names, entry.name)
                 end
                 return table.concat(names, ",") == "Ada,Wren"
-            end
+            end,
         },
         {
             id = "v6",
@@ -2531,13 +2931,12 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 local next_control, entry = env.walk_step(ledger, 0)
                 local next_control2, entry2 = env.walk_step(ledger, 1)
-                return next_control == 1 and entry.name == "Ada" and
-                       next_control2 == 2 and entry2.name == "Wren"
-            end
+                return next_control == 1 and entry.name == "Ada" and next_control2 == 2 and entry2.name == "Wren"
+            end,
         },
         {
             id = "a1",
@@ -2545,15 +2944,16 @@ end
             say = "An empty ledger traces empty in both forms, and its forward walk yields nothing at all.",
             run = function(env)
                 local ledger = {}
-                return env.trace_for(ledger) == "" and env.trace_hand(ledger) == "" and
-                       (function()
-                           local count = 0
-                           for control, entry in env.ledger_forward(ledger) do
-                               count = count + 1
-                           end
-                           return count == 0
-                       end)()
-            end
+                return env.trace_for(ledger) == ""
+                    and env.trace_hand(ledger) == ""
+                    and (function()
+                        local count = 0
+                        for control, entry in env.ledger_forward(ledger) do
+                            count = count + 1
+                        end
+                        return count == 0
+                    end)()
+            end,
         },
         {
             id = "a2",
@@ -2563,28 +2963,30 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 local next_control, entry = env.walk_step(ledger, 10)
                 local next_control2, entry2 = env.walk_step(ledger, 10)
-                return next_control == nil and entry == nil and
-                       next_control2 == nil and entry2 == nil
-            end
+                return next_control == nil and entry == nil and next_control2 == nil and entry2 == nil
+            end,
         },
         {
             id = "a3",
             kind = "adversarial",
             say = "The factories allocate once: forward returns one shared step and the ledger itself as state, and reverse likewise shares its step.",
             run = function(env)
-                local ledger_a = {{ name = "A", seat = 1, lamp = true }}
-                local ledger_b = {{ name = "B", seat = 2, lamp = true }}
+                local ledger_a = { { name = "A", seat = 1, lamp = true } }
+                local ledger_b = { { name = "B", seat = 2, lamp = true } }
                 local step_a, state_a, _ = env.ledger_forward(ledger_a)
                 local step_b, state_b, _ = env.ledger_forward(ledger_b)
                 local step_rev_a, state_rev, _ = env.ledger_reverse(ledger_a)
                 local step_rev_b = env.ledger_reverse(ledger_b)
-                return step_a == step_b and step_rev_a == step_rev_b and
-                       state_a == ledger_a and state_b == ledger_b and state_rev == ledger_a
-            end
+                return step_a == step_b
+                    and step_rev_a == step_rev_b
+                    and state_a == ledger_a
+                    and state_b == ledger_b
+                    and state_rev == ledger_a
+            end,
         },
         {
             id = "a4",
@@ -2594,27 +2996,27 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 local original = {
                     name = { ledger[1].name, ledger[2].name, ledger[3].name },
                     seat = { ledger[1].seat, ledger[2].seat, ledger[3].seat },
                     lamp = { ledger[1].lamp, ledger[2].lamp, ledger[3].lamp },
-                    count = #ledger
+                    count = #ledger,
                 }
                 env.trace_for(ledger)
                 env.trace_hand(ledger)
-                return ledger[1].name == original.name[1] and
-                       ledger[1].seat == original.seat[1] and
-                       ledger[1].lamp == original.lamp[1] and
-                       ledger[2].name == original.name[2] and
-                       ledger[2].seat == original.seat[2] and
-                       ledger[2].lamp == original.lamp[2] and
-                       ledger[3].name == original.name[3] and
-                       ledger[3].seat == original.seat[3] and
-                       ledger[3].lamp == original.lamp[3] and
-                       #ledger == original.count
-            end
+                return ledger[1].name == original.name[1]
+                    and ledger[1].seat == original.seat[1]
+                    and ledger[1].lamp == original.lamp[1]
+                    and ledger[2].name == original.name[2]
+                    and ledger[2].seat == original.seat[2]
+                    and ledger[2].lamp == original.lamp[2]
+                    and ledger[3].name == original.name[3]
+                    and ledger[3].seat == original.seat[3]
+                    and ledger[3].lamp == original.lamp[3]
+                    and #ledger == original.count
+            end,
         },
         {
             id = "a5",
@@ -2624,11 +3026,11 @@ end
                 local ledger = {
                     { name = "Ada", seat = 4, lamp = true },
                     { name = "Wren", seat = 7, lamp = true },
-                    { name = "Cy", seat = 2, lamp = false }
+                    { name = "Cy", seat = 2, lamp = false },
                 }
                 local next_control, entry = env.walk_step(ledger, 99)
                 return next_control == nil and entry == nil
-            end
+            end,
         },
         {
             id = "a6",
@@ -2638,21 +3040,21 @@ end
                 local ledger = {
                     { name = "Dark1", seat = 1, lamp = false },
                     { name = "Lit", seat = 2, lamp = true },
-                    { name = "Dark2", seat = 3, lamp = false }
+                    { name = "Dark2", seat = 3, lamp = false },
                 }
                 local names = {}
                 for control, entry in env.ledger_lit(ledger) do
                     table.insert(names, entry.name)
                 end
                 return table.concat(names, ",") == "Lit"
-            end
-        }
+            end,
+        },
     },
     hints = {
         "trace_hand holds the triple in three locals — iterator, state, control — and lets the step's own answer move the control; it never reads the ledger itself.",
         "the reverse step counts down from #ledger + 1: each call answers control - 1 and that entry, and answers nil below 1.",
-        "one local step function per walk, defined once at the program's top: the factories return that same function every time, with the ledger itself as the state."
-    }
+        "one local step function per walk, defined once at the program's top: the factories return that same function every time, with the ledger itself as the state.",
+    },
 }
 
 -- Domain 5 entry d5l2: Windows and Chunks / The Deep Walk
@@ -2692,8 +3094,8 @@ Levels[#Levels + 1] = {
             boxes = {
                 { text = "{1, 2, 3}", sub = "the first window" },
                 { text = "{2, 3, 4}", sub = "slid by one" },
-                { text = "YIELD_MAX", sub = "the stated length" }
-            }
+                { text = "YIELD_MAX", sub = "the stated length" },
+            },
         },
         {
             title = "Chunks that march",
@@ -2705,8 +3107,8 @@ Levels[#Levels + 1] = {
             boxes = {
                 { text = "{1, 2}", sub = "the first chunk" },
                 { text = "{3, 4}", sub = "the second" },
-                { text = "{5}", sub = "the short final chunk" }
-            }
+                { text = "{5}", sub = "the short final chunk" },
+            },
         },
         {
             title = "The deep walk",
@@ -2718,9 +3120,9 @@ Levels[#Levels + 1] = {
             boxes = {
                 { text = "root", sub = "yielded first" },
                 { text = "children", sub = "in their order" },
-                { text = "coroutine", sub = "the walking thread" }
-            }
-        }
+                { text = "coroutine", sub = "the walking thread" },
+            },
+        },
     },
     contract = [[
 YIELD_MAX -> 128, the stated length of every journey in
@@ -2839,7 +3241,7 @@ end
                     got[#got + 1] = table.concat(w, ",")
                 end
                 return table.concat(got, ";") == "1,2,3;2,3,4;3,4,5"
-            end
+            end,
         },
         {
             id = "v2",
@@ -2851,7 +3253,7 @@ end
                     got[#got + 1] = table.concat(w, ",")
                 end
                 return #got == 1 and got[1] == "7,8"
-            end
+            end,
         },
         {
             id = "v3",
@@ -2863,21 +3265,26 @@ end
                     got[#got + 1] = table.concat(c, ",")
                 end
                 return table.concat(got, ";") == "1,2;3,4;5"
-            end
+            end,
         },
         {
             id = "v4",
             kind = "validation",
             say = "The deep walk visits a node before its children, and children in their order.",
             run = function(env)
-                local tree = { value = "root", children = {
-                    { value = "ash", children = { { value = "ash-leaf" } } },
-                    { value = "birch" },
-                } }
+                local tree = {
+                    value = "root",
+                    children = {
+                        { value = "ash", children = { { value = "ash-leaf" } } },
+                        { value = "birch" },
+                    },
+                }
                 local got = {}
-                for v in env.deep_walk(tree) do got[#got + 1] = v end
+                for v in env.deep_walk(tree) do
+                    got[#got + 1] = v
+                end
                 return table.concat(got, ",") == "root,ash,ash-leaf,birch"
-            end
+            end,
         },
         {
             id = "v5",
@@ -2885,13 +3292,23 @@ end
             say = "The deep walk descends a skewed tree in order, forty deep.",
             run = function(env)
                 local node = { value = 40 }
-                for i = 39, 1, -1 do node = { value = i, children = { node } } end
+                for i = 39, 1, -1 do
+                    node = { value = i, children = { node } }
+                end
                 local got = {}
-                for v in env.deep_walk(node) do got[#got + 1] = v end
-                if #got ~= 40 then return false end
-                for i = 1, 40 do if got[i] ~= i then return false end end
+                for v in env.deep_walk(node) do
+                    got[#got + 1] = v
+                end
+                if #got ~= 40 then
+                    return false
+                end
+                for i = 1, 40 do
+                    if got[i] ~= i then
+                        return false
+                    end
+                end
                 return true
-            end
+            end,
         },
         {
             id = "v6",
@@ -2903,7 +3320,7 @@ end
                 local second = it()
                 first[1] = 99
                 return second[1] == 2 and second[2] == 3
-            end
+            end,
         },
         {
             id = "a1",
@@ -2915,7 +3332,7 @@ end
                     got[#got + 1] = table.concat(w, ",")
                 end
                 return #got == 1 and got[1] == "1,2"
-            end
+            end,
         },
         {
             id = "a2",
@@ -2924,13 +3341,15 @@ end
             run = function(env)
                 local it = env.chunks({ 1, 2, 3, 4, 5, 6 }, 2)
                 local first = it()
-                if first == nil or first[1] ~= 1 then return false end
+                if first == nil or first[1] ~= 1 then
+                    return false
+                end
                 local got = {}
                 for c in env.chunks({ 1, 2, 3, 4, 5, 6 }, 2) do
                     got[#got + 1] = table.concat(c, ",")
                 end
                 return table.concat(got, ";") == "1,2;3,4;5,6"
-            end
+            end,
         },
         {
             id = "a3",
@@ -2938,28 +3357,37 @@ end
             say = "Asked to run past YIELD_MAX, a walk refuses: it yields exactly the stated length, then ends.",
             run = function(env)
                 local seq = {}
-                for i = 1, 200 do seq[i] = i end
+                for i = 1, 200 do
+                    seq[i] = i
+                end
                 local n = 0
-                for _ in env.windows(seq, 1) do n = n + 1 end
+                for _ in env.windows(seq, 1) do
+                    n = n + 1
+                end
                 local m = 0
-                for _ in env.chunks(seq, 1) do m = m + 1 end
-                return n == env.YIELD_MAX and m == env.YIELD_MAX
-                    and env.YIELD_MAX == 128
-            end
+                for _ in env.chunks(seq, 1) do
+                    m = m + 1
+                end
+                return n == env.YIELD_MAX and m == env.YIELD_MAX and env.YIELD_MAX == 128
+            end,
         },
         {
             id = "a4",
             kind = "adversarial",
             say = "Empty sources end at once: no window, no chunk, and a lone tree yields only itself.",
             run = function(env)
-                if env.windows({}, 2)() ~= nil then return false end
-                if env.chunks({}, 2)() ~= nil then return false end
+                if env.windows({}, 2)() ~= nil then
+                    return false
+                end
+                if env.chunks({}, 2)() ~= nil then
+                    return false
+                end
                 local got = {}
                 for v in env.deep_walk({ value = "alone" }) do
                     got[#got + 1] = v
                 end
                 return #got == 1 and got[1] == "alone"
-            end
+            end,
         },
         {
             id = "a5",
@@ -2971,13 +3399,15 @@ end
                         error("the traveller falls")
                     end
                 end)
-                if ok then return false end
+                if ok then
+                    return false
+                end
                 local got = {}
                 for c in env.chunks({ 1, 2, 3, 4 }, 2) do
                     got[#got + 1] = table.concat(c, ",")
                 end
                 return table.concat(got, ";") == "1,2;3,4"
-            end
+            end,
         },
         {
             id = "a6",
@@ -2986,16 +3416,15 @@ end
             run = function(env)
                 local w, werr = env.windows({ 1 }, 0)
                 local t, terr = env.deep_walk(nil)
-                return w == nil and type(werr) == "string"
-                    and t == nil and type(terr) == "string"
-            end
-        }
+                return w == nil and type(werr) == "string" and t == nil and type(terr) == "string"
+            end,
+        },
     },
     hints = {
         "a window ends at the sequence's edge: build it from index to the smaller of index + size - 1 and #seq, and when the window you yielded was short, the journey is over.",
         "chunks advance by size, not by one: after yielding a chunk, index = index + size.",
-        "deep_walk is coroutine.wrap over a recursive local that coroutine.yield's each value: the consumer's for pulls, the walk resumes, and nothing is gathered ahead of the pull."
-    }
+        "deep_walk is coroutine.wrap over a recursive local that coroutine.yield's each value: the consumer's for pulls, the walk resumes, and nothing is gathered ahead of the pull.",
+    },
 }
 
 -- Domain 5 entry d5l3: The Iterable Inn
@@ -3034,8 +3463,8 @@ Levels[#Levels + 1] = {
             },
             boxes = {
                 { text = "by room", sub = "for reports" },
-                { text = "by arrival", sub = "for operations" }
-            }
+                { text = "by arrival", sub = "for operations" },
+            },
         },
         {
             title = "A walk sees a standing house",
@@ -3047,9 +3476,9 @@ Levels[#Levels + 1] = {
             },
             boxes = {
                 { text = "snapshot", sub = "taken at the mint" },
-                { text = "next walk", sub = "sees the new house" }
-            }
-        }
+                { text = "next walk", sub = "sees the new house" },
+            },
+        },
     },
     contract = [[
 Iterable — the allocation library with its iteration
@@ -3225,14 +3654,19 @@ end
             say = "Rooms are let from the door and the report walks them in order, with the count kept.",
             run = function(env)
                 local inn = env.Iterable.new(3)
-                if inn == nil then return false end
+                if inn == nil then
+                    return false
+                end
                 local r1 = inn:allocate("Ada")
                 local r2 = inn:allocate("Wren")
                 local r3 = inn:allocate("Cy")
-                return r1 == 1 and r2 == 2 and r3 == 3 and inn:count() == 3
+                return r1 == 1
+                    and r2 == 2
+                    and r3 == 3
+                    and inn:count() == 3
                     and inn:room_of("Wren") == 2
                     and inn:report() == "room 1: Ada\nroom 2: Wren\nroom 3: Cy\noccupied 3 of 3"
-            end
+            end,
         },
         {
             id = "v2",
@@ -3240,14 +3674,19 @@ end
             say = "The two orders are distinct on the same house: by room, the report's order; by arrival, the house's history.",
             run = function(env)
                 local inn = env.Iterable.adopt(3, { [1] = "Ada", [3] = "Cy" })
-                if inn == nil then return false end
+                if inn == nil then
+                    return false
+                end
                 inn:allocate("Wren")
                 local sorted, alloc = {}, {}
-                for _, name in inn:each_sorted() do sorted[#sorted + 1] = name end
-                for _, name in inn:each_alloc() do alloc[#alloc + 1] = name end
-                return table.concat(sorted, ",") == "Ada,Wren,Cy"
-                    and table.concat(alloc, ",") == "Ada,Cy,Wren"
-            end
+                for _, name in inn:each_sorted() do
+                    sorted[#sorted + 1] = name
+                end
+                for _, name in inn:each_alloc() do
+                    alloc[#alloc + 1] = name
+                end
+                return table.concat(sorted, ",") == "Ada,Wren,Cy" and table.concat(alloc, ",") == "Ada,Cy,Wren"
+            end,
         },
         {
             id = "v3",
@@ -3260,13 +3699,18 @@ end
                 plan[2] = "Wren"
                 plan[1] = "Ada"
                 local b = env.Iterable.adopt(4, plan)
-                if a == nil or b == nil then return false end
+                if a == nil or b == nil then
+                    return false
+                end
                 local wa, wb = {}, {}
-                for _, name in a:each_sorted() do wa[#wa + 1] = name end
-                for _, name in b:each_sorted() do wb[#wb + 1] = name end
-                return a:report() == b:report()
-                    and table.concat(wa, ",") == table.concat(wb, ",")
-            end
+                for _, name in a:each_sorted() do
+                    wa[#wa + 1] = name
+                end
+                for _, name in b:each_sorted() do
+                    wb[#wb + 1] = name
+                end
+                return a:report() == b:report() and table.concat(wa, ",") == table.concat(wb, ",")
+            end,
         },
         {
             id = "v4",
@@ -3274,17 +3718,20 @@ end
             say = "The allocation walk follows history through a freeing and a new letting.",
             run = function(env)
                 local inn = env.Iterable.new(4)
-                inn:allocate("Ada"); inn:allocate("Wren"); inn:allocate("Cy")
+                inn:allocate("Ada")
+                inn:allocate("Wren")
+                inn:allocate("Cy")
                 inn:release(2)
                 inn:allocate("Di")
                 local alloc, sorted = {}, {}
-                for _, name in inn:each_alloc() do alloc[#alloc + 1] = name end
+                for _, name in inn:each_alloc() do
+                    alloc[#alloc + 1] = name
+                end
                 for room, name in inn:each_sorted() do
                     sorted[#sorted + 1] = room .. ":" .. name
                 end
-                return table.concat(alloc, ",") == "Ada,Cy,Di"
-                    and table.concat(sorted, ",") == "1:Ada,2:Di,3:Cy"
-            end
+                return table.concat(alloc, ",") == "Ada,Cy,Di" and table.concat(sorted, ",") == "1:Ada,2:Di,3:Cy"
+            end,
         },
         {
             id = "v5",
@@ -3297,7 +3744,7 @@ end
                     got[#got + 1] = room .. ":" .. name
                 end
                 return table.concat(got, ",") == "1:Ada,3:Cy"
-            end
+            end,
         },
         {
             id = "v6",
@@ -3305,9 +3752,8 @@ end
             say = "An adopted house keeps its count and answers room_of for its standing guests.",
             run = function(env)
                 local inn = env.Iterable.adopt(5, { [2] = "Bo", [5] = "Eli" })
-                return inn ~= nil and inn:count() == 2
-                    and inn:room_of("Eli") == 5 and inn:room_of("Bo") == 2
-            end
+                return inn ~= nil and inn:count() == 2 and inn:room_of("Eli") == 5 and inn:room_of("Bo") == 2
+            end,
         },
         {
             id = "a1",
@@ -3319,12 +3765,15 @@ end
                 local walk = inn:each_sorted()
                 inn:allocate("Wren")
                 local got = {}
-                for _, name in walk do got[#got + 1] = name end
+                for _, name in walk do
+                    got[#got + 1] = name
+                end
                 local fresh = {}
-                for _, name in inn:each_sorted() do fresh[#fresh + 1] = name end
-                return table.concat(got, ",") == "Ada"
-                    and table.concat(fresh, ",") == "Ada,Wren"
-            end
+                for _, name in inn:each_sorted() do
+                    fresh[#fresh + 1] = name
+                end
+                return table.concat(got, ",") == "Ada" and table.concat(fresh, ",") == "Ada,Wren"
+            end,
         },
         {
             id = "a2",
@@ -3332,13 +3781,16 @@ end
             say = "A snapshot survives a freeing: a walk minted before a room is freed still walks the house that stood.",
             run = function(env)
                 local inn = env.Iterable.new(3)
-                inn:allocate("Ada"); inn:allocate("Wren")
+                inn:allocate("Ada")
+                inn:allocate("Wren")
                 local walk = inn:each_alloc()
                 inn:release(1)
                 local got = {}
-                for _, name in walk do got[#got + 1] = name end
+                for _, name in walk do
+                    got[#got + 1] = name
+                end
                 return table.concat(got, ",") == "Ada,Wren" and inn:count() == 1
-            end
+            end,
         },
         {
             id = "a3",
@@ -3347,9 +3799,8 @@ end
             run = function(env)
                 local a, aerr = env.Iterable.adopt(3, { [1] = "Ada", [2] = "Ada" })
                 local b, berr = env.Iterable.adopt(3, { [9] = "Ada" })
-                return a == nil and type(aerr) == "string"
-                    and b == nil and type(berr) == "string"
-            end
+                return a == nil and type(aerr) == "string" and b == nil and type(berr) == "string"
+            end,
         },
         {
             id = "a4",
@@ -3362,9 +3813,8 @@ end
                 local full = inn:allocate("Wren")
                 local empty = inn:release(1)
                 local gone = inn:release(1)
-                return dup == nil and full == nil and empty == true
-                    and gone == nil and inn:count() == 0
-            end
+                return dup == nil and full == nil and empty == true and gone == nil and inn:count() == 0
+            end,
         },
         {
             id = "a5",
@@ -3376,7 +3826,7 @@ end
                 plan[1] = "Mallory"
                 plan[3] = "Extra"
                 return inn:report() == "room 1: Ada\nroom 2: Wren\noccupied 2 of 3"
-            end
+            end,
         },
         {
             id = "a6",
@@ -3385,20 +3835,22 @@ end
             run = function(env)
                 local inn = env.Iterable.new(2)
                 local n, m = 0, 0
-                for _ in inn:each_sorted() do n = n + 1 end
-                for _ in inn:each_alloc() do m = m + 1 end
-                return n == 0 and m == 0
-                    and inn:report() == "occupied 0 of 2"
-            end
-        }
+                for _ in inn:each_sorted() do
+                    n = n + 1
+                end
+                for _ in inn:each_alloc() do
+                    m = m + 1
+                end
+                return n == 0 and m == 0 and inn:report() == "occupied 0 of 2"
+            end,
+        },
     },
     hints = {
         "each_sorted walks a snapshot of rooms: copy the standing (room, name) pairs in ascending room order at the mint, then yield from the copy.",
         "each_alloc walks a snapshot of the order array: copy it at the mint, with each guest's room as it stood then.",
-        "the report is the canonical walk written out: build it from each_sorted and the kept count, so the report can never drift from the contract."
-    }
+        "the report is the canonical walk written out: build it from each_sorted and the kept count, so the report can never drift from the contract.",
+    },
 }
-
 
 -- Domain 6 entry d6l1: First Crossing / The Ferry Queue
 -- Master: The Ferryman
@@ -3424,7 +3876,7 @@ Levels[#Levels + 1] = {
         "transition. Then the river's daily work: a queue",
         "of loads between the bank and the boat, bounded,",
         "with a producer who waits by yielding — never",
-        "by spinning in place."
+        "by spinning in place.",
     },
     demo = {
         {
@@ -3433,13 +3885,13 @@ Levels[#Levels + 1] = {
                 "The producer yields its counted sequence, one",
                 "value per resume. The consumer resumes it to",
                 "exhaustion — and makes one last resume, the",
-                "one that finds the coroutine dead, and says so."
+                "one that finds the coroutine dead, and says so.",
             },
             boxes = {
                 { text = "create", sub = "a thread of control" },
                 { text = "yield", sub = "the hand-off" },
-                { text = "dead", sub = "the last report" }
-            }
+                { text = "dead", sub = "the last report" },
+            },
         },
         {
             title = "The bounded queue",
@@ -3448,14 +3900,14 @@ Levels[#Levels + 1] = {
                 "one queue between them, bounded by QUEUE_MAX.",
                 "When the queue is full the producer waits by",
                 "yielding a named signal — the step counter",
-                "proves no one spun."
+                "proves no one spun.",
             },
             boxes = {
                 { text = "source", sub = "yields the loads" },
                 { text = "queue", sub = "bounded, kept" },
-                { text = "sink", sub = "receives in order" }
-            }
-        }
+                { text = "sink", sub = "receives in order" },
+            },
+        },
     },
     contract = [[
 QUEUE_MAX is 4.
@@ -3578,9 +4030,8 @@ end
             kind = "validation",
             say = "The crossing of three is reported transition by transition, ending with the resume that finds it dead.",
             run = function(env)
-                return env.crossing_trace(3)
-                    == "yield:1:suspended,yield:2:suspended,yield:3:suspended,finished,dead"
-            end
+                return env.crossing_trace(3) == "yield:1:suspended,yield:2:suspended,yield:3:suspended,finished,dead"
+            end,
         },
         {
             id = "v2",
@@ -3588,7 +4039,7 @@ end
             say = "A crossing of one yields its single value, suspended, and then is found dead.",
             run = function(env)
                 return env.crossing_trace(1) == "yield:1:suspended,finished,dead"
-            end
+            end,
         },
         {
             id = "v3",
@@ -3597,7 +4048,7 @@ end
             run = function(env)
                 local result, steps = env.pipeline_run({ 1, 2, 3 }, 1)
                 return result == "2,4,6" and steps <= 6 * 3 + 6
-            end
+            end,
         },
         {
             id = "v4",
@@ -3606,7 +4057,7 @@ end
             run = function(env)
                 local result = env.pipeline_run({ 5 }, 4)
                 return result == "10"
-            end
+            end,
         },
         {
             id = "v5",
@@ -3615,18 +4066,19 @@ end
             run = function(env)
                 local result, steps = env.pipeline_run({}, 2)
                 return result == "" and steps <= 6
-            end
+            end,
         },
         {
             id = "v6",
             kind = "validation",
             say = "At QUEUE_MAX itself the pipeline runs five loads through, doubled and in order.",
             run = function(env)
-                if env.QUEUE_MAX ~= 4 then return false end
-                local result = env.pipeline_run({ 1, 2, 3, 4, 5 },
-                    env.QUEUE_MAX)
+                if env.QUEUE_MAX ~= 4 then
+                    return false
+                end
+                local result = env.pipeline_run({ 1, 2, 3, 4, 5 }, env.QUEUE_MAX)
                 return result == "2,4,6,8,10"
-            end
+            end,
         },
         {
             id = "a1",
@@ -3634,7 +4086,7 @@ end
             say = "A crossing of none is two reports only: finished, and then found dead, honestly and immediately.",
             run = function(env)
                 return env.crossing_trace(0) == "finished,dead"
-            end
+            end,
         },
         {
             id = "a2",
@@ -3643,19 +4095,18 @@ end
             run = function(env)
                 return env.crossing_trace(5)
                     == "yield:1:suspended,yield:2:suspended,"
-                    .. "yield:3:suspended,yield:4:suspended,"
-                    .. "yield:5:suspended,finished,dead"
-            end
+                        .. "yield:3:suspended,yield:4:suspended,"
+                        .. "yield:5:suspended,finished,dead"
+            end,
         },
         {
             id = "a3",
             kind = "adversarial",
             say = "No busy-wait: at queue size 1, eight loads cost no more than the stated linear bound in steps.",
             run = function(env)
-                local _, steps = env.pipeline_run(
-                    { 1, 2, 3, 4, 5, 6, 7, 8 }, 1)
+                local _, steps = env.pipeline_run({ 1, 2, 3, 4, 5, 6, 7, 8 }, 1)
                 return steps <= 6 * 8 + 6
-            end
+            end,
         },
         {
             id = "a4",
@@ -3663,11 +4114,9 @@ end
             say = "Queue sizes outside the law — none, and one past QUEUE_MAX — are answered nil with the reason.",
             run = function(env)
                 local r1, e1 = env.pipeline_run({ 1 }, 0)
-                local r2, e2 = env.pipeline_run({ 1 },
-                    env.QUEUE_MAX + 1)
-                return r1 == nil and type(e1) == "string"
-                    and r2 == nil and type(e2) == "string"
-            end
+                local r2, e2 = env.pipeline_run({ 1 }, env.QUEUE_MAX + 1)
+                return r1 == nil and type(e1) == "string" and r2 == nil and type(e2) == "string"
+            end,
         },
         {
             id = "a5",
@@ -3676,7 +4125,7 @@ end
             run = function(env)
                 local result = env.pipeline_run({ 3, 1, 4 }, 2)
                 return result == "6,2,8"
-            end
+            end,
         },
         {
             id = "a6",
@@ -3685,14 +4134,14 @@ end
             run = function(env)
                 local result = env.pipeline_run({ 7, 25 }, 3)
                 return result == "14,50"
-            end
-        }
+            end,
+        },
     },
     hints = {
         "The last transition is the consumer's, not the producer's: after the producer's final return, resume once more — resume itself reports the dead coroutine, and the trace names it.",
         "The transform's law is one line: what the sink receives is twice what the source sent. Read the seam's comment and set the arithmetic right.",
-        "The queue's bound is kept by the driver: the source is resumed only while the queue has room, so waiting costs no steps at all."
-    }
+        "The queue's bound is kept by the driver: the source is resumed only while the queue has room, so waiting costs no steps at all.",
+    },
 }
 
 -- Domain 6 entry d6l2: The Timetable / The Narrow Bridge
@@ -3719,7 +4168,7 @@ Levels[#Levels + 1] = {
         "And one bridge on this river is narrow: a yield",
         "may cross some boundaries and not others. You",
         "will map exactly which, on this runtime, and",
-        "fence the rest behind collect-then-yield."
+        "fence the rest behind collect-then-yield.",
     },
     demo = {
         {
@@ -3728,13 +4177,13 @@ Levels[#Levels + 1] = {
                 "Registered tasks run round-robin: one resume",
                 "each per round, in registration order, until",
                 "every task has finished or failed. The",
-                "interleaving trace is the fairness proof."
+                "interleaving trace is the fairness proof.",
             },
             boxes = {
                 { text = "register", sub = "name and body" },
                 { text = "rotate", sub = "one resume each" },
-                { text = "report", sub = "honest states" }
-            }
+                { text = "report", sub = "honest states" },
+            },
         },
         {
             title = "Failure is a report, not a crash",
@@ -3742,13 +4191,13 @@ Levels[#Levels + 1] = {
                 "A failed task's error is captured from",
                 "resume's own return and recorded with its",
                 "object intact. The road does not fall",
-                "because one traveller did."
+                "because one traveller did.",
             },
             boxes = {
                 { text = "resume", sub = "returns the error" },
                 { text = "failed", sub = "a state, recorded" },
-                { text = "others", sub = "complete regardless" }
-            }
+                { text = "others", sub = "complete regardless" },
+            },
         },
         {
             title = "The narrow bridge",
@@ -3757,14 +4206,14 @@ Levels[#Levels + 1] = {
                 "inside an iterator is legal; a yield inside",
                 "a metamethod-driven loop is fenced — the",
                 "values are collected first, then yielded",
-                "from open ground."
+                "from open ground.",
             },
             boxes = {
                 { text = "pcall", sub = "legal" },
                 { text = "iterator", sub = "legal" },
-                { text = "metamethod", sub = "fenced: collect first" }
-            }
-        }
+                { text = "metamethod", sub = "fenced: collect first" },
+            },
+        },
     },
     contract = [[
 SLICE_MAX is 32: no task is resumed more than
@@ -3912,8 +4361,10 @@ function collect_then_yield(source_fn)
 end
 ]],
     provides = {
-        "Scheduler", "SLICE_MAX", "bridge_report",
-        "collect_then_yield"
+        "Scheduler",
+        "SLICE_MAX",
+        "bridge_report",
+        "collect_then_yield",
     },
     tests = {
         {
@@ -3930,7 +4381,7 @@ end
                     coroutine.yield("b1")
                 end)
                 return s:run() == "a:a1,b:b1,a:a2"
-            end
+            end,
         },
         {
             id = "v2",
@@ -3945,7 +4396,7 @@ end
                     end)
                 end
                 return s:run() == "a:a1,b:b1,c:c1,a:a2,b:b2,c:c2"
-            end
+            end,
         },
         {
             id = "v3",
@@ -3953,12 +4404,15 @@ end
             say = "After the run the report is honest: both tasks dead, in registration order.",
             run = function(env)
                 local s = env.Scheduler.new()
-                s:add("a", function() coroutine.yield("x") end)
-                s:add("b", function() coroutine.yield("y") end)
+                s:add("a", function()
+                    coroutine.yield("x")
+                end)
+                s:add("b", function()
+                    coroutine.yield("y")
+                end)
                 s:run()
-                return s:report() == "a:dead,b:dead"
-                    and s:status("a") == "dead"
-            end
+                return s:report() == "a:dead,b:dead" and s:status("a") == "dead"
+            end,
         },
         {
             id = "v4",
@@ -3966,7 +4420,9 @@ end
             say = "One poisoned task fails in the report, its error object intact, and the others complete.",
             run = function(env)
                 local s = env.Scheduler.new()
-                s:add("bad", function() error("the rope snaps") end)
+                s:add("bad", function()
+                    error("the rope snaps")
+                end)
                 s:add("good", function()
                     coroutine.yield("g1")
                     coroutine.yield("g2")
@@ -3976,16 +4432,15 @@ end
                 return trace == "good:g1,good:g2"
                     and s:status("bad") == "failed"
                     and tostring(err):find("the rope snaps", 1, true) ~= nil
-            end
+            end,
         },
         {
             id = "v5",
             kind = "validation",
             say = "The bridge map exists, exact and sorted: iterator and pcall legal, the metamethod site fenced.",
             run = function(env)
-                return env.bridge_report()
-                    == "iterator:legal,metamethod:fenced,pcall:legal"
-            end
+                return env.bridge_report() == "iterator:legal,metamethod:fenced,pcall:legal"
+            end,
         },
         {
             id = "v6",
@@ -3995,11 +4450,15 @@ end
                 local it, err = env.collect_then_yield(function()
                     return { 10, 20, 30 }
                 end)
-                if it == nil then return false end
+                if it == nil then
+                    return false
+                end
                 local got = {}
-                for value in it do got[#got + 1] = value end
+                for value in it do
+                    got[#got + 1] = value
+                end
                 return table.concat(got, ",") == "10,20,30"
-            end
+            end,
         },
         {
             id = "a1",
@@ -4007,12 +4466,14 @@ end
             say = "A name registered twice is refused, nil with the reason — the road keeps one task per name.",
             run = function(env)
                 local s = env.Scheduler.new()
-                s:add("a", function() coroutine.yield("x") end)
+                s:add("a", function()
+                    coroutine.yield("x")
+                end)
                 local ok, err = s:add("a", function()
                     coroutine.yield("y")
                 end)
                 return ok == nil and type(err) == "string"
-            end
+            end,
         },
         {
             id = "a2",
@@ -4022,7 +4483,7 @@ end
                 local s = env.Scheduler.new()
                 local status, err = s:status("ghost")
                 return status == nil and type(err) == "string"
-            end
+            end,
         },
         {
             id = "a3",
@@ -4031,7 +4492,9 @@ end
             run = function(env)
                 local s = env.Scheduler.new()
                 s:add("greedy", function()
-                    for i = 1, 100 do coroutine.yield(i) end
+                    for i = 1, 100 do
+                        coroutine.yield(i)
+                    end
                 end)
                 s:add("calm", function()
                     coroutine.yield("c1")
@@ -4041,7 +4504,7 @@ end
                     and s:status("greedy") == "failed"
                     and s:error_of("greedy") == "slice budget exceeded"
                     and s:status("calm") == "dead"
-            end
+            end,
         },
         {
             id = "a4",
@@ -4050,7 +4513,7 @@ end
             run = function(env)
                 local s = env.Scheduler.new()
                 return s:run() == "" and s:report() == ""
-            end
+            end,
         },
         {
             id = "a5",
@@ -4058,9 +4521,11 @@ end
             say = "A task that never yields is dead after its one resume, with no trace entry — the schedule does not fabricate its values.",
             run = function(env)
                 local s = env.Scheduler.new()
-                s:add("stone", function() return 9 end)
+                s:add("stone", function()
+                    return 9
+                end)
                 return s:run() == "" and s:status("stone") == "dead"
-            end
+            end,
         },
         {
             id = "a6",
@@ -4070,16 +4535,15 @@ end
                 local it, err = env.collect_then_yield(function()
                     error("the basket tears")
                 end)
-                return it == nil
-                    and tostring(err):find("the basket tears", 1, true) ~= nil
-            end
-        }
+                return it == nil and tostring(err):find("the basket tears", 1, true) ~= nil
+            end,
+        },
     },
     hints = {
         "resume returns the task's error as a value: capture it, record it against the task, and walk on — the road's crash is the one thing the failure must never become.",
         "The bridge map is a statement about this runtime, not a wish: the metamethod site is fenced, and its entry in the map says so.",
-        "The slice budget is checked before the resume, not after: a task at SLICE_MAX resumes is failed without another crossing."
-    }
+        "The slice budget is checked before the resume, not after: a task at SLICE_MAX resumes is failed without another crossing.",
+    },
 }
 
 -- Domain 6 entry d6l3: The Ferryman's Ledger, Closed
@@ -4106,7 +4570,7 @@ Levels[#Levels + 1] = {
         "",
         "Cancel mid-yield. Cancel twice. Tear the whole",
         "book down with tasks in every state. The",
-        "counters must be exact, or the ledger is fiction."
+        "counters must be exact, or the ledger is fiction.",
     },
     demo = {
         {
@@ -4116,13 +4580,13 @@ Levels[#Levels + 1] = {
                 "once — an explicit close, proven by",
                 "counters, with no __gc in the design. A",
                 "second cancel is refused, and changes",
-                "nothing."
+                "nothing.",
             },
             boxes = {
                 { text = "cancel", sub = "the explicit close" },
                 { text = "cleanup", sub = "runs once" },
-                { text = "counter", sub = "the proof" }
-            }
+                { text = "counter", sub = "the proof" },
+            },
         },
         {
             title = "Teardown, in a stated order",
@@ -4130,14 +4594,14 @@ Levels[#Levels + 1] = {
                 "The scheduler's own teardown cancels all",
                 "that remain, in registration order — tasks",
                 "that already left, in any state, are not",
-                "touched again."
+                "touched again.",
             },
             boxes = {
                 { text = "every state", sub = "the adversarial book" },
                 { text = "registration", sub = "the stated order" },
-                { text = "closed", sub = "the ledger balances" }
-            }
-        }
+                { text = "closed", sub = "the ledger balances" },
+            },
+        },
     },
     contract = [[
 FerryLedger.new() -> ledger
@@ -4291,11 +4755,12 @@ end
                 local count = 0
                 l:add("a", function()
                     coroutine.yield("x")
-                end, function() count = count + 1 end)
+                end, function()
+                    count = count + 1
+                end)
                 l:run()
-                return count == 1 and l:cleanups("a") == 1
-                    and l:status("a") == "dead"
-            end
+                return count == 1 and l:cleanups("a") == 1 and l:status("a") == "dead"
+            end,
         },
         {
             id = "v2",
@@ -4309,10 +4774,11 @@ end
                 l:add("b", function()
                     coroutine.yield("y")
                 end)
-                if l:cancel("a") ~= true then return false end
-                return l:run() == "b:y" and l:cleanups("a") == 1
-                    and l:status("a") == "cancelled"
-            end
+                if l:cancel("a") ~= true then
+                    return false
+                end
+                return l:run() == "b:y" and l:cleanups("a") == 1 and l:status("a") == "cancelled"
+            end,
         },
         {
             id = "v3",
@@ -4326,9 +4792,8 @@ end
                         coroutine.yield("y")
                     end, function() end)
                 end
-                return l:teardown() == "a,b,c"
-                    and l:cleanups("b") == 1
-            end
+                return l:teardown() == "a,b,c" and l:cleanups("b") == 1
+            end,
         },
         {
             id = "v4",
@@ -4341,9 +4806,11 @@ end
                     coroutine.yield("second")
                 end, function() end)
                 l:step()
-                if l:cancel("a") ~= true then return false end
+                if l:cancel("a") ~= true then
+                    return false
+                end
                 return l:run() == "" and l:cleanups("a") == 1
-            end
+            end,
         },
         {
             id = "v5",
@@ -4351,7 +4818,9 @@ end
             say = "The ledger's states are kept apart: dead, cancelled, and suspended stand side by side, each true.",
             run = function(env)
                 local l = env.FerryLedger.new()
-                l:add("done", function() coroutine.yield("x") end)
+                l:add("done", function()
+                    coroutine.yield("x")
+                end)
                 l:add("cut", function()
                     coroutine.yield("x")
                     coroutine.yield("y")
@@ -4362,10 +4831,8 @@ end
                 end)
                 l:cancel("cut")
                 l:run()
-                return l:status("done") == "dead"
-                    and l:status("cut") == "cancelled"
-                    and l:status("waiting") == "dead"
-            end
+                return l:status("done") == "dead" and l:status("cut") == "cancelled" and l:status("waiting") == "dead"
+            end,
         },
         {
             id = "v6",
@@ -4377,7 +4844,9 @@ end
                 l:add("done", function()
                     coroutine.yield("x")
                 end, noop)
-                l:add("bad", function() error("boom") end, noop)
+                l:add("bad", function()
+                    error("boom")
+                end, noop)
                 l:add("cut", function()
                     coroutine.yield("x")
                     coroutine.yield("y")
@@ -4394,7 +4863,7 @@ end
                     and l:cleanups("bad") == 1
                     and l:cleanups("cut") == 1
                     and l:cleanups("live") == 1
-            end
+            end,
         },
         {
             id = "a1",
@@ -4407,9 +4876,8 @@ end
                 end, function() end)
                 l:cancel("a")
                 local ok, err = l:cancel("a")
-                return ok == nil and type(err) == "string"
-                    and l:cleanups("a") == 1
-            end
+                return ok == nil and type(err) == "string" and l:cleanups("a") == 1
+            end,
         },
         {
             id = "a2",
@@ -4418,9 +4886,8 @@ end
             run = function(env)
                 local l = env.FerryLedger.new()
                 local ok, err = l:cancel("ghost")
-                return ok == nil and type(err) == "string"
-                    and l:cleanups("ghost") == 0
-            end
+                return ok == nil and type(err) == "string" and l:cleanups("ghost") == 0
+            end,
         },
         {
             id = "a3",
@@ -4434,7 +4901,7 @@ end
                 end, function() end)
                 l:teardown()
                 return l:teardown() == "" and l:cleanups("a") == 1
-            end
+            end,
         },
         {
             id = "a4",
@@ -4447,9 +4914,8 @@ end
                 end, function() end)
                 l:run()
                 local ok = l:cancel("a")
-                return ok == nil and l:cleanups("a") == 1
-                    and l:status("a") == "dead"
-            end
+                return ok == nil and l:cleanups("a") == 1 and l:status("a") == "dead"
+            end,
         },
         {
             id = "a5",
@@ -4457,12 +4923,12 @@ end
             say = "A failed task's cleanup runs exactly once: failure is a leaving, and the ledger closes it like any other.",
             run = function(env)
                 local l = env.FerryLedger.new()
-                l:add("bad", function() error("boom") end,
-                    function() end)
+                l:add("bad", function()
+                    error("boom")
+                end, function() end)
                 l:run()
-                return l:status("bad") == "failed"
-                    and l:cleanups("bad") == 1
-            end
+                return l:status("bad") == "failed" and l:cleanups("bad") == 1
+            end,
         },
         {
             id = "a6",
@@ -4476,16 +4942,15 @@ end
                 local ok = l:add("a", function()
                     coroutine.yield("z")
                 end)
-                return ok == nil and l:run() == "a:x"
-                    and l:cleanups("a") == 1
-            end
-        }
+                return ok == nil and l:run() == "a:x" and l:cleanups("a") == 1
+            end,
+        },
     },
     hints = {
         "One door, one guard: every leaving walks through a single close that checks a cleaned flag before it runs the cleanup — the counter can then only ever reach one.",
         "Cancel is a state question first: a task not suspended has already left, and the honest answer is a refusal, not a second closing.",
-        "Teardown touches only the suspended: finished, failed, and cancelled tasks are already closed entries, and the stated order is the registration order."
-    }
+        "Teardown touches only the suspended: finished, failed, and cancelled tasks are already closed entries, and the stated order is the registration order.",
+    },
 }
 
 return Levels
