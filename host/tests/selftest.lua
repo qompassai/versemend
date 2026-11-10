@@ -27,6 +27,7 @@ function Selftest.run(platform_factory)
     local Boss = require("boss")
     local Boss2 = require("boss2")
     local Boss3 = require("boss3")
+    local Boss4 = require("boss4")
     local Save = require("save")
     local Effects = require("effects")
     local F = require("fixtures")
@@ -159,6 +160,33 @@ function Selftest.run(platform_factory)
         boss3_wrong:find("test " .. F.boss3_act2.wrong_first_fail .. " FAIL",
             1, true) ~= nil)
 
+    -- The fourth boss: both acts together, the same law.
+    local function boss4_unit(src1, src2, want, tag)
+        local sums, verdicts = {}, {}
+        for i = 1, 5 do
+            local record, passed = Gate.run(Boss4, { src1, src2 })
+            sums[i] = Gate.checksum(record)
+            verdicts[i] = passed
+        end
+        local stable = true
+        for i = 2, 5 do
+            if sums[i] ~= sums[1] or verdicts[i] ~= verdicts[1] then
+                stable = false
+            end
+        end
+        check(tag .. " verdict", verdicts[1] == want)
+        check(tag .. " deterministic-x5", stable)
+        emit("unit " .. tag .. " checksum " .. sums[1])
+        return Gate.run(Boss4, { src1, src2 })
+    end
+    boss4_unit(F.boss4_act1.solution, F.boss4_act2.solution, true,
+        "boss4-solution")
+    local boss4_wrong = boss4_unit(F.boss4_act1.solution, F.boss4_act2.wrong,
+        false, "boss4-wrong")
+    check("boss4-wrong-first-fail",
+        boss4_wrong:find("test " .. F.boss4_act2.wrong_first_fail .. " FAIL",
+            1, true) ~= nil)
+
     -- ---- unit: the save round-trips, byte for byte ----
     do
         local st = Save.fresh()
@@ -227,6 +255,15 @@ function Selftest.run(platform_factory)
     check("arrival reached", app.screen == "arrival")
     for _ = 1, 4 do click(1080, 717) end -- the Keeper's four pages
     check("hub reached", app.screen == "hub")
+
+    -- Domain 4's board is present from the start, and locked:
+    -- its rows name the reason and do not open.
+    click(293, 570) -- the Keeper of Mirrors' tab
+    check("domain 4 board", app.hub_domain == 4)
+    click(700, 171) -- a locked commission row: nothing opens
+    check("domain 4 locked early", app.screen == "hub")
+    click(83, 570) -- back to the first tab
+    check("domain 1 board again", app.hub_domain == 1)
 
     -- The guest book before the seal: present, and honestly closed.
     click(912, 543) -- The Guest Book
@@ -345,7 +382,7 @@ function Selftest.run(platform_factory)
         app.screen == "inndesk" and app.inn_desk.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after inndesk", app.screen == "hub")
-    click(186, 570) -- the Registrar's tab
+    click(153, 570) -- the Registrar's tab
     check("domain 2 board", app.hub_domain == 2)
 
     play_level(level_by_id.d2l1, 171, F.d2l1.solution, 2)
@@ -410,16 +447,24 @@ function Selftest.run(platform_factory)
     app.state.drafts["d2boss-act2"] = F.boss2_act2.solution
     app:persist()
 
+    -- The mirror room before the fourth seal: present, and
+    -- honestly closed.
+    click(257, 535) -- The Mirror Room
+    check("mirrorroom closed before the seal",
+        app.screen == "mirrorroom" and app.mirror_room.state == "closed")
+    click(640, 602) -- back to the hall
+    check("hub after mirrorroom", app.screen == "hub")
+
     -- The letter box before the third seal: present, and
     -- honestly closed.
-    click(186, 535) -- The Letter Box
+    click(117, 535) -- The Letter Box
     check("letterbox closed before the seal",
         app.screen == "letterbox" and app.letter_box.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after letterbox", app.screen == "hub")
 
     -- Domain 3: the Keeper's second board.
-    click(278, 570) -- the third tab
+    click(223, 570) -- the third tab
     check("domain 3 board", app.hub_domain == 3)
 
     play_level(level_by_id.d3l1, 171, F.d3l1.solution, 2)
@@ -448,7 +493,7 @@ function Selftest.run(platform_factory)
 
     -- The third leaf works in the world: the letter box is
     -- kept by the player's own sealed subscription library.
-    click(186, 535) -- The Letter Box
+    click(117, 535) -- The Letter Box
     check("letterbox open after the seal",
         app.screen == "letterbox" and app.letter_box.state == "open")
     click(360, 493) -- Ada lets the bell-rope go; the bell rings
@@ -473,11 +518,68 @@ function Selftest.run(platform_factory)
     -- refuses honestly, and nothing crashes.
     app.state.drafts["d3boss-act2"] = "Letters = {}"
     app:persist()
-    click(186, 535)
+    click(117, 535)
     check("letterbox broken draft refused",
         app.screen == "letterbox" and app.letter_box.state == "broken")
     click(640, 602)
     app.state.drafts["d3boss-act2"] = F.boss3_act2.solution
+    app:persist()
+
+    -- Domain 4: the Keeper of Mirrors' board.
+    click(293, 570) -- the fourth tab
+    check("domain 4 board open", app.hub_domain == 4)
+
+    play_level(level_by_id.d4l1, 171, F.d4l1.solution, 3)
+    play_level(level_by_id.d4l2, 247, F.d4l2.solution, 3)
+    play_level(level_by_id.d4l3, 323, F.d4l3.solution, 2)
+
+    -- The fourth boss.
+    click(700, 399)
+    check("boss4 commission", app.screen == "commission")
+    click(1080, 717)
+    for _ = 1, 2 do click(640, 604) end
+    check("boss4 editor", app.screen == "editor")
+    set_buffer(1, F.boss4_act1.solution)
+    click(727, 84) -- Act II tab
+    set_buffer(2, F.boss4_act2.solution)
+    click(1045, 82)
+    check("boss4 gate pass",
+        app.screen == "gate" and app.gate_view.passed)
+    check("boss4 sealed", app.state.sealed.d4boss == true)
+    click(640, 714) -- See the Seal
+    check("completion4 reached", app.screen == "completion")
+    click(480, 664) -- The Chronicle
+    check("chronicle4 reached", app.screen == "chronicle")
+    click(640, 602) -- back to the hall
+    check("hub after boss4", app.screen == "hub")
+
+    -- The fourth leaf works in the world: the mirror room is
+    -- kept by the player's own sealed class system.
+    click(257, 535) -- The Mirror Room
+    check("mirrorroom open after the seal",
+        app.screen == "mirrorroom" and app.mirror_room.state == "open")
+    click(360, 493) -- Pip is touched; the count is Pip's own
+    check("mirrorroom Pip touched alone",
+        app.mirror_room.creatures.Pip.touched == 1
+            and app.mirror_room.creatures.Moss.touched == 0
+            and app.mirror_room.creatures.Vex.touched == 0)
+    click(744, 493) -- Vex is touched; Pip's count does not move
+    check("mirrorroom counts keep apart",
+        app.mirror_room.creatures.Pip.touched == 1
+            and app.mirror_room.creatures.Moss.touched == 0
+            and app.mirror_room.creatures.Vex.touched == 1)
+    click(640, 602) -- back to the hall
+    check("hub after kept room", app.screen == "hub")
+
+    -- A later hand overwrites the sealed draft: the room
+    -- refuses honestly, and nothing crashes.
+    app.state.drafts["d4boss-act2"] = "Mirror = {}"
+    app:persist()
+    click(257, 535)
+    check("mirrorroom broken draft refused",
+        app.screen == "mirrorroom" and app.mirror_room.state == "broken")
+    click(640, 602)
+    app.state.drafts["d4boss-act2"] = F.boss4_act2.solution
     app:persist()
 
     -- The chronicle survives a restart, in the same single file.
@@ -491,7 +593,9 @@ function Selftest.run(platform_factory)
         and parsed.sealed.d2l1 and parsed.sealed.d2l2
         and parsed.sealed.d2l3 and parsed.sealed.d2boss
         and parsed.sealed.d3l1 and parsed.sealed.d3l2
-        and parsed.sealed.d3l3 and parsed.sealed.d3boss)
+        and parsed.sealed.d3l3 and parsed.sealed.d3boss
+        and parsed.sealed.d4l1 and parsed.sealed.d4l2
+        and parsed.sealed.d4l3 and parsed.sealed.d4boss)
     local app2 = App.new(platform)
     check("restart lands on title", app2.screen == "title")
     app2:render()

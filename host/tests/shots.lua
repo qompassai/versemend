@@ -98,7 +98,7 @@ function Shots.run(factory)
     beat("18-guestbook-absence")
     click(640, 602) -- back to the hall
     -- Domain 2: the Registrar's board, a commission, the second seal.
-    click(186, 570) -- the Registrar's tab
+    click(153, 570) -- the Registrar's tab
     beat("19-hub-domain2")
     click(700, 247) -- The Missing Plank
     beat("20-commission-d2")
@@ -126,7 +126,7 @@ function Shots.run(factory)
     click(360, 493) -- let Ada the first room
     beat("27-inndesk-evening")
     click(640, 602) -- back to the hall
-    click(278, 570) -- the Keeper's third tab
+    click(223, 570) -- the Keeper's third tab
     beat("28-hub-domain3")
     seal(Levels[7], 171, 2, { F.d3l1.solution })
     seal(Levels[8], 247, 3, { F.d3l2.solution })
@@ -140,10 +140,31 @@ function Shots.run(factory)
     click(496, 543) -- the codex, three leaves filled
     beat("31-codex-three-leaves")
     click(640, 602) -- back to the hall
-    click(186, 535) -- the letter box, kept by the player's own kit
+    click(117, 535) -- the letter box, kept by the player's own kit
     beat("32-letterbox")
     click(360, 493) -- Ada lets the rope go; the bell rings for two
     beat("33-letterbox-bell")
+    click(640, 602) -- back to the hall
+    click(293, 570) -- the Keeper of Mirrors' tab
+    beat("34-hub-domain4")
+    seal(Levels[10], 171, 3, { F.d4l1.solution })
+    seal(Levels[11], 247, 3, { F.d4l2.solution })
+    seal(Levels[12], 323, 2, { F.d4l3.solution })
+    local Boss4 = require("boss4")
+    seal(Boss4, 399, 2, { F.boss4_act1.solution, F.boss4_act2.solution })
+    beat("35-completion-d4")
+    click(480, 664) -- the chronicle, four domains
+    beat("36-chronicle-d4")
+    click(640, 602) -- back to the hall
+    click(496, 543) -- the codex, four leaves filled; leaf IV open
+    beat("37-codex-four-leaves")
+    click(338, 189) -- the Leaf I tab: the first page, still kept
+    beat("38-codex-leaf-one")
+    click(640, 602) -- back to the hall
+    click(257, 535) -- the mirror room, kept by the player's own mirror
+    beat("39-mirrorroom")
+    click(360, 493) -- Pip is touched; its own count moves
+    beat("40-mirrorroom-touch")
     return true
 end
 

@@ -1593,4 +1593,661 @@ provides = { "SealedHouse" }
 }
 
 
+-- Domain 4 — Metatables & metamethods. Kept by the Keeper
+-- of Mirrors. Appended to the same Levels table, on the
+-- Domain 3 pattern.
+
+-- Domain 4 entry d4l1: First Reflection
+-- Master: The Keeper of Mirrors
+-- Mechanism: Metatables & metamethods
+-- Verb: Reflect
+
+Levels[#Levels + 1] = {
+    id = "d4l1",
+    domain = 4,
+    number = 1,
+    title = "First Reflection",
+    mechanism = "Metatables & metamethods",
+    verb = "Reflect",
+    master = "The Keeper of Mirrors",
+    brief = {
+        "The hall has a new master: the Keeper of Mirrors, whose",
+        "mirrors answer for the things set before them. A point",
+        "on the surveyor's chart gains its arithmetic and its",
+        "honest name through one shared mirror — and learns what",
+        "it means to be read past the mirror, raw.",
+        "",
+        "Below the hall, three houses stand in a line: base,",
+        "child, and grandchild. What the child does not hold, it",
+        "borrows from its parent — by looking up the chain.",
+    },
+    demo = {
+        {
+            title = "The mirror answers",
+            lines = {
+                "Every value may carry a mirror — a metatable — and an",
+                "operation that would fail consults it first. The point's",
+                "mirror gives it arithmetic, equality, and its name.",
+            },
+            boxes = {
+                { text = "point(3, -2)", sub = "its honest name" },
+                { text = "__add", sub = "the mirror speaks" },
+                { text = "rawget", sub = "past the mirror" }
+            }
+        },
+        {
+            title = "One mirror, every point",
+            lines = {
+                "A point is a plain table holding x and y, nothing more.",
+                "One shared mirror answers for every point — and a field",
+                "the table does not hold is the mirror's to supply.",
+            },
+            boxes = {
+                { text = "kind", sub = "\"point\", by the mirror" },
+                { text = "the table itself", sub = "holds only x and y" }
+            }
+        },
+        {
+            title = "The family of houses",
+            lines = {
+                "The child's mirror points at the base house; the",
+                "grandchild's at the child. A lookup walks the chain.",
+                "A field written on the child hides the parent's —",
+                "until it is removed, and the parent's shows again.",
+            },
+            boxes = {
+                { text = "Ashford", sub = "the base house" },
+                { text = "thatch", sub = "the child's own roof" },
+                { text = "roses", sub = "the grandchild's garden" }
+            }
+        }
+    },
+    contract = [[
+make_point(x, y) -> point
+  A plain table holding x and y, under one shared
+  metatable. The mirror provides: __add and __sub
+  (point with point only — anything else raises an
+  error naming the refusal: a point combines only
+  with a point), __unm, __eq (equal when both
+  coordinates are equal), __tostring ("point(x, y)"),
+  and __index supplying kind = "point" and the
+  method length2 (x*x + y*y). Adding never moves
+  its operands.
+
+raw_kind(point) -> the point's own kind, read raw
+  Reads the kind field with rawget, deliberately
+  bypassing the mirror: for a true point it answers
+  nil, because the mirror, not the table, holds it.
+
+make_family() -> base, child, grandchild
+  Three tables chained by __index: the child's
+  mirror points at the base, the grandchild's at
+  the child. The base holds house_name = "Ashford",
+  roof = "slate", floors = 1, and the method
+  introduce(self) -> "<house_name> house, <roof> roof".
+  The child holds only roof = "thatch" (its
+  one override). The grandchild holds only
+  garden = "roses".
+  ]],
+    starter = [[
+function make_point(x, y)
+  local p = {x = x, y = y}
+  -- the seam is here: no metatable
+  return p
+end
+
+function raw_kind(p)
+  -- the seam is here: reads p.kind in the ordinary way
+  return p.kind
+end
+
+function make_family()
+  local base = {house_name = "Ashford", roof = "slate", floors = 1}
+  function base:introduce()
+    return string.format("%s house, %s roof", self.house_name, self.roof)
+  end
+  
+  -- the seam is here: the child is a copy of the base,
+  -- not a link in a chain — nothing is borrowed, and
+  -- removing a field reveals nothing beneath it
+  local child = {}
+  for k, v in pairs(base) do
+    child[k] = v
+  end
+  child.roof = "thatch"
+
+  local grandchild = {}
+  for k, v in pairs(child) do
+    grandchild[k] = v
+  end
+  grandchild.garden = "roses"
+  
+  return base, child, grandchild
+end
+  ]],
+    provides = { "make_point", "raw_kind", "make_family" },
+    tests = {
+        {
+            id = "v1",
+            kind = "validation",
+            say = "A point holds its coordinates and nothing more.",
+            run = function(env)
+                local p = env.make_point(3, -2)
+                return p.x == 3 and p.y == -2 and rawget(p, "x") == 3
+            end
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "Points add and subtract coordinate-wise.",
+            run = function(env)
+                local a = env.make_point(1, 2)
+                local b = env.make_point(3, 4)
+                local s = a + b
+                return s.x == 4 and s.y == 6 and a.x == 1 and a.y == 2
+            end
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "Subtraction and negation work as expected.",
+            run = function(env)
+                local d = env.make_point(5, 5) - env.make_point(2, 3)
+                local n = -env.make_point(2, -3)
+                return d.x == 3 and d.y == 2 and n.x == -2 and n.y == 3
+            end
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "A point prints its coordinates and knows its length.",
+            run = function(env)
+                local p = env.make_point(3, -2)
+                return tostring(p) == "point(3, -2)" and p:length2() == 13
+            end
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "Points are equal when both coordinates match.",
+            run = function(env)
+                return env.make_point(1, 2) == env.make_point(1, 2) and env.make_point(1, 2) ~= env.make_point(1, 3)
+            end
+        },
+        {
+            id = "v6",
+            kind = "validation",
+            say = "The family of houses shares fields up the chain.",
+            run = function(env)
+                local base, child, grandchild = env.make_family()
+                return base.house_name == "Ashford" and child.roof == "thatch" and base.roof == "slate" and grandchild.garden == "roses" and grandchild:introduce() == "Ashford house, thatch roof"
+            end
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "A point's kind is held by the mirror, not the table.",
+            run = function(env)
+                local p = env.make_point(1, 1)
+                return p.kind == "point" and rawget(p, "kind") == nil
+            end
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "Raw_kind reads past the mirror.",
+            run = function(env)
+                local p = env.make_point(1, 1)
+                return env.raw_kind(p) == nil
+            end
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "Every point shares one metatable.",
+            run = function(env)
+                return getmetatable(env.make_point(1, 1)) == getmetatable(env.make_point(2, 2))
+            end
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "A point refuses to combine with a stranger.",
+            run = function(env)
+                local p = env.make_point(1, 2)
+                local ok1, err1 = pcall(function() return p + 5 end)
+                local ok2 = pcall(function() return p + {} end)
+                return ok1 == false and tostring(err1):find("point", 1, true) ~= nil and ok2 == false
+            end
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "The family chain lets fields rise and fall.",
+            run = function(env)
+                local base, child, grandchild = env.make_family()
+                return child.house_name == "Ashford" and rawget(child, "house_name") == nil and grandchild.house_name == "Ashford" and grandchild.roof == "thatch"
+            end
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "A write on the child hides the parent's field until it is removed.",
+            run = function(env)
+                local base, child = env.make_family()
+                child.floors = 3
+                local shadowed = child.floors == 3 and base.floors == 1
+                child.floors = nil
+                return shadowed and child.floors == 1
+            end
+        }
+    },
+    hints = {
+        "one local metatable, set on every point in make_point; __index is a table holding kind and length2.",
+        "a metamethod that receives a stranger must refuse: check getmetatable(other) against the shared mirror before combining.",
+        "the family is chained, not copied: setmetatable(child, { __index = base }); a write lands on the child itself, and setting it to nil lets the parent's field show through again."
+    }
+}
+
+-- Domain 4 entry: d4l2 - The Doorkeeper
+-- Mechanism: Proxies and read-only tables
+-- Master: The Keeper of Mirrors
+
+Levels[#Levels + 1] = {
+    id = "d4l2",
+    domain = 4,
+    number = 2,
+    title = "The Doorkeeper",
+    mechanism = "Proxies and read-only tables",
+    verb = "Guard",
+    master = "The Keeper of Mirrors",
+    brief = {
+        "The Keeper's doorkeeper admits only declared guests:",
+        "a record with three declared fields, each with its type,",
+        "kept in a hidden store no caller can reach;",
+        "and the road's own constants are published in a",
+        "sealed ledger whose mirror is itself locked.",
+        "",
+        "Keep the door, Apprentice. What the doorkeeper",
+        "refuses, he refuses by name — and what the ledger",
+        "holds, it holds for every later hand on the road."
+    },
+    demo = {
+        {
+            lines = {
+                "The proxy at the door: the record the world",
+                "touches is empty; the store lives in an",
+                "upvalue of its making; every read and write",
+                "passes the doorkeeper."
+            },
+            title = "The proxy at the door",
+            boxes = {
+                { text = "the proxy", sub = "empty, on show" },
+                { text = "the store", sub = "an upvalue, unshown" }
+            }
+        },
+        {
+            lines = {
+                "Refusals with names: an undeclared field,",
+                "or a declared field given the wrong kind of",
+                "value, is refused by an error object that",
+                "names the field and the rule."
+            },
+            title = "Refusals with names",
+            boxes = {
+                { text = "err.field", sub = "who was refused" },
+                { text = "err.rule", sub = "the rule spoken" }
+            }
+        },
+        {
+            lines = {
+                "The sealed ledger: the road's constants sit",
+                "under a mirror that refuses every write,",
+                "and the mirror itself is locked: getmetatable",
+                "answers a seal, not the table."
+            },
+            title = "The sealed ledger",
+            boxes = {
+                { text = "CHAIN_MAX", sub = "8, unmoved" },
+                { text = "__metatable", sub = "the seal itself" }
+            }
+        }
+    },
+    contract = [[
+make_record() -> record (a proxy)
+  Declared fields: name (a string), seat (an
+  integer), lamp (a boolean). Reading a declared
+  field answers the stored value, or nil while
+  unset; reading anything else answers nil.
+  Writing a declared field with a value of its
+  kind keeps it. Writing an undeclared field, or
+  a declared field with the wrong kind, raises an
+  error object (error with level 2): a table with
+  field = the field's name and rule = the rule
+  broken ("undeclared field", or "<field> must
+  be a string" / "an integer" / "a boolean"). A
+  refused write changes nothing. The store is an
+  upvalue: the proxy itself stays empty.
+Constants -> the road's ledger, read-only
+  CHAIN_MAX = 8, HANDLER_MAX = 8, STEP_MAX =
+  200000, DOMAIN_COUNT = 14, ROAD_NAME = "The Old
+  Tongue", TYPE_CENSUS = "nil, boolean, number,
+  string, function, table, userdata, thread".
+  Every write is refused; the mirror is locked:
+  getmetatable(Constants) answers "the ledger is
+  sealed", and setmetatable on it fails.
+]],
+    starter = [[
+-- The Doorkeeper (Domain 4, Level 2)
+-- Contract: make_record() -> record; Constants
+-- the seam is here: there is no doorkeeper at all —
+-- the record is a plain prefilled table, any field
+-- may be written with any kind of value, the store
+-- lies open to rawget, and the ledger is a plain
+-- mutable table any hand may rewrite
+function make_record()
+    return { name = "", seat = 0, lamp = false }
+end
+
+Constants = {
+    CHAIN_MAX = 8,
+    HANDLER_MAX = 8,
+    STEP_MAX = 200000,
+    DOMAIN_COUNT = 14,
+    ROAD_NAME = "The Old Tongue",
+    TYPE_CENSUS = "nil, boolean, number, string, function, table, userdata, thread"
+}
+]],
+    provides = { "make_record", "Constants" },
+    tests = {
+        {
+            id = "v1",
+            kind = "validation",
+            say = "The three declared fields keep what they are given: a name, a seat, a dark lamp.",
+            run = function(env)
+                local r = env.make_record()
+                r.name = "Ada"
+                r.seat = 4
+                r.lamp = false
+                return r.name == "Ada" and r.seat == 4 and r.lamp == false
+            end
+        },
+        {
+            id = "v2",
+            kind = "validation",
+            say = "An unset declared field reads as nil, and so does a name the door does not know.",
+            run = function(env)
+                local r = env.make_record()
+                return r.name == nil and r.seat == nil and r.secret == nil
+            end
+        },
+        {
+            id = "v3",
+            kind = "validation",
+            say = "A declared field may be written twice: the second writing stands.",
+            run = function(env)
+                local r = env.make_record()
+                r.seat = 4
+                r.seat = 7
+                return r.seat == 7
+            end
+        },
+        {
+            id = "v4",
+            kind = "validation",
+            say = "The ledger's bounds read as published: CHAIN_MAX 8, HANDLER_MAX 8, STEP_MAX 200000, DOMAIN_COUNT 14.",
+            run = function(env)
+                return env.Constants.CHAIN_MAX == 8 and env.Constants.HANDLER_MAX == 8 and env.Constants.STEP_MAX == 200000 and env.Constants.DOMAIN_COUNT == 14
+            end
+        },
+        {
+            id = "v5",
+            kind = "validation",
+            say = "The ledger's names read as published: the road's name and the census of types.",
+            run = function(env)
+                return env.Constants.ROAD_NAME == "The Old Tongue" and env.Constants.TYPE_CENSUS == "nil, boolean, number, string, function, table, userdata, thread"
+            end
+        },
+        {
+            id = "a1",
+            kind = "adversarial",
+            say = "An undeclared field is refused by an error object naming the field and the rule.",
+            run = function(env)
+                local r = env.make_record()
+                local ok, err = pcall(function() r.secret = 1 end)
+                return ok == false and type(err) == "table" and err.field == "secret" and err.rule == "undeclared field"
+            end
+        },
+        {
+            id = "a2",
+            kind = "adversarial",
+            say = "A declared field given the wrong kind of value is refused, naming the field and the kind it keeps.",
+            run = function(env)
+                local r = env.make_record()
+                local ok1, e1 = pcall(function() r.seat = "four" end)
+                local ok2, e2 = pcall(function() r.name = 5 end)
+                local ok3, e3 = pcall(function() r.lamp = 1 end)
+                return ok1 == false and e1.field == "seat" and e1.rule:find("integer", 1, true) ~= nil and ok2 == false and e2.field == "name" and e2.rule:find("string", 1, true) ~= nil and ok3 == false and e3.field == "lamp" and e3.rule:find("boolean", 1, true) ~= nil
+            end
+        },
+        {
+            id = "a3",
+            kind = "adversarial",
+            say = "The store is unreachable: the proxy is empty to rawget and to next, though the seat is kept.",
+            run = function(env)
+                local r = env.make_record()
+                r.seat = 4
+                return rawget(r, "seat") == nil and next(r) == nil
+            end
+        },
+        {
+            id = "a4",
+            kind = "adversarial",
+            say = "A refused write changes nothing: the kept seat stands, and the refused name stays absent.",
+            run = function(env)
+                local r = env.make_record()
+                r.seat = 4
+                pcall(function() r.seat = "x" end)
+                return r.seat == 4 and r.secret == nil
+            end
+        },
+        {
+            id = "a5",
+            kind = "adversarial",
+            say = "Two records keep apart: one's name is not the other's.",
+            run = function(env)
+                local a = env.make_record()
+                local b = env.make_record()
+                a.name = "Ada"
+                return b.name == nil and a.name == "Ada"
+            end
+        },
+        {
+            id = "a6",
+            kind = "adversarial",
+            say = "The ledger refuses every write and every new mirror, and its seal answers for its metatable.",
+            run = function(env)
+                local ok1 = pcall(function() env.Constants.CHAIN_MAX = 9 end)
+                local ok2 = pcall(function() env.Constants.NEW = 1 end)
+                local ok3 = pcall(setmetatable, env.Constants, {})
+                return ok1 == false and ok2 == false and ok3 == false and env.Constants.CHAIN_MAX == 8 and getmetatable(env.Constants) == "the ledger is sealed"
+            end
+        }
+    },
+    hints = {
+        "The proxy is an empty table; its __index and __newindex are functions closing over a local store and a local declared-fields table.",
+        "Refuse by raising: error({ field = name, rule = ... }, 2) — level 2 blames the caller's line, and the object carries the field and the rule.",
+        "A read-only table is a proxy too, or a table whose metatable's __newindex always errors; __metatable = \"the ledger is sealed\" locks the mirror itself."
+    }
+}
+
+-- Domain 4 entry: The Class Foundry
+-- id=d4l3, domain=4, number=3
+Levels[#Levels + 1] = {
+    id = "d4l3",
+    domain = 4,
+    number = 3,
+    title = "The Class Foundry",
+    mechanism = "Objects, honestly",
+    verb = "Found",
+    master = "The Keeper of Mirrors",
+    brief = {
+        "At the foundry the road casts its classes:",
+        "construction, single inheritance, an is_a",
+        "walk up the chain; the foundry keeps its",
+        "chain bound in a sealed ledger of its own",
+        "— the road eats its own cooking — and its",
+        "first lesson is the classic trap: state",
+        "cast onto the class is shared by every",
+        "instance it ever makes."
+    },
+    demo = {
+        {
+            title = "Classes are a pattern",
+            lines = {
+                "A class is a table; an instance is a",
+                "table whose mirror is its class; a",
+                "class's mirror is its parent; method",
+                "lookup walks the chain, and : is",
+                "sugar over an explicit first",
+                "argument."
+            },
+            boxes = {
+                { text = "define_class", sub = "the casting" },
+                { text = "is_a", sub = "the walk up" }
+            }
+        },
+        {
+            title = "The trap, named",
+            lines = {
+                "State defined on the class table is",
+                "one state for every instance; state",
+                "belongs on instances, minted per",
+                "instance at construction."
+            },
+            boxes = {
+                { text = "on the class", sub = "shared by all" },
+                { text = "on the instance", sub = "its own" }
+            }
+        }
+    },
+    contract = [[Constants -> a sealed ledger (as the Doorkeeper
+  keeps it) holding CHAIN_MAX = 8: the deepest
+  class chain the foundry will cast.
+define_class(name, parent) -> class, or nil, err
+  name must be a string; parent must be nil or a
+  class this foundry cast. The class is a table
+  with class_name = name and parent = parent; its
+  mirror's __index is the parent, so methods are
+  inherited. Casting a class whose chain would
+  run deeper than Constants.CHAIN_MAX is refused.
+class:new(init) -> an instance
+  The instance's mirror's __index is the class.
+  init, when given, is a table whose fields are
+  copied onto the instance — onto the instance,
+  never the class.
+is_a(obj, class) -> boolean
+  Walks the object's class chain: true when class
+  is the object's class or any ancestor of it.
+House, TallHouse, GrandHouse -> three classes
+  cast by define_class in a line. House:label()
+  answers "house"; House:greet() answers
+  "greetings from the " .. the instance's own
+  label; House:visit() counts the instance's own
+  visits, from 1. TallHouse overrides label to
+  "tall house". GrandHouse overrides nothing.]],
+    starter = [[
+-- The Class Foundry (Domain 4, Level 3)
+-- Contract: Constants / define_class / is_a /
+--           House / TallHouse / GrandHouse
+Constants = { CHAIN_MAX = 8 }
+
+function define_class(name, parent)
+    local class = { class_name = name, parent = parent }
+    -- the seam is here: the parent's fields are copied
+    -- down into the child, and no walk ever happens —
+    -- what the child holds, it holds as a copy
+    if parent ~= nil then
+        for k, v in pairs(parent) do
+            if class[k] == nil then class[k] = v end
+        end
+    end
+    setmetatable(class, { __index = parent })
+    -- the seam is here: any name casts, any parent
+    -- passes, and no chain is ever measured
+    function class.new(self, init)
+        local inst = setmetatable({}, { __index = self })
+        if init ~= nil then
+            for k, v in pairs(init) do inst[k] = v end
+        end
+        return inst
+    end
+    return class
+end
+
+function is_a(obj, class)
+    -- the seam is here: only the direct class is
+    -- asked — the walk up the chain is never walked
+    if type(obj) ~= "table" then return false end
+    local mt = getmetatable(obj)
+    return mt ~= nil and mt.__index == class
+end
+
+House = define_class("House")
+House.label = function(self) return "house" end
+House.greet = function(self)
+    return "greetings from the " .. self:label()
+end
+House.visit = function(self)
+    -- the seam is here: the tally lives on the class
+    -- table, so every house in the parish shares it
+    House.visits = (House.visits or 0) + 1
+    return House.visits
+end
+
+TallHouse = define_class("TallHouse", House)
+TallHouse.label = function(self) return "tall house" end
+
+GrandHouse = define_class("GrandHouse", TallHouse)
+]],
+    provides = { "Constants", "define_class", "is_a", "House", "TallHouse", "GrandHouse" },
+    tests = {
+        { id = "v1", kind = "validation", say = "A house built with two rooms keeps them, and labels itself a house.", run = function(env)
+            local h = env.House:new({ rooms = 2 }); return h.rooms == 2 and h:label() == "house"
+        end },
+        { id = "v2", kind = "validation", say = "A tall house labels itself tall, and greets by its own label.", run = function(env)
+            local h = env.TallHouse:new({}); return h:label() == "tall house" and h:greet() == "greetings from the tall house"
+        end },
+        { id = "v3", kind = "validation", say = "A grand house inherits the tall label, and is_a walks all three generations.", run = function(env)
+            local g = env.GrandHouse:new({}); return g:label() == "tall house" and env.is_a(g, env.House) and env.is_a(g, env.TallHouse) and env.is_a(g, env.GrandHouse)
+        end },
+        { id = "v4", kind = "validation", say = "A method defined on a parent answers for a child class's instance.", run = function(env)
+            local C = env.define_class("Box"); C.count = function(self) return self.n or 0 end; local D = env.define_class("BigBox", C); return C:new({ n = 7 }):count() == 7 and D:new({ n = 1 }):count() == 1
+        end },
+        { id = "a1", kind = "adversarial", say = "Two houses visited apart keep apart counts, and the class table stays clean.", run = function(env)
+            local a = env.House:new({}); local b = env.House:new({}); a:visit(); a:visit(); b:visit(); return a.visits == 2 and b.visits == 1 and env.House.visits == nil
+        end },
+        { id = "a2", kind = "adversarial", say = "is_a refuses what is not there: a parent is not its child, and strangers are not houses.", run = function(env)
+            return env.is_a(env.House:new({}), env.TallHouse) == false and env.is_a({}, env.House) == false and env.is_a("x", env.House) == false
+        end },
+        { id = "a3", kind = "adversarial", say = "Eight castings stand; the ninth, past CHAIN_MAX, is refused.", run = function(env)
+            local parent = nil; local ok = true; for i = 1, 8 do parent = env.define_class("Chain" .. i, parent); if parent == nil then ok = false end end; local too_deep, err = env.define_class("Chain9", parent); return ok and too_deep == nil and type(err) == "string"
+        end },
+        { id = "a4", kind = "adversarial", say = "The foundry refuses a nameless casting and a parent it did not cast.", run = function(env)
+            local c1, e1 = env.define_class(5); local c2, e2 = env.define_class("X", {}); local c3, e3 = env.define_class("Y", "House"); return c1 == nil and type(e1) == "string" and c2 == nil and type(e2) == "string" and c3 == nil and type(e3) == "string"
+        end },
+        { id = "a5", kind = "adversarial", say = "A field written on one instance moves neither its sibling nor its class.", run = function(env)
+            local a = env.House:new({ rooms = 2 }); local b = env.House:new({ rooms = 3 }); a.rooms = 9; return b.rooms == 3 and env.House.rooms == nil
+        end },
+        { id = "a6", kind = "adversarial", say = "The foundry's ledger is sealed: CHAIN_MAX reads 8 and no write moves it.", run = function(env)
+            local ok = pcall(function() env.Constants.CHAIN_MAX = 9 end); return env.Constants.CHAIN_MAX == 8 and ok == false and getmetatable(env.Constants) == "the ledger is sealed"
+        end }
+    },
+    hints = {
+        "a class is a table whose metatable's __index is its parent; an instance is a table whose metatable's __index is its class; is_a walks the parent fields, bounded by CHAIN_MAX.",
+        "new copies init onto the fresh instance table and nowhere else; a method that counts must count on self, never on the class it was found on.",
+        "keep a local registry of the classes this foundry cast, so a stranger table cannot pass itself off as a parent."
+    }
+}
+
 return Levels

@@ -10,7 +10,7 @@
 //!
 //! * the GUI platform (Bevy UI nodes + Bevy audio) for play,
 //! * an in-memory platform factory for `--selftest`, which runs the
-//!   game's own 201-check proof script (full playthrough included)
+//!   game's own 257-check proof script (full playthrough included)
 //!   inside this binary's Lua state — its transcript must equal the
 //!   system-Lua runs byte for byte, and the gate records must
 //!   reproduce their recorded checksums exactly,
@@ -43,6 +43,7 @@ const MODULES: &[(&str, &str)] = &[
     ("boss", include_str!("../game/boss.lua")),
     ("boss2", include_str!("../game/boss2.lua")),
     ("boss3", include_str!("../game/boss3.lua")),
+    ("boss4", include_str!("../game/boss4.lua")),
     ("content", include_str!("../game/content.lua")),
     ("effects", include_str!("../game/effects.lua")),
     ("gate", include_str!("../game/gate.lua")),
@@ -1165,8 +1166,8 @@ mod tests {
         assert_eq!(metrics_of("small"), (8.0, 20.0));
     }
 
-    /// The adoption gate in miniature: all twelve gate records
-    /// (nine commissions, three bosses) reproduce inside this
+    /// The adoption gate in miniature: all sixteen gate records
+    /// (twelve commissions, four bosses) reproduce inside this
     /// host's Lua 5.5 state, at their recorded checksums.
     #[test]
     fn slice_gate_records_reproduce() {
@@ -1181,6 +1182,9 @@ mod tests {
             ("d3l1", "8a70b46e"),
             ("d3l2", "0783a794"),
             ("d3l3", "ac128e7f"),
+            ("d4l1", "aa9b3c07"),
+            ("d4l2", "5c649bc9"),
+            ("d4l3", "3d2ddfea"),
         ] {
             let (_, passed, sum) = game_gate_check(&lua, level).expect("gate runs");
             assert!(passed, "{level} solution must pass");
@@ -1192,6 +1196,7 @@ mod tests {
             ("boss", "boss_act1", "boss_act2", "d447229a"),
             ("boss2", "boss2_act1", "boss2_act2", "be96136b"),
             ("boss3", "boss3_act1", "boss3_act2", "33e7bfb4"),
+            ("boss4", "boss4_act1", "boss4_act2", "8d0d3afc"),
         ] {
             let boss = require(&lua, module).expect("boss module");
             let a1: LuaTable = fixtures.get(act1_key).expect("act1");
@@ -1210,7 +1215,7 @@ mod tests {
         }
     }
 
-    /// The full 201-check harness, in-process: zero failures and
+    /// The full 257-check harness, in-process: zero failures and
     /// the unit checksums present in the transcript.
     #[test]
     fn selftest_transcript_is_clean() {
@@ -1219,7 +1224,8 @@ mod tests {
         assert!(transcript.contains("SELFTEST failures 0"));
         for sum in [
             "89ce2596", "157fd7ed", "6047aa34", "d447229a", "b04849ed", "5c1ac886", "2e51dccd",
-            "be96136b", "602d252b", "8a70b46e", "0783a794", "ac128e7f", "33e7bfb4",
+            "be96136b", "602d252b", "8a70b46e", "0783a794", "ac128e7f", "33e7bfb4", "aa9b3c07",
+            "5c649bc9", "3d2ddfea", "8d0d3afc",
         ] {
             assert!(transcript.contains(sum), "missing {sum}");
         }
@@ -1231,7 +1237,7 @@ mod tests {
             .lines()
             .filter(|l| l.starts_with("check ") && l.ends_with(" FAIL"))
             .count();
-        assert_eq!(passes, 201, "expected 201 check PASS lines, got {passes}");
+        assert_eq!(passes, 257, "expected 257 check PASS lines, got {passes}");
         assert_eq!(fails, 0, "expected no check FAIL lines, got {fails}");
     }
 }

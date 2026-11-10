@@ -23,6 +23,12 @@ local BUDGET_ERR = "STEP_BUDGET_EXCEEDED"
 local BASE_NAMES = {
     "assert", "error", "ipairs", "next", "pairs", "pcall", "select",
     "tonumber", "tostring", "type", "xpcall",
+    -- The mirror functions (Domain 4's subject): a program that
+    -- teaches metatables must be able to hold them. The budget and
+    -- the leak audit are unchanged; these names are part of the
+    -- environment from birth, so the audit's baseline includes them.
+    "getmetatable", "setmetatable", "rawget", "rawset", "rawequal",
+    "rawlen",
 }
 local LIB_NAMES = { "string", "table", "math", "utf8" }
 

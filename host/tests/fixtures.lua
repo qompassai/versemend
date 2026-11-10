@@ -1292,4 +1292,742 @@ end]=],
     wrong_first_fail = "a2",
 }
 
+-- Domain 4 fixtures: reference solutions and wrong-seam variants.
+
+F.d4l1 = {
+    solution = [=[
+local PointMT = {}
+PointMT.__index = {
+    kind = "point",
+    length2 = function(self)
+        return self.x * self.x + self.y * self.y
+    end,
+}
+local function is_point(v)
+    return getmetatable(v) == PointMT
+end
+PointMT.__add = function(a, b)
+    if not is_point(a) or not is_point(b) then
+        error("a point combines only with a point", 2)
+    end
+    return make_point(a.x + b.x, a.y + b.y)
+end
+PointMT.__sub = function(a, b)
+    if not is_point(a) or not is_point(b) then
+        error("a point combines only with a point", 2)
+    end
+    return make_point(a.x - b.x, a.y - b.y)
+end
+PointMT.__unm = function(a)
+    return make_point(-a.x, -a.y)
+end
+PointMT.__eq = function(a, b)
+    return a.x == b.x and a.y == b.y
+end
+PointMT.__tostring = function(a)
+    return "point(" .. a.x .. ", " .. a.y .. ")"
+end
+
+function make_point(x, y)
+    return setmetatable({ x = x, y = y }, PointMT)
+end
+
+-- Deliberate bypass: rawget reads the table itself, past
+-- the mirror, to prove the mirror supplies the kind.
+function raw_kind(p)
+    return rawget(p, "kind")
+end
+
+function make_family()
+    local base = {
+        house_name = "Ashford", roof = "slate", floors = 1,
+    }
+    function base.introduce(self)
+        return self.house_name .. " house, " .. self.roof .. " roof"
+    end
+    local child = setmetatable({ roof = "thatch" },
+        { __index = base })
+    local grandchild = setmetatable({ garden = "roses" },
+        { __index = child })
+    return base, child, grandchild
+end
+]=],
+    wrong = [=[
+local PointMT = {}
+PointMT.__index = {
+    length2 = function(self)
+        return self.x * self.x + self.y * self.y
+    end,
+}
+local function is_point(v)
+    return getmetatable(v) == PointMT
+end
+PointMT.__add = function(a, b)
+    if not is_point(a) or not is_point(b) then
+        error("a point combines only with a point", 2)
+    end
+    return make_point(a.x + b.x, a.y + b.y)
+end
+PointMT.__sub = function(a, b)
+    if not is_point(a) or not is_point(b) then
+        error("a point combines only with a point", 2)
+    end
+    return make_point(a.x - b.x, a.y - b.y)
+end
+PointMT.__unm = function(a)
+    return make_point(-a.x, -a.y)
+end
+PointMT.__tostring = function(a)
+    return "point(" .. a.x .. ", " .. a.y .. ")"
+end
+
+function make_point(x, y)
+    -- the seam: kind is stored on the table itself, and
+    -- no __eq stands in the mirror — equality is identity
+    return setmetatable({ x = x, y = y, kind = "point" }, PointMT)
+end
+
+function raw_kind(p)
+    return rawget(p, "kind")
+end
+
+function make_family()
+    local base = {
+        house_name = "Ashford", roof = "slate", floors = 1,
+    }
+    function base.introduce(self)
+        return self.house_name .. " house, " .. self.roof .. " roof"
+    end
+    local child = setmetatable({ roof = "thatch" },
+        { __index = base })
+    local grandchild = setmetatable({ garden = "roses" },
+        { __index = child })
+    return base, child, grandchild
+end
+]=],
+    wrong_first_fail = "v5",
+}
+
+F.d4l2 = {
+    solution = [=[
+local DECLARED = {
+    name = "a string", seat = "an integer", lamp = "a boolean",
+}
+local function value_ok(kind, v)
+    if kind == "a string" then return type(v) == "string" end
+    if kind == "an integer" then return math.type(v) == "integer" end
+    if kind == "a boolean" then return type(v) == "boolean" end
+    return false
+end
+
+function make_record()
+    local store = {}
+    local proxy = {}
+    local mt = {
+        __index = function(_, k)
+            if DECLARED[k] ~= nil then return store[k] end
+            return nil
+        end,
+        __newindex = function(_, k, v)
+            local kind = DECLARED[k]
+            if kind == nil then
+                error({ field = k, rule = "undeclared field" }, 2)
+            end
+            if not value_ok(kind, v) then
+                error({ field = k,
+                    rule = k .. " must be " .. kind }, 2)
+            end
+            store[k] = v
+        end,
+    }
+    return setmetatable(proxy, mt)
+end
+
+Constants = setmetatable({}, {
+    __index = {
+        CHAIN_MAX = 8,
+        HANDLER_MAX = 8,
+        STEP_MAX = 200000,
+        DOMAIN_COUNT = 14,
+        ROAD_NAME = "The Old Tongue",
+        TYPE_CENSUS = "nil, boolean, number, string, function, table, userdata, thread",
+    },
+    __newindex = function()
+        error("the ledger is sealed", 2)
+    end,
+    __metatable = "the ledger is sealed",
+})
+]=],
+    wrong = [=[
+local DECLARED = {
+    name = "a string", seat = "an integer", lamp = "a boolean",
+}
+
+function make_record()
+    local store = {}
+    local proxy = {}
+    local mt = {
+        __index = function(_, k)
+            if DECLARED[k] ~= nil then return store[k] end
+            return nil
+        end,
+        __newindex = function(_, k, v)
+            -- the seam: the doorkeeper checks the guest list
+            -- and never the guest — wrong kinds are kept
+            if DECLARED[k] == nil then
+                error({ field = k, rule = "undeclared field" }, 2)
+            end
+            store[k] = v
+        end,
+    }
+    return setmetatable(proxy, mt)
+end
+
+Constants = setmetatable({}, {
+    __index = {
+        CHAIN_MAX = 8,
+        HANDLER_MAX = 8,
+        STEP_MAX = 200000,
+        DOMAIN_COUNT = 14,
+        ROAD_NAME = "The Old Tongue",
+        TYPE_CENSUS = "nil, boolean, number, string, function, table, userdata, thread",
+    },
+    __newindex = function()
+        error("the ledger is sealed", 2)
+    end,
+    __metatable = "the ledger is sealed",
+})
+]=],
+    wrong_first_fail = "a2",
+}
+
+F.d4l3 = {
+    solution = [=[
+Constants = setmetatable({}, {
+    __index = { CHAIN_MAX = 8 },
+    __newindex = function()
+        error("the ledger is sealed", 2)
+    end,
+    __metatable = "the ledger is sealed",
+})
+
+local known = {}
+local function chain_depth(class)
+    local depth = 0
+    local cls = class
+    while cls ~= nil do
+        depth = depth + 1
+        cls = cls.parent
+    end
+    return depth
+end
+
+function define_class(name, parent)
+    if type(name) ~= "string" then
+        return nil, "a class name is a string"
+    end
+    if parent ~= nil and not known[parent] then
+        return nil, "the parent is not a class of this foundry"
+    end
+    if parent ~= nil
+        and chain_depth(parent) + 1 > Constants.CHAIN_MAX then
+        return nil, "the chain would run deeper than CHAIN_MAX"
+    end
+    local class = { class_name = name, parent = parent }
+    setmetatable(class, { __index = parent })
+    known[class] = true
+    function class.new(self, init)
+        local inst = setmetatable({}, { __index = self })
+        if init ~= nil then
+            for k, v in pairs(init) do inst[k] = v end
+        end
+        return inst
+    end
+    return class
+end
+
+function is_a(obj, class)
+    if type(obj) ~= "table" or type(class) ~= "table" then
+        return false
+    end
+    local mt = getmetatable(obj)
+    local cls = mt and mt.__index or nil
+    local guard = 0
+    while type(cls) == "table"
+        and guard <= Constants.CHAIN_MAX + 2 do
+        if cls == class then return true end
+        cls = cls.parent
+        guard = guard + 1
+    end
+    return false
+end
+
+House = define_class("House")
+House.label = function(self) return "house" end
+House.greet = function(self)
+    return "greetings from the " .. self:label()
+end
+House.visit = function(self)
+    self.visits = (self.visits or 0) + 1
+    return self.visits
+end
+
+TallHouse = define_class("TallHouse", House)
+TallHouse.label = function(self) return "tall house" end
+
+GrandHouse = define_class("GrandHouse", TallHouse)
+]=],
+    wrong = [=[
+Constants = setmetatable({}, {
+    __index = { CHAIN_MAX = 8 },
+    __newindex = function()
+        error("the ledger is sealed", 2)
+    end,
+    __metatable = "the ledger is sealed",
+})
+
+local known = {}
+local function chain_depth(class)
+    local depth = 0
+    local cls = class
+    while cls ~= nil do
+        depth = depth + 1
+        cls = cls.parent
+    end
+    return depth
+end
+
+function define_class(name, parent)
+    if type(name) ~= "string" then
+        return nil, "a class name is a string"
+    end
+    if parent ~= nil and not known[parent] then
+        return nil, "the parent is not a class of this foundry"
+    end
+    if parent ~= nil
+        and chain_depth(parent) + 1 > Constants.CHAIN_MAX then
+        return nil, "the chain would run deeper than CHAIN_MAX"
+    end
+    local class = { class_name = name, parent = parent }
+    setmetatable(class, { __index = parent })
+    known[class] = true
+    function class.new(self, init)
+        local inst = setmetatable({}, { __index = self })
+        if init ~= nil then
+            for k, v in pairs(init) do inst[k] = v end
+        end
+        return inst
+    end
+    return class
+end
+
+function is_a(obj, class)
+    if type(obj) ~= "table" or type(class) ~= "table" then
+        return false
+    end
+    local mt = getmetatable(obj)
+    local cls = mt and mt.__index or nil
+    local guard = 0
+    while type(cls) == "table"
+        and guard <= Constants.CHAIN_MAX + 2 do
+        if cls == class then return true end
+        cls = cls.parent
+        guard = guard + 1
+    end
+    return false
+end
+
+House = define_class("House")
+House.label = function(self) return "house" end
+House.greet = function(self)
+    return "greetings from the " .. self:label()
+end
+House.visit = function(self)
+    -- the seam: the tally is kept on the class table,
+    -- so every house in the parish shares one count
+    House.visits = (House.visits or 0) + 1
+    return House.visits
+end
+
+TallHouse = define_class("TallHouse", House)
+TallHouse.label = function(self) return "tall house" end
+
+GrandHouse = define_class("GrandHouse", TallHouse)
+]=],
+    wrong_first_fail = "a1",
+}
+
+F.boss4_act1 = {
+    solution = [=[
+Square = {}
+local SquareMT = { __index = Square }
+
+function Square.new(side)
+    return setmetatable({ side = side }, SquareMT)
+end
+
+function Square:area()
+    return self.side * self.side
+end
+
+function Square:describe()
+    return "square of side " .. self.side
+        .. ", area " .. self:area()
+end
+
+SquareMT.__add = function(a, b)
+    if getmetatable(a) ~= SquareMT
+        or getmetatable(b) ~= SquareMT then
+        error("a square adds only to a square", 2)
+    end
+    return Square.new(a.side + b.side)
+end
+]=],
+}
+
+F.boss4_act2 = {
+    solution = [=[
+Constants = setmetatable({}, {
+    __index = { CHAIN_MAX = 8, HANDLER_MAX = 8 },
+    __newindex = function()
+        error("the ledger is sealed", 2)
+    end,
+    __metatable = "the ledger is sealed",
+})
+
+Mirror = {}
+local known = {}
+local class_of = {}
+
+local function walk_chain(parent)
+    local seen = {}
+    local depth = 0
+    local cls = parent
+    while cls ~= nil do
+        if seen[cls] then return nil, cls end
+        seen[cls] = true
+        depth = depth + 1
+        cls = cls.parent
+    end
+    return depth
+end
+
+local function lookup_mf(class, key)
+    local cls = class
+    local guard = 0
+    while cls ~= nil and guard <= Constants.CHAIN_MAX + 2 do
+        local f = rawget(cls, key)
+        if f ~= nil then return f end
+        cls = cls.parent
+        guard = guard + 1
+    end
+    return nil
+end
+
+function Mirror.define(name, parent)
+    if type(name) ~= "string" then
+        return nil, "a class name is a string"
+    end
+    if parent ~= nil and not known[parent] then
+        return nil, "the parent is not a class of this mirror"
+    end
+    if parent ~= nil then
+        local depth, cycle_at = walk_chain(parent)
+        if depth == nil then
+            return nil, "cycle in the class chain at "
+                .. tostring(cycle_at.class_name)
+        end
+        if depth + 1 > Constants.CHAIN_MAX then
+            return nil,
+                "the chain would run deeper than CHAIN_MAX"
+        end
+    end
+    local class = { class_name = name, parent = parent }
+    setmetatable(class, {
+        __index = parent,
+        __metatable = "the mirror is sealed",
+    })
+    known[class] = true
+    return class
+end
+
+function Mirror.new(class, init)
+    if not known[class] then
+        return nil, "not a class of this mirror"
+    end
+    local inst = {}
+    if init ~= nil then
+        for k, v in pairs(init) do inst[k] = v end
+    end
+    class_of[inst] = class
+    setmetatable(inst, {
+        __index = class,
+        __metatable = "the mirror is sealed",
+        __add = function(a, b)
+            local f = lookup_mf(class, "__add")
+            if f == nil then
+                error("this class defines no addition", 2)
+            end
+            return f(a, b)
+        end,
+        __tostring = function(self)
+            local f = lookup_mf(class, "__tostring")
+            if f == nil then return "a mirror instance" end
+            return f(self)
+        end,
+    })
+    return inst
+end
+
+function Mirror.is_a(obj, class)
+    local cls = class_of[obj]
+    local guard = 0
+    while cls ~= nil and guard <= Constants.CHAIN_MAX + 2 do
+        if cls == class then return true end
+        cls = cls.parent
+        guard = guard + 1
+    end
+    return false
+end
+
+local RECORD_KINDS = {
+    string = "a string",
+    number = "a number",
+    integer = "an integer",
+    boolean = "a boolean",
+    table = "a table",
+    ["function"] = "a function",
+}
+local function record_value_ok(kind, v)
+    if kind == "integer" then
+        return math.type(v) == "integer"
+    end
+    return type(v) == kind
+end
+
+function Mirror.record(spec)
+    if type(spec) ~= "table" then
+        return nil, "a record spec is a table"
+    end
+    local declared = {}
+    for k, kind in pairs(spec) do
+        if RECORD_KINDS[kind] == nil then
+            return nil,
+                "unknown kind for field " .. tostring(k)
+        end
+        declared[k] = kind
+    end
+    local function check(k, v)
+        local kind = declared[k]
+        if kind == nil then
+            error({ field = k, rule = "undeclared field" }, 2)
+        end
+        if not record_value_ok(kind, v) then
+            error({ field = k,
+                rule = k .. " must be " .. RECORD_KINDS[kind] },
+                2)
+        end
+    end
+    local function maker(init)
+        local store = {}
+        if init ~= nil then
+            for k, v in pairs(init) do
+                check(k, v)
+                store[k] = v
+            end
+        end
+        local proxy = {}
+        setmetatable(proxy, {
+            __index = function(_, k)
+                if declared[k] ~= nil then return store[k] end
+                return nil
+            end,
+            __newindex = function(_, k, v)
+                check(k, v)
+                store[k] = v
+            end,
+        })
+        return proxy
+    end
+    return maker
+end
+
+Point = Mirror.define("Point")
+Point.length2 = function(self)
+    return self.x * self.x + self.y * self.y
+end
+Point.__tostring = function(self)
+    return "point(" .. self.x .. ", " .. self.y .. ")"
+end
+Point.__add = function(a, b)
+    if not Mirror.is_a(a, Point)
+        or not Mirror.is_a(b, Point) then
+        error("a point adds only to a point", 2)
+    end
+    return Mirror.new(Point, { x = a.x + b.x, y = a.y + b.y })
+end
+]=],
+    wrong = [=[
+Constants = setmetatable({}, {
+    __index = { CHAIN_MAX = 8, HANDLER_MAX = 8 },
+    __newindex = function()
+        error("the ledger is sealed", 2)
+    end,
+    __metatable = "the ledger is sealed",
+})
+
+Mirror = {}
+local known = {}
+local class_of = {}
+
+local function lookup_mf(class, key)
+    local cls = class
+    local guard = 0
+    while cls ~= nil and guard <= Constants.CHAIN_MAX + 2 do
+        local f = rawget(cls, key)
+        if f ~= nil then return f end
+        cls = cls.parent
+        guard = guard + 1
+    end
+    return nil
+end
+
+function Mirror.define(name, parent)
+    if type(name) ~= "string" then
+        return nil, "a class name is a string"
+    end
+    if parent ~= nil and not known[parent] then
+        return nil, "the parent is not a class of this mirror"
+    end
+    -- the seam: the chain is never walked before the
+    -- casting — a cycle in the parentage is cast
+    -- without a word, and no depth is ever refused
+    local class = { class_name = name, parent = parent }
+    setmetatable(class, {
+        __index = parent,
+        __metatable = "the mirror is sealed",
+    })
+    known[class] = true
+    return class
+end
+
+function Mirror.new(class, init)
+    if not known[class] then
+        return nil, "not a class of this mirror"
+    end
+    local inst = {}
+    if init ~= nil then
+        for k, v in pairs(init) do inst[k] = v end
+    end
+    class_of[inst] = class
+    setmetatable(inst, {
+        __index = class,
+        __metatable = "the mirror is sealed",
+        __add = function(a, b)
+            local f = lookup_mf(class, "__add")
+            if f == nil then
+                error("this class defines no addition", 2)
+            end
+            return f(a, b)
+        end,
+        __tostring = function(self)
+            local f = lookup_mf(class, "__tostring")
+            if f == nil then return "a mirror instance" end
+            return f(self)
+        end,
+    })
+    return inst
+end
+
+function Mirror.is_a(obj, class)
+    local cls = class_of[obj]
+    local guard = 0
+    while cls ~= nil and guard <= Constants.CHAIN_MAX + 2 do
+        if cls == class then return true end
+        cls = cls.parent
+        guard = guard + 1
+    end
+    return false
+end
+
+local RECORD_KINDS = {
+    string = "a string",
+    number = "a number",
+    integer = "an integer",
+    boolean = "a boolean",
+    table = "a table",
+    ["function"] = "a function",
+}
+local function record_value_ok(kind, v)
+    if kind == "integer" then
+        return math.type(v) == "integer"
+    end
+    return type(v) == kind
+end
+
+function Mirror.record(spec)
+    if type(spec) ~= "table" then
+        return nil, "a record spec is a table"
+    end
+    local declared = {}
+    for k, kind in pairs(spec) do
+        if RECORD_KINDS[kind] == nil then
+            return nil,
+                "unknown kind for field " .. tostring(k)
+        end
+        declared[k] = kind
+    end
+    local function check(k, v)
+        local kind = declared[k]
+        if kind == nil then
+            error({ field = k, rule = "undeclared field" }, 2)
+        end
+        if not record_value_ok(kind, v) then
+            error({ field = k,
+                rule = k .. " must be " .. RECORD_KINDS[kind] },
+                2)
+        end
+    end
+    local function maker(init)
+        local store = {}
+        if init ~= nil then
+            for k, v in pairs(init) do
+                check(k, v)
+                store[k] = v
+            end
+        end
+        local proxy = {}
+        setmetatable(proxy, {
+            __index = function(_, k)
+                if declared[k] ~= nil then return store[k] end
+                return nil
+            end,
+            __newindex = function(_, k, v)
+                check(k, v)
+                store[k] = v
+            end,
+        })
+        return proxy
+    end
+    return maker
+end
+
+Point = Mirror.define("Point")
+Point.length2 = function(self)
+    return self.x * self.x + self.y * self.y
+end
+Point.__tostring = function(self)
+    return "point(" .. self.x .. ", " .. self.y .. ")"
+end
+Point.__add = function(a, b)
+    if not Mirror.is_a(a, Point)
+        or not Mirror.is_a(b, Point) then
+        error("a point adds only to a point", 2)
+    end
+    return Mirror.new(Point, { x = a.x + b.x, y = a.y + b.y })
+end
+]=],
+    wrong_first_fail = "a2",
+}
+
 return F

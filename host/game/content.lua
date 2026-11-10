@@ -85,15 +85,20 @@ Content.hub = {
     guest_book_button = "The Guest Book",
     inn_desk_button = "The Inn Desk",
     letter_box_button = "The Letter Box",
+    mirror_room_button = "The Mirror Room",
     domain_tab_d1 = "Domain 1",
     domain_tab_d2 = "Domain 2",
     domain_tab_d3 = "Domain 3",
+    domain_tab_d4 = "Domain 4",
     board_note_d2 = "Domain 2 — Tables, the one structure, kept by the Registrar.",
     board_note_d3 = "Domain 3 — Functions & closures, kept by the Keeper of Lamps.",
     boss_locked_d2 = "The Borderless Inn — silent until the three works are sealed",
     boss_open_d2 = "The Borderless Inn — the boss of Domain 2",
     boss_locked_d3 = "The Guest Who Stayed — silent until the three works are sealed",
     boss_open_d3 = "The Guest Who Stayed — the boss of Domain 3",
+    board_note_d4 = "Domain 4 — Metatables & metamethods, kept by the Keeper of Mirrors.",
+    boss_locked_d4 = "The Mirror That Answers — silent until the three works are sealed",
+    boss_open_d4 = "The Mirror That Answers — the boss of Domain 4",
     domain_locked_note = "Domain 1 stands first: the Hollow Guest has not fallen.",
 }
 
@@ -161,6 +166,44 @@ Content.letter_box = {
     deaf = "does not hear the bell",
     took_up = "takes up the bell-rope again.",
     let_go = "lets the bell-rope go.",
+    back = "Return to the Hall",
+}
+
+Content.mirror_room = {
+    title = "The Mirror Room",
+    closed_lines = {
+        "A narrow room off the hall, kept by the Keeper of",
+        "Mirrors, and bare: a frame on the wall with nothing",
+        "in it, three stools, and dust in the shape of an",
+        "argument nobody finished.",
+        "",
+        "When the Answering Mirror is kept — the Mirror That",
+        "Answers faced, the technique sealed — this room will",
+        "be kept by your own mirror, and its creatures",
+        "counted by your own classes.",
+    },
+    open_intro = {
+        "The room is kept now by your own Answering Mirror — the",
+        "program you proved at the gate, working at the door: state",
+        "on the instance, law on the class, the mirror itself locked.",
+        "Press a creature and watch whose count moves:",
+    },
+    broken_lines = {
+        "The kept mirror does not answer. The inscription in",
+        "the chronicle no longer runs — a later hand has",
+        "overwritten the sealed draft. Seal the Mirror That",
+        "Answers again, and the room will keep itself once",
+        "more.",
+    },
+    creatures = {
+        { name = "Pip", species = "Sprite",
+            line = "preens in the glass, pleased to be counted exactly once." },
+        { name = "Moss", species = "Beast",
+            line = "regards the glass with grave suspicion, and its own count." },
+        { name = "Vex", species = "MirrorBeast",
+            line = "grins at its reflection, which grins on its own tally." },
+    },
+    touched = "touched",
     back = "Return to the Hall",
 }
 
@@ -234,6 +277,7 @@ Content.seal = {
     boss = "The boss has fallen. Domain 1 is sealed.",
     boss_d2 = "The boss has fallen. Domain 2 is sealed.",
     boss_d3 = "The boss has fallen. Domain 3 is sealed.",
+    boss_d4 = "The boss has fallen. Domain 4 is sealed.",
 }
 
 Content.codex_empty = {
@@ -293,6 +337,23 @@ Content.codex_d3 = {
     loot_line = "Kept in the grimoire: The Sealed Letter Kit — the subscription library.",
 }
 
+Content.codex_all = {
+    spread = "The spread: leaves I, II, III and IV are filled. Ten leaves wait, blank.",
+}
+
+Content.codex_d4 = {
+    title = "Domain 4 — the technique is yours",
+    spread = "The spread: leaf IV is filled. Thirteen leaves wait, blank.",
+    entry_title = "The mirror is not the guest",
+    lines = {
+        "A table is a guest. The mirror is how the guest is",
+        "received: state belongs to the guest, law belongs",
+        "to the house, and the mirror between them answers",
+        "only what it carries.",
+    },
+    loot_line = "Kept in the grimoire: The Answering Mirror — the class library.",
+}
+
 Content.chronicle = {
     title = "The Guild Chronicle",
     empty = "Blank pages, honestly kept. An entry exists only when its proof has been seen.",
@@ -308,6 +369,10 @@ Content.chronicle = {
     d3l2 = "Domain 3, second work — The Lamp Factory. Sealed at the gate.",
     d3l3 = "Domain 3, third work — The Sealed House. Sealed at the gate.",
     d3boss = "Domain 3, the boss — The Guest Who Stayed has fallen. The Sealed Letter Kit is kept.",
+    d4l1 = "Domain 4, first work — First Reflection. Sealed at the gate.",
+    d4l2 = "Domain 4, second work — The Doorkeeper. Sealed at the gate.",
+    d4l3 = "Domain 4, third work — The Class Foundry. Sealed at the gate.",
+    d4boss = "Domain 4, the boss — The Mirror That Answers has fallen. The Answering Mirror is kept.",
     closing = "The chronicle's next pages are blank — honestly. The road continues beyond this slice of the kingdom.",
 }
 
@@ -345,6 +410,20 @@ Content.completion_d3 = {
         "\"A closure keeps what it was born holding. Mint",
         "your lamps deliberately, Apprentice, and name what",
         "they share — the parish runs on your wiring now.\"",
+    },
+    to_title = "Return to the Title",
+}
+
+Content.completion_d4 = {
+    title = "DOMAIN 4 — SEALED",
+    lines = {
+        "The Keeper of Mirrors sets the Answering Mirror on",
+        "the great table, beside the census, the roll, and",
+        "the letter kit.",
+        "",
+        "\"The mirror is not the guest, Apprentice. Shape the",
+        "mirror and you shape every answer the house will",
+        "ever give — so shape it deliberately.\"",
     },
     to_title = "Return to the Title",
 }
