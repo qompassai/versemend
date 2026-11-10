@@ -14,6 +14,7 @@ local Boss3 = require("boss3")
 local Boss4 = require("boss4")
 local Boss5 = require("boss5")
 local Boss6 = require("boss6")
+local Boss7 = require("boss7")
 local Gate = require("gate")
 local Save = require("save")
 local Effects = require("effects")
@@ -23,7 +24,7 @@ local W, H = 1280, 800
 local App = {}
 App.__index = App
 
-local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6 }
+local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6, Boss7 }
 local function level_by_id(id)
     for _, l in ipairs(Levels) do
         if l.id == id then
@@ -231,6 +232,7 @@ function App:on_key(key)
             or self.screen == "mirrorroom"
             or self.screen == "ferry"
             or self.screen == "timetable"
+            or self.screen == "customs"
         then
             self:go("hub")
         elseif self.screen == "gate" then
@@ -384,18 +386,19 @@ function App:render_hub()
     self:plate(36, 36, 300, 560)
     self.p.draw_image("keeper", 52, 52, 268, 335, 255)
     self:text_block(52, 392, Content.hub.keeper_idle, "body", "ink", 268)
-    -- The domain tabs: whose board the hall shows. Six of
+    -- The domain tabs: whose board the hall shows. Seven of
     -- them stand side by side at the plate's foot, labelled
-    -- short (D1..D6) so six fit the plate the four once
-    -- shared. The letter box and the mirror room share the
-    -- row above them, half and half; the Ferry and the
-    -- Timetable are reached from the board's station row.
-    self:button(44, 552, 44, 36, "hub_domain_1", Content.hub.domain_tab_d1, "small")
-    self:button(90, 552, 44, 36, "hub_domain_2", Content.hub.domain_tab_d2, "small")
-    self:button(136, 552, 44, 36, "hub_domain_3", Content.hub.domain_tab_d3, "small")
-    self:button(182, 552, 44, 36, "hub_domain_4", Content.hub.domain_tab_d4, "small")
-    self:button(228, 552, 44, 36, "hub_domain_5", Content.hub.domain_tab_d5, "small")
-    self:button(274, 552, 44, 36, "hub_domain_6", Content.hub.domain_tab_d6, "small")
+    -- short (D1..D7), a breath narrower so seven fit the
+    -- plate the four once shared. The letter box and the
+    -- mirror room share the row above them, half and half;
+    -- the stations are reached from the board's station row.
+    self:button(44, 552, 38, 36, "hub_domain_1", Content.hub.domain_tab_d1, "small")
+    self:button(84, 552, 38, 36, "hub_domain_2", Content.hub.domain_tab_d2, "small")
+    self:button(124, 552, 38, 36, "hub_domain_3", Content.hub.domain_tab_d3, "small")
+    self:button(164, 552, 38, 36, "hub_domain_4", Content.hub.domain_tab_d4, "small")
+    self:button(204, 552, 38, 36, "hub_domain_5", Content.hub.domain_tab_d5, "small")
+    self:button(244, 552, 38, 36, "hub_domain_6", Content.hub.domain_tab_d6, "small")
+    self:button(284, 552, 38, 36, "hub_domain_7", Content.hub.domain_tab_d7, "small")
     self:button(52, 520, 130, 30, "hub_letterbox", Content.hub.letter_box_button, "small")
     self:button(190, 520, 130, 30, "hub_mirrorroom", Content.hub.mirror_room_button, "small")
     -- The commission board.
@@ -405,7 +408,8 @@ function App:render_hub()
     self.p.draw_text(
         bx + 28,
         by + 64,
-        self.hub_domain == 6 and Content.hub.board_note_d6
+        self.hub_domain == 7 and Content.hub.board_note_d7
+            or self.hub_domain == 6 and Content.hub.board_note_d6
             or self.hub_domain == 5 and Content.hub.board_note_d5
             or self.hub_domain == 4 and Content.hub.board_note_d4
             or self.hub_domain == 3 and Content.hub.board_note_d3
@@ -421,13 +425,15 @@ function App:render_hub()
         local label, status
         local locked = domain_locked
         if e.boss then
-            local open_text = (l.id == Boss6.id and Content.hub.boss_open_d6)
+            local open_text = (l.id == Boss7.id and Content.hub.boss_open_d7)
+                or (l.id == Boss6.id and Content.hub.boss_open_d6)
                 or (l.id == Boss5.id and Content.hub.boss_open_d5)
                 or (l.id == Boss4.id and Content.hub.boss_open_d4)
                 or (l.id == Boss3.id and Content.hub.boss_open_d3)
                 or (l.id == Boss2.id and Content.hub.boss_open_d2)
                 or Content.hub.boss_open
-            local locked_text = (l.id == Boss6.id and Content.hub.boss_locked_d6)
+            local locked_text = (l.id == Boss7.id and Content.hub.boss_locked_d7)
+                or (l.id == Boss6.id and Content.hub.boss_locked_d6)
                 or (l.id == Boss5.id and Content.hub.boss_locked_d5)
                 or (l.id == Boss4.id and Content.hub.boss_locked_d4)
                 or (l.id == Boss3.id and Content.hub.boss_locked_d3)
@@ -439,7 +445,8 @@ function App:render_hub()
                 locked = false
             elseif domain_locked then
                 label = locked_text
-                status = (self.hub_domain == 6 and Content.hub.domain_locked_note_d6)
+                status = (self.hub_domain == 7 and Content.hub.domain_locked_note_d7)
+                    or (self.hub_domain == 6 and Content.hub.domain_locked_note_d6)
                     or (self.hub_domain == 5 and Content.hub.domain_locked_note_d5)
                     or Content.hub.domain_locked_note
             elseif self:boss_unlocked(l) then
@@ -454,7 +461,8 @@ function App:render_hub()
         else
             label = ("Level %d — %s (%s)"):format(l.number, l.title, l.mechanism)
             if domain_locked then
-                status = (self.hub_domain == 6 and Content.hub.domain_locked_note_d6)
+                status = (self.hub_domain == 7 and Content.hub.domain_locked_note_d7)
+                    or (self.hub_domain == 6 and Content.hub.domain_locked_note_d6)
                     or (self.hub_domain == 5 and Content.hub.domain_locked_note_d5)
                     or Content.hub.domain_locked_note
             else
@@ -468,12 +476,13 @@ function App:render_hub()
         end
         y = y + 76
     end
-    self:button(bx + 28, 520, 128, 46, "hub_codex", Content.hub.codex_button, "small")
-    self:button(bx + 164, 520, 128, 46, "hub_chronicle", Content.hub.chronicle_button, "small")
-    self:button(bx + 300, 520, 128, 46, "hub_guestbook", Content.hub.guest_book_button, "small")
-    self:button(bx + 436, 520, 128, 46, "hub_inndesk", Content.hub.inn_desk_button, "small")
-    self:button(bx + 572, 520, 128, 46, "hub_ferry_board", Content.hub.ferry_button, "small")
-    self:button(bx + 708, 520, 128, 46, "hub_timetable_board", Content.hub.timetable_button, "small")
+    self:button(bx + 28, 520, 108, 46, "hub_codex", Content.hub.codex_button, "small")
+    self:button(bx + 145, 520, 108, 46, "hub_chronicle", Content.hub.chronicle_button, "small")
+    self:button(bx + 262, 520, 108, 46, "hub_guestbook", Content.hub.guest_book_button, "small")
+    self:button(bx + 379, 520, 108, 46, "hub_inndesk", Content.hub.inn_desk_button, "small")
+    self:button(bx + 496, 520, 108, 46, "hub_ferry_board", Content.hub.ferry_button, "small")
+    self:button(bx + 613, 520, 108, 46, "hub_timetable_board", Content.hub.timetable_button, "small")
+    self:button(bx + 730, 520, 108, 46, "hub_customs_board", Content.hub.customs_house_button, "small")
     -- The standing-gates board, at the door.
     self:plate(36, 640, 1208, 120)
     self:text_block(60, 664, {
@@ -1529,6 +1538,115 @@ function App:render_timetable()
     self:button(520, 584, 240, 44, "page_back", Content.timetable.back, "body")
 end
 
+-- ---------- the customs house: the seventh leaf, working ----------
+--
+-- The Weaver's station at the gorge road's end, kept by the
+-- player's own Loom once the Weaver's Snare has fallen: three
+-- chalked waybills off the morning cart, and the Loom laid on
+-- each in turn — one shown in order, field by field; one
+-- struck by the Redaction Office, its strikes counted; one
+-- refused, naming the field that failed. The Loom in the
+-- world is the Loom from the gate: nothing here re-judges it.
+
+function App:open_customs_house()
+    local ch = { state = "closed", picked = nil }
+    if self.state.sealed[Boss7.id] then
+        local act = Boss7.acts[2]
+        local source = self.state.drafts[act.id]
+        local env = source and Gate.load_program(act, source)
+        if env and type(env.Loom) == "table" then
+            local ok, kept = pcall(function()
+                local f = env.Loom.parse('WB/1/O | 0007 | Ashford | Mill | 12 @ 100 | ""')
+                return type(f) == "table" and f.number == "0007"
+            end)
+            if ok and kept then
+                ch.state = "open"
+                ch.loom = env.Loom
+            else
+                ch.state = "broken"
+            end
+        else
+            ch.state = "broken"
+        end
+    end
+    self.customs = ch
+    self:log("customs " .. ch.state)
+    self:go("customs")
+end
+
+function App:customs_inspect(i)
+    self.customs.picked = i
+    self:log("customs sample " .. i)
+end
+
+function App:render_customs_house()
+    local ch = self.customs
+    local C = Content.customs_house
+    self.p.draw_image("town", 0, 0, W, H, 255)
+    self.p.draw_rect(0, 0, W, H, "ink", 150)
+    self:plate(240, 90, 800, 560)
+    self.p.draw_text(276, 120, C.title, "display", "ink_blue")
+    if ch.state == "closed" then
+        self:text_block(276, 176, C.closed_lines, "body", "ink", 730)
+    elseif ch.state == "broken" then
+        self:text_block(276, 176, C.broken_lines, "body", "ink", 730)
+    else
+        local y = self:text_block(276, 176, C.open_intro, "body", "ink", 730, 28)
+        if ch.picked then
+            local line = C.samples[ch.picked]
+            local head = "Waybill № " .. C.sample_numbers[ch.picked]
+            local f, err = ch.loom.parse(line)
+            if not f then
+                y = self:text_block(
+                    276,
+                    y + 10,
+                    { head .. " " .. C.refused:format(err) },
+                    "body_bold",
+                    "ink_blue",
+                    730,
+                    28
+                )
+            else
+                local struck, strikes = ch.loom.redact(f.note)
+                if strikes > 0 then
+                    y = self:text_block(
+                        276,
+                        y + 10,
+                        { head .. " " .. C.struck:format(strikes) },
+                        "body_bold",
+                        "ink_blue",
+                        730,
+                        28
+                    )
+                else
+                    y = self:text_block(
+                        276,
+                        y + 10,
+                        { head .. " " .. C.verdict_in_order },
+                        "body_bold",
+                        "ink_blue",
+                        730,
+                        28
+                    )
+                end
+                self:text_block(
+                    276,
+                    y + 2,
+                    { C.fields_line:format(f.from, f.to, f.count, tostring(f.weight), struck) },
+                    "body",
+                    "ink",
+                    730,
+                    28
+                )
+            end
+        end
+        for i = 1, 3 do
+            self:button(256 + (i - 1) * 248, 530, 236, 46, "ch_sample_" .. i, "№ " .. C.sample_numbers[i], "small")
+        end
+    end
+    self:button(520, 584, 240, 44, "page_back", C.back, "body")
+end
+
 -- ---------- codex, chronicle, completion ----------
 
 function App:render_codex()
@@ -1541,7 +1659,8 @@ function App:render_codex()
     local have4 = self.state.sealed[Boss4.id] or false
     local have5 = self.state.sealed[Boss5.id] or false
     local have6 = self.state.sealed[Boss6.id] or false
-    if not have1 and not have2 and not have3 and not have4 and not have5 and not have6 then
+    local have7 = self.state.sealed[Boss7.id] or false
+    if not have1 and not have2 and not have3 and not have4 and not have5 and not have6 and not have7 then
         self.p.draw_text(276, 120, Content.codex_empty.title, "display", "ink_blue")
         self.p.draw_text(276, 152, Content.codex_empty.spread, "small", "ink")
         self:text_block(276, 176, Content.codex_empty.lines, "body", "ink", 730)
@@ -1565,8 +1684,13 @@ function App:render_codex()
         if have6 then
             leaves[#leaves + 1] = Content.codex_d6
         end
+        if have7 then
+            leaves[#leaves + 1] = Content.codex_d7
+        end
         local spread
-        if #leaves >= 6 then
+        if #leaves >= 7 then
+            spread = Content.codex_seven.spread
+        elseif #leaves >= 6 then
             spread = Content.codex_six.spread
         elseif #leaves >= 5 then
             spread = Content.codex_five.spread
@@ -1589,9 +1713,9 @@ function App:render_codex()
         local leaf = leaves[sel]
         self.p.draw_text(276, 120, leaf.title, "display", "ink_blue")
         self.p.draw_text(276, 152, spread, "small", "ink")
-        local numerals = { "I", "II", "III", "IV", "V", "VI" }
+        local numerals = { "I", "II", "III", "IV", "V", "VI", "VII" }
         for i = 1, #leaves do
-            self:button(276 + (i - 1) * 122, 172, 114, 34, "codex_leaf_" .. i, "Leaf " .. numerals[i], "small")
+            self:button(276 + (i - 1) * 104, 172, 96, 34, "codex_leaf_" .. i, "Leaf " .. numerals[i], "small")
         end
         local y = 232
         self.p.draw_text(276, y, leaf.entry_title, "body_bold", "ink")
@@ -1633,12 +1757,16 @@ function App:render_chronicle()
         "d6l2",
         "d6l3",
         "d6boss",
+        "d7l1",
+        "d7l2",
+        "d7l3",
+        "d7boss",
     }
     for _, id in ipairs(keys) do
         local done = (id == "d1boss") and self.state.boss_done or self.state.sealed[id]
         if done then
             any = true
-            y = self:text_block(276, y, { "✓ " .. Content.chronicle[id] }, "small", "ink", 730, 18)
+            y = self:text_block(276, y, { "✓ " .. Content.chronicle[id] }, "small", "ink", 730, 16)
         end
     end
     if not any then
@@ -1649,8 +1777,10 @@ function App:render_chronicle()
         or self.state.sealed[Boss3.id]
         or self.state.sealed[Boss4.id]
         or self.state.sealed[Boss5.id]
+        or self.state.sealed[Boss6.id]
+        or self.state.sealed[Boss7.id]
     then
-        y = self:text_block(276, y + 6, { Content.chronicle.closing }, "small", "ink_blue", 730, 18)
+        y = self:text_block(276, y + 6, { Content.chronicle.closing }, "small", "ink_blue", 730, 16)
     end
     self:button(520, 656, 240, 44, "page_back", Content.gate.to_hall, "body")
 end
@@ -1703,6 +1833,7 @@ function App:on_button(id)
         or id == "hub_domain_4"
         or id == "hub_domain_5"
         or id == "hub_domain_6"
+        or id == "hub_domain_7"
     then
         self.hub_domain = tonumber(id:sub(12))
         self:log("hub domain " .. self.hub_domain)
@@ -1725,6 +1856,12 @@ function App:on_button(id)
         self:open_ferry()
     elseif id == "hub_timetable_board" then
         self:open_timetable()
+    elseif id == "hub_customs_board" then
+        self:open_customs_house()
+    elseif id:sub(1, 10) == "ch_sample_" then
+        if self.customs and self.customs.state == "open" then
+            self:customs_inspect(tonumber(id:sub(11)))
+        end
     elseif id:sub(1, 8) == "tt_name_" then
         local name = TIMETABLE_TASKS[tonumber(id:sub(9))]
         if name and self.timetable and self.timetable.state == "open" then
@@ -1789,7 +1926,8 @@ function App:on_button(id)
     elseif id == "gate_primary" then
         if self.gate_view.level.acts and not self.practice then
             self.codex_leaf = nil
-            self.completion = (self.gate_view.level.id == Boss6.id and Content.completion_d6)
+            self.completion = (self.gate_view.level.id == Boss7.id and Content.completion_d7)
+                or (self.gate_view.level.id == Boss6.id and Content.completion_d6)
                 or (self.gate_view.level.id == Boss5.id and Content.completion_d5)
                 or (self.gate_view.level.id == Boss4.id and Content.completion_d4)
                 or (self.gate_view.level.id == Boss3.id and Content.completion_d3)
@@ -1847,6 +1985,8 @@ function App:render()
         self:render_ferry()
     elseif s == "timetable" then
         self:render_timetable()
+    elseif s == "customs" then
+        self:render_customs_house()
     elseif s == "codex" then
         self:render_codex()
     elseif s == "chronicle" then

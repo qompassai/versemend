@@ -93,7 +93,9 @@ Content.hub = {
     domain_tab_d4 = "D4",
     domain_tab_d5 = "D5",
     domain_tab_d6 = "D6",
+    domain_tab_d7 = "D7",
     timetable_button = "The Timetable",
+    customs_house_button = "Customs House",
     board_note_d2 = "Domain 2 — Tables, the one structure, kept by the Registrar.",
     board_note_d3 = "Domain 3 — Functions & closures, kept by the Keeper of Lamps.",
     boss_locked_d2 = "The Borderless Inn — silent until the three works are sealed",
@@ -111,6 +113,10 @@ Content.hub = {
     boss_locked_d6 = "The Ferryman Asleep — silent until the three works are sealed",
     boss_open_d6 = "The Ferryman Asleep — the boss of Domain 6",
     domain_locked_note_d6 = "Domain 6 waits on the fifth seal: the Stair That Forgets Its Steps has not fallen.",
+    board_note_d7 = "Domain 7 — Strings & patterns, kept by the Weaver.",
+    boss_locked_d7 = "The Weaver's Snare — silent until the three works are sealed",
+    boss_open_d7 = "The Weaver's Snare — the boss of Domain 7",
+    domain_locked_note_d7 = "Domain 7 waits on the sixth seal: the Ferryman Asleep has not fallen.",
     domain_locked_note = "Domain 1 stands first: the Hollow Guest has not fallen.",
 }
 
@@ -334,6 +340,7 @@ Content.seal = {
     boss_d4 = "The boss has fallen. Domain 4 is sealed.",
     boss_d5 = "The boss has fallen. Domain 5 is sealed.",
     boss_d6 = "The boss has fallen. Domain 6 is sealed.",
+    boss_d7 = "The boss has fallen. Domain 7 is sealed.",
 }
 
 Content.codex_empty = {
@@ -418,6 +425,24 @@ Content.codex_d6 = {
     loot_line = "Kept in the grimoire: The Timetable — the scheduler library.",
 }
 
+Content.codex_seven = {
+    spread = "The spread: leaves I, II, III, IV, V, VI and VII are filled. Seven leaves wait, blank.",
+}
+
+Content.codex_d7 = {
+    title = "Domain 7 — the technique is yours",
+    spread = "The spread: leaf VII is filled. Thirteen leaves wait, blank.",
+    entry_title = "Anchor it, or call it a rumour.",
+    lines = {
+        "A pattern without anchors is a rumour about a",
+        "string: it matches somewhere, in something, and",
+        "swears to the whole. State the format's law,",
+        "anchor at both ends, and let every refusal name",
+        "the field that failed.",
+    },
+    loot_line = "Kept in the grimoire: The Weaver's Loom — the waybill library.",
+}
+
 Content.codex_d5 = {
     title = "Domain 5 — the technique is yours",
     spread = "The spread: leaf V is filled. Thirteen leaves wait, blank.",
@@ -472,6 +497,10 @@ Content.chronicle = {
     d6l2 = "Domain 6, second work — The Timetable. Sealed at the gate.",
     d6l3 = "Domain 6, third work — The Ledger, Closed. Sealed at the gate.",
     d6boss = "Domain 6, the boss — The Ferryman Asleep has fallen. The Timetable is kept.",
+    d7l1 = "Domain 7, first work — Reading the Loom. Sealed at the gate.",
+    d7l2 = "Domain 7, second work — The Two Looms. Sealed at the gate.",
+    d7l3 = "Domain 7, third work — The Printed Ledger. Sealed at the gate.",
+    d7boss = "Domain 7, the boss — The Weaver's Snare has fallen. The Weaver's Loom is kept.",
     closing = "The chronicle's next pages are blank — honestly. The road continues beyond this slice of the kingdom.",
 }
 
@@ -574,6 +603,60 @@ Content.completion_d6 = {
         '"Check the shore before you push off,',
         "Apprentice. A resume is a promise — know what",
         'it will meet before you let it speak for you."',
+    },
+    to_title = "Return to the Title",
+}
+
+Content.customs_house = {
+    title = "The Customs House",
+    closed_lines = {
+        "At the gorge road's end the customs house stands,",
+        "its counter chalked with waybills nobody can",
+        "check: a format kept in the clerks' heads, a",
+        "stamp swung by habit, a ledger ruled by eye.",
+        "",
+        "When the Weaver's Loom is kept — the Weaver's",
+        "Snare faced, the technique sealed — this house",
+        "will be kept by your own Loom, and every waybill",
+        "will answer to the one law.",
+    },
+    open_intro = {
+        "The house is kept now by your own Loom — the",
+        "program you proved at the gate, working at the",
+        "counter. Three waybills off the morning cart.",
+        "Lay the Loom on each:",
+    },
+    broken_lines = {
+        "The kept loom does not turn. The inscription in",
+        "the chronicle no longer runs — a later hand has",
+        "overwritten the sealed draft. Seal the Weaver's",
+        "Snare again, and the house will keep itself once",
+        "more.",
+    },
+    verdict_in_order = "is in order.",
+    struck = "struck — %d struck.",
+    refused = "is refused: the %s fails.",
+    fields_line = '%s to %s — %d @ %s — "%s"',
+    sample_numbers = { "0042", "0017", "0023" },
+    samples = {
+        'WB/1/S | 0042 | "Mill Town" | "Far Ford" | 3 @ 12.5 | "glass lamps, packed in straw"',
+        'WB/1/S | 0017 | Ashford | Mill | 2 @ 3.25 | "unlisted silk and contraband"',
+        'WB/1/S | 0023 | Ashford | Mill | 3 @ 12.7.5 | "salt"',
+    },
+    back = "Return to the Hall",
+}
+
+Content.completion_d7 = {
+    title = "DOMAIN 7 — SEALED",
+    lines = {
+        "The Weaver rises, takes the Loom from the",
+        "counter, and sets it on the great table, beside",
+        "the census, the roll, the letter kit, the",
+        "mirror, the token, and the timetable.",
+        "",
+        '"Anchor it, or call it a rumour, Apprentice.',
+        "The road's whole traffic runs on text — and now",
+        'the text answers to a law you wrote."',
     },
     to_title = "Return to the Title",
 }

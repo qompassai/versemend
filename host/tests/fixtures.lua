@@ -4211,4 +4211,1074 @@ end
     wrong_first_fail = "v1",
 }
 
+-- ================= Domain 7 =================
+
+F.d7l1 = {
+    solution = [==[
+-- Contract: judge / validate_waybill (see the level's contract)
+
+READINGS = {
+    { pattern = "^gate$", accept = { "gate" }, refuse = { "gates", "agate" } },
+    { pattern = "%d+", accept = { "9", "42" }, refuse = { "gate 9", "gate", "" } },
+    { pattern = "^%d+$", accept = { "42" }, refuse = { "42 crates", "crates 42" } },
+    { pattern = "^[aeiou]+$", accept = { "aeiou", "oo" }, refuse = { "echo", "" } },
+    { pattern = "^[^0-9]+$", accept = { "gate road" }, refuse = { "gate 9", "42" } },
+    { pattern = "a|b", accept = { "a|b" }, refuse = { "a", "b" } },
+    { pattern = "^%a+ %a+$", accept = { "Mill Town" }, refuse = { "Mill Town Road", "Mill" } },
+    { pattern = "^(%a+) %1$", accept = { "gate gate" }, refuse = { "gate road" } },
+    { pattern = "^%d%d%d%d$", accept = { "0042" }, refuse = { "42", "00420" } },
+    { pattern = "^WB/1/[OS]$", accept = { "WB/1/S" }, refuse = { "WB/2/S", "WB/1/X" } },
+    { pattern = "^[A-Za-z-]+$", accept = { "Far-Ford" }, refuse = { "Far Ford", "Far_Ford" } },
+    { pattern = "^\"[^\"|]*\"$", accept = { "\"glass lamps\"" }, refuse = { "\"a|b\"", "\"unclosed" } },
+}
+
+function judge(readings)
+    for i, r in ipairs(readings) do
+        for _, w in ipairs(r.accept) do
+            local ok, a, b = pcall(string.find, w, r.pattern)
+            if not ok or a ~= 1 or b ~= #w then
+                return false, i
+            end
+        end
+        for _, w in ipairs(r.refuse) do
+            local ok, a, b = pcall(string.find, w, r.pattern)
+            if not ok or (a == 1 and b == #w) then
+                return false, i
+            end
+        end
+    end
+    return true
+end
+
+local function valid_place(s)
+    if s:sub(1, 1) == "\"" then
+        local content = s:match("^\"([^\"\n|]*)\"$")
+        if not content then
+            return false
+        end
+        local chars = utf8.len(content)
+        return chars ~= nil and chars >= 1 and chars <= 40 and not content:find("[%c]")
+    end
+    return #s <= 16 and s:match("^[A-Za-z][A-Za-z-]*[A-Za-z]$") ~= nil or s:match("^[A-Za-z]$") ~= nil
+end
+
+function validate_waybill(line)
+    if type(line) ~= "string" then
+        return false
+    end
+    if #line > 4096 or line:find("\0", 1, true) then
+        return false
+    end
+    if not line:match("^WB/1/[OS]") then
+        return false
+    end
+    local rest = line:sub(7)
+    if rest:sub(1, 3) ~= " | " then
+        return false
+    end
+    rest = rest:sub(4)
+    if not rest:match("^%d%d%d%d") then
+        return false
+    end
+    rest = rest:sub(5)
+    local fields = {}
+    for _ = 1, 2 do
+        if rest:sub(1, 3) ~= " | " then
+            return false
+        end
+        rest = rest:sub(4)
+        local stop = rest:find(" | ", 1, true)
+        if not stop then
+            return false
+        end
+        fields[#fields + 1] = rest:sub(1, stop - 1)
+        rest = rest:sub(stop)
+    end
+    if not valid_place(fields[1]) or not valid_place(fields[2]) then
+        return false
+    end
+    if rest:sub(1, 3) ~= " | " then
+        return false
+    end
+    rest = rest:sub(4)
+    local count_text, weight_text, note = rest:match("^(%d+) @ ([0-9.]+) | \"([^\"\n|]*)\"$")
+    if not count_text then
+        return false
+    end
+    local count = tonumber(count_text)
+    if tostring(count) ~= count_text or count < 1 or count > 999 then
+        return false
+    end
+    if not (weight_text:match("^%d+$") or weight_text:match("^%d+%.%d+$")) then
+        return false
+    end
+    local weight = tonumber(weight_text)
+    if not weight or weight < 0.0001 or weight >= 10000 then
+        return false
+    end
+    local nchars = utf8.len(note)
+    return nchars ~= nil and nchars <= 200 and not note:find("[%c]")
+end
+]==],
+    wrong = [==[
+-- Contract: judge / validate_waybill (see the level's contract)
+
+READINGS = {
+    { pattern = "^gate$", accept = { "gate" }, refuse = { "gates", "agate" } },
+    { pattern = "%d+", accept = { "9", "42" }, refuse = { "gate 9", "gate", "" } },
+    { pattern = "^%d+$", accept = { "42" }, refuse = { "42 crates", "crates 42" } },
+    { pattern = "^[aeiou]+$", accept = { "aeiou", "oo" }, refuse = { "echo", "" } },
+    { pattern = "^[^0-9]+$", accept = { "gate road" }, refuse = { "gate 9", "42" } },
+    { pattern = "a|b", accept = { "a|b" }, refuse = { "a", "b" } },
+    { pattern = "^%a+ %a+$", accept = { "Mill Town" }, refuse = { "Mill Town Road", "Mill" } },
+    { pattern = "^(%a+) %1$", accept = { "gate gate" }, refuse = { "gate road" } },
+    { pattern = "^%d%d%d%d$", accept = { "0042" }, refuse = { "42", "00420" } },
+    { pattern = "^WB/1/[OS]$", accept = { "WB/1/S" }, refuse = { "WB/2/S", "WB/1/X" } },
+    { pattern = "^[A-Za-z-]+$", accept = { "Far-Ford" }, refuse = { "Far Ford", "Far_Ford" } },
+    { pattern = "^\"[^\"|]*\"$", accept = { "\"glass lamps\"" }, refuse = { "\"a|b\"", "\"unclosed" } },
+}
+
+function judge(readings)
+    for i, r in ipairs(readings) do
+        for _, w in ipairs(r.accept) do
+            local ok, a, b = pcall(string.find, w, r.pattern)
+            if not ok or a ~= 1 or b ~= #w then
+                return false, i
+            end
+        end
+    end
+    return true
+end
+
+function validate_waybill(line)
+    if type(line) ~= "string" then
+        return false
+    end
+    return line:find("WB/1/[OS] | %d%d%d%d | ") ~= nil
+        and line:find("| \"[^\"\n|]*\"$") ~= nil
+end
+]==],
+    wrong_first_fail = "v2",
+}
+
+F.d7l2 = {
+    solution = [==[
+-- Contract: the two looms / redact_note (see the level's contract)
+
+local BACKING = {
+    "bribe",
+    "contraband",
+    "forged",
+    "midnight",
+    "smuggler",
+    "stowaway",
+    "untaxed",
+    "unlisted",
+    "unsealed",
+    "unweighed",
+}
+
+SEALED_WORDS = setmetatable({}, {
+    __index = BACKING,
+    __newindex = function()
+        error("the sealed list is read-only", 2)
+    end,
+    __len = function()
+        return #BACKING
+    end,
+    __metatable = "[sealed]",
+})
+
+local SEALED_SET = {}
+for _, w in ipairs(SEALED_WORDS) do
+    SEALED_SET[w] = true
+end
+
+function extract_quoted_greedy(line)
+    local span = line:match("\"(.*)\"")
+    if span == nil then
+        return {}
+    end
+    return { span }
+end
+
+function extract_quoted(line)
+    local _, quotes = line:gsub("\"", "")
+    if quotes % 2 == 1 then
+        return nil, "unclosed quote"
+    end
+    local spans = {}
+    for span in line:gmatch("\"([^\"\n|]*)\"") do
+        spans[#spans + 1] = span
+    end
+    return spans
+end
+
+function redact_note(note)
+    local count = 0
+    local out = note:gsub("%a+", function(word)
+        if SEALED_SET[word:lower()] then
+            count = count + 1
+            return "[sealed]"
+        end
+        return word
+    end)
+    return out, count
+end
+]==],
+    wrong = [==[
+-- Contract: the two looms / redact_note (see the level's contract)
+
+local BACKING = {
+    "bribe",
+    "contraband",
+    "forged",
+    "midnight",
+    "smuggler",
+    "stowaway",
+    "untaxed",
+    "unlisted",
+    "unsealed",
+    "unweighed",
+}
+
+SEALED_WORDS = setmetatable({}, {
+    __index = BACKING,
+    __newindex = function()
+        error("the sealed list is read-only", 2)
+    end,
+    __len = function()
+        return #BACKING
+    end,
+    __metatable = "[sealed]",
+})
+
+local SEALED_SET = {}
+for _, w in ipairs(SEALED_WORDS) do
+    SEALED_SET[w] = true
+end
+
+function extract_quoted_greedy(line)
+    local span = line:match("\"(.*)\"")
+    if span == nil then
+        return {}
+    end
+    return { span }
+end
+
+function extract_quoted(line)
+    local _, quotes = line:gsub("\"", "")
+    if quotes % 2 == 1 then
+        return nil, "unclosed quote"
+    end
+    local spans = {}
+    for span in line:gmatch("\"([^\"\n|]*)\"") do
+        spans[#spans + 1] = span
+    end
+    return spans
+end
+
+function redact_note(note)
+    local count = 0
+    local out = note:gsub("%a+", function(word)
+        if SEALED_SET[word] then
+            count = count + 1
+            return "[sealed]"
+        end
+        return word
+    end)
+    return out, count
+end
+]==],
+    wrong_first_fail = "v4",
+}
+
+F.d7l3 = {
+    solution = [==[
+-- Contract: utf8_width / print_ledger (see the level's contract)
+
+function utf8_width(s)
+    local width = 0
+    local i = 1
+    while i <= #s do
+        local _, final = utf8.offset(s, 0, i)
+        width = width + 1
+        i = (final or i) + 1
+    end
+    return width
+end
+
+function print_ledger(rows)
+    local fw, tw, cw, ww = 0, 0, 0, 0
+    local prepared = {}
+    for i, r in ipairs(rows) do
+        local count_text = string.format("%d", r.count)
+        local weight_text = tostring(r.weight)
+        prepared[i] = {
+            number = r.number,
+            from = r.from,
+            to = r.to,
+            count = count_text,
+            weight = weight_text,
+        }
+        fw = math.max(fw, utf8_width(r.from))
+        tw = math.max(tw, utf8_width(r.to))
+        cw = math.max(cw, #count_text)
+        ww = math.max(ww, #weight_text)
+    end
+    local lines = {}
+    for i, p in ipairs(prepared) do
+        lines[i] = p.number
+            .. "  "
+            .. p.from
+            .. string.rep(" ", fw - utf8_width(p.from))
+            .. "  "
+            .. p.to
+            .. string.rep(" ", tw - utf8_width(p.to))
+            .. "  "
+            .. string.rep(" ", cw - #p.count)
+            .. p.count
+            .. "  "
+            .. string.rep(" ", ww - #p.weight)
+            .. p.weight
+    end
+    return table.concat(lines, "\n")
+end
+]==],
+    wrong = [==[
+-- Contract: utf8_width / print_ledger (see the level's contract)
+
+function utf8_width(s)
+    local width = 0
+    local i = 1
+    while i <= #s do
+        local _, final = utf8.offset(s, 0, i)
+        width = width + 1
+        i = (final or i) + 1
+    end
+    return width
+end
+
+function print_ledger(rows)
+    local fw, tw, cw, ww = 0, 0, 0, 0
+    for _, r in ipairs(rows) do
+        fw = math.max(fw, #r.from)
+        tw = math.max(tw, #r.to)
+        cw = math.max(cw, #string.format("%d", r.count))
+        ww = math.max(ww, #tostring(r.weight))
+    end
+    local lines = {}
+    for i, r in ipairs(rows) do
+        lines[i] = string.format(
+            "%s  %-" .. fw .. "s  %-" .. tw .. "s  %" .. cw .. "d  %" .. ww .. "s",
+            r.number,
+            r.from,
+            r.to,
+            r.count,
+            tostring(r.weight)
+        )
+    end
+    return table.concat(lines, "\n")
+end
+]==],
+    wrong_first_fail = "v4",
+}
+
+F.boss7_act1 = {
+    solution = [==[
+-- Contract: wb_parse / wb_emit (see the act's contract)
+
+local DELIM = " | "
+
+local function take_delim(rest)
+    if rest:sub(1, 3) ~= DELIM then
+        return nil
+    end
+    return rest:sub(4)
+end
+
+local function parse_place(rest, field)
+    if rest:sub(1, 1) == "\"" then
+        local content = rest:match("^\"([^\"\n|]*)\"")
+        if not content then
+            return nil, field
+        end
+        local chars = utf8.len(content)
+        if not chars or chars < 1 or chars > 40 or content:find("[%c]") then
+            return nil, field
+        end
+        return content, rest:sub(#content + 3)
+    end
+    local token = rest:match("^[A-Za-z][A-Za-z%-]*")
+    if not token or #token > 16 or token:sub(-1) == "-" then
+        return nil, field
+    end
+    return token, rest:sub(#token + 1)
+end
+
+function wb_parse(line)
+    if type(line) ~= "string" then
+        return nil, "header"
+    end
+    if #line > 4096 then
+        return nil, "too long"
+    end
+    if line:find("\0", 1, true) then
+        return nil, "nul"
+    end
+    local seal = line:match("^WB/1/([OS])")
+    if not seal then
+        return nil, "header"
+    end
+    local rest = take_delim(line:sub(7))
+    if not rest then
+        return nil, "header"
+    end
+    local number = rest:match("^(%d%d%d%d)")
+    if not number then
+        return nil, "number"
+    end
+    rest = take_delim(rest:sub(5))
+    if not rest then
+        return nil, "number"
+    end
+    local from
+    from, rest = parse_place(rest, "from")
+    if not from then
+        return nil, rest
+    end
+    rest = take_delim(rest)
+    if not rest then
+        return nil, "from"
+    end
+    local to
+    to, rest = parse_place(rest, "to")
+    if not to then
+        return nil, rest
+    end
+    rest = take_delim(rest)
+    if not rest then
+        return nil, "to"
+    end
+    local digits = rest:match("^(%d+)")
+    local count = digits and tonumber(digits)
+    if not count or tostring(count) ~= digits or count < 1 or count > 999 then
+        return nil, "count"
+    end
+    rest = rest:sub(#digits + 1)
+    if rest:sub(1, 3) ~= " @ " then
+        return nil, "count"
+    end
+    rest = rest:sub(4)
+    local token = rest:match("^(%d+%.?%d*)")
+    if not token or not (token:match("^%d+$") or token:match("^%d+%.%d+$")) then
+        return nil, "weight"
+    end
+    local weight = tonumber(token)
+    if not weight or weight < 0.0001 or weight >= 10000 then
+        return nil, "weight"
+    end
+    rest = take_delim(rest:sub(#token + 1))
+    if not rest then
+        return nil, "weight"
+    end
+    local note = rest:match("^\"([^\"\n|]*)\"$")
+    if not note then
+        return nil, "note"
+    end
+    local nchars = utf8.len(note)
+    if not nchars or nchars > 200 or note:find("[%c]") then
+        return nil, "note"
+    end
+    return {
+        sealed = seal == "S",
+        number = number,
+        from = from,
+        to = to,
+        count = count,
+        weight = weight,
+        note = note,
+    }
+end
+
+local function place_text(place, field)
+    if type(place) ~= "string" then
+        return nil, field
+    end
+    if place:find(" ", 1, true) then
+        local chars = utf8.len(place)
+        if not chars or chars < 1 or chars > 40 then
+            return nil, field
+        end
+        if place:find("[\"|\n]") or place:find("[%c]") then
+            return nil, field
+        end
+        return "\"" .. place .. "\""
+    end
+    if #place > 16 or place:sub(-1) == "-" or not place:match("^[A-Za-z][A-Za-z%-]*$") then
+        return nil, field
+    end
+    return place
+end
+
+function wb_emit(f)
+    if type(f) ~= "table" or type(f.sealed) ~= "boolean" then
+        return nil, "header"
+    end
+    if type(f.number) ~= "string" or not f.number:match("^%d%d%d%d$") then
+        return nil, "number"
+    end
+    local from_text, ferr = place_text(f.from, "from")
+    if not from_text then
+        return nil, ferr
+    end
+    local to_text, terr = place_text(f.to, "to")
+    if not to_text then
+        return nil, terr
+    end
+    if math.type(f.count) ~= "integer" or f.count < 1 or f.count > 999 then
+        return nil, "count"
+    end
+    if type(f.weight) ~= "number" or f.weight < 0.0001 or f.weight >= 10000 then
+        return nil, "weight"
+    end
+    local weight_str = tostring(f.weight)
+    if not (weight_str:match("^%d+$") or weight_str:match("^%d+%.%d+$")) then
+        return nil, "weight"
+    end
+    if type(f.note) ~= "string" then
+        return nil, "note"
+    end
+    local nchars = utf8.len(f.note)
+    if not nchars or nchars > 200 or f.note:find("[\"|\n]") or f.note:find("[%c]") then
+        return nil, "note"
+    end
+    return "WB/1/"
+        .. (f.sealed and "S" or "O")
+        .. DELIM
+        .. f.number
+        .. DELIM
+        .. from_text
+        .. DELIM
+        .. to_text
+        .. DELIM
+        .. f.count
+        .. " @ "
+        .. weight_str
+        .. DELIM
+        .. "\""
+        .. f.note
+        .. "\""
+end
+]==],
+}
+
+F.boss7_act2 = {
+    solution = [==[
+-- Contract: the Loom (see the act's contract)
+
+Loom = {}
+Loom.INPUT_SIZE_MAX = 4096
+
+local DELIM = " | "
+
+local function take_delim(rest)
+    if rest:sub(1, 3) ~= DELIM then
+        return nil
+    end
+    return rest:sub(4)
+end
+
+local function parse_place(rest, field)
+    if rest:sub(1, 1) == "\"" then
+        local content = rest:match("^\"([^\"\n|]*)\"")
+        if not content then
+            return nil, field
+        end
+        local chars = utf8.len(content)
+        if not chars or chars < 1 or chars > 40 or content:find("[%c]") then
+            return nil, field
+        end
+        return content, rest:sub(#content + 3)
+    end
+    local token = rest:match("^[A-Za-z][A-Za-z%-]*")
+    if not token or #token > 16 or token:sub(-1) == "-" then
+        return nil, field
+    end
+    return token, rest:sub(#token + 1)
+end
+
+function Loom.parse(line)
+    if type(line) ~= "string" then
+        return nil, "header"
+    end
+    if #line > Loom.INPUT_SIZE_MAX then
+        return nil, "too long"
+    end
+    if line:find("\0", 1, true) then
+        return nil, "nul"
+    end
+    local seal = line:match("^WB/1/([OS])")
+    if not seal then
+        return nil, "header"
+    end
+    local rest = take_delim(line:sub(7))
+    if not rest then
+        return nil, "header"
+    end
+    local number = rest:match("^(%d%d%d%d)")
+    if not number then
+        return nil, "number"
+    end
+    rest = take_delim(rest:sub(5))
+    if not rest then
+        return nil, "number"
+    end
+    local from
+    from, rest = parse_place(rest, "from")
+    if not from then
+        return nil, rest
+    end
+    rest = take_delim(rest)
+    if not rest then
+        return nil, "from"
+    end
+    local to
+    to, rest = parse_place(rest, "to")
+    if not to then
+        return nil, rest
+    end
+    rest = take_delim(rest)
+    if not rest then
+        return nil, "to"
+    end
+    local digits = rest:match("^(%d+)")
+    local count = digits and tonumber(digits)
+    if not count or tostring(count) ~= digits or count < 1 or count > 999 then
+        return nil, "count"
+    end
+    rest = rest:sub(#digits + 1)
+    if rest:sub(1, 3) ~= " @ " then
+        return nil, "count"
+    end
+    rest = rest:sub(4)
+    local token = rest:match("^(%d+%.?%d*)")
+    if not token or not (token:match("^%d+$") or token:match("^%d+%.%d+$")) then
+        return nil, "weight"
+    end
+    local weight = tonumber(token)
+    if not weight or weight < 0.0001 or weight >= 10000 then
+        return nil, "weight"
+    end
+    rest = take_delim(rest:sub(#token + 1))
+    if not rest then
+        return nil, "weight"
+    end
+    local note = rest:match("^\"([^\"\n|]*)\"$")
+    if not note then
+        return nil, "note"
+    end
+    local nchars = utf8.len(note)
+    if not nchars or nchars > 200 or note:find("[%c]") then
+        return nil, "note"
+    end
+    return {
+        sealed = seal == "S",
+        number = number,
+        from = from,
+        to = to,
+        count = count,
+        weight = weight,
+        note = note,
+    }
+end
+
+local function place_text(place, field)
+    if type(place) ~= "string" then
+        return nil, field
+    end
+    if place:find(" ", 1, true) then
+        local chars = utf8.len(place)
+        if not chars or chars < 1 or chars > 40 then
+            return nil, field
+        end
+        if place:find("[\"|\n]") or place:find("[%c]") then
+            return nil, field
+        end
+        return "\"" .. place .. "\""
+    end
+    if #place > 16 or place:sub(-1) == "-" or not place:match("^[A-Za-z][A-Za-z%-]*$") then
+        return nil, field
+    end
+    return place
+end
+
+function Loom.emit(f)
+    if type(f) ~= "table" or type(f.sealed) ~= "boolean" then
+        return nil, "header"
+    end
+    if type(f.number) ~= "string" or not f.number:match("^%d%d%d%d$") then
+        return nil, "number"
+    end
+    local from_text, ferr = place_text(f.from, "from")
+    if not from_text then
+        return nil, ferr
+    end
+    local to_text, terr = place_text(f.to, "to")
+    if not to_text then
+        return nil, terr
+    end
+    if math.type(f.count) ~= "integer" or f.count < 1 or f.count > 999 then
+        return nil, "count"
+    end
+    if type(f.weight) ~= "number" or f.weight < 0.0001 or f.weight >= 10000 then
+        return nil, "weight"
+    end
+    local weight_str = tostring(f.weight)
+    if not (weight_str:match("^%d+$") or weight_str:match("^%d+%.%d+$")) then
+        return nil, "weight"
+    end
+    if type(f.note) ~= "string" then
+        return nil, "note"
+    end
+    local nchars = utf8.len(f.note)
+    if not nchars or nchars > 200 or f.note:find("[\"|\n]") or f.note:find("[%c]") then
+        return nil, "note"
+    end
+    return "WB/1/"
+        .. (f.sealed and "S" or "O")
+        .. DELIM
+        .. f.number
+        .. DELIM
+        .. from_text
+        .. DELIM
+        .. to_text
+        .. DELIM
+        .. f.count
+        .. " @ "
+        .. weight_str
+        .. DELIM
+        .. "\""
+        .. f.note
+        .. "\""
+end
+
+local SEALED_SET = {}
+for _, w in ipairs({
+    "bribe",
+    "contraband",
+    "forged",
+    "midnight",
+    "smuggler",
+    "stowaway",
+    "untaxed",
+    "unlisted",
+    "unsealed",
+    "unweighed",
+}) do
+    SEALED_SET[w] = true
+end
+
+function Loom.redact(note)
+    local count = 0
+    local out = note:gsub("%a+", function(word)
+        if SEALED_SET[word:lower()] then
+            count = count + 1
+            return "[sealed]"
+        end
+        return word
+    end)
+    return out, count
+end
+
+function Loom.process(text)
+    local out = {}
+    local total = 0
+    local n = 0
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        n = n + 1
+        local f, err = Loom.parse(line)
+        if not f then
+            return nil, "line " .. n .. ": " .. err
+        end
+        local struck, strikes = Loom.redact(f.note)
+        f.note = struck
+        total = total + strikes
+        local emitted, eerr = Loom.emit(f)
+        if not emitted then
+            return nil, "line " .. n .. ": " .. eerr
+        end
+        out[#out + 1] = emitted
+    end
+    return table.concat(out, "\n"), total
+end
+
+local function utf8_width(s)
+    local width = 0
+    local i = 1
+    while i <= #s do
+        local _, final = utf8.offset(s, 0, i)
+        width = width + 1
+        i = (final or i) + 1
+    end
+    return width
+end
+
+function Loom.print_ledger(rows)
+    local fw, tw, cw, ww = 0, 0, 0, 0
+    local prepared = {}
+    for i, r in ipairs(rows) do
+        local count_text = string.format("%d", r.count)
+        local weight_text = tostring(r.weight)
+        prepared[i] = {
+            number = r.number,
+            from = r.from,
+            to = r.to,
+            count = count_text,
+            weight = weight_text,
+        }
+        fw = math.max(fw, utf8_width(r.from))
+        tw = math.max(tw, utf8_width(r.to))
+        cw = math.max(cw, #count_text)
+        ww = math.max(ww, #weight_text)
+    end
+    local lines = {}
+    for i, p in ipairs(prepared) do
+        lines[i] = p.number
+            .. "  "
+            .. p.from
+            .. string.rep(" ", fw - utf8_width(p.from))
+            .. "  "
+            .. p.to
+            .. string.rep(" ", tw - utf8_width(p.to))
+            .. "  "
+            .. string.rep(" ", cw - #p.count)
+            .. p.count
+            .. "  "
+            .. string.rep(" ", ww - #p.weight)
+            .. p.weight
+    end
+    return table.concat(lines, "\n")
+end
+]==],
+    wrong = [==[
+-- Contract: the Loom (see the act's contract)
+-- This weaving parses with one greedy match, the draft
+-- office's way, and calls the swallow a parse.
+
+Loom = {}
+Loom.INPUT_SIZE_MAX = 4096
+
+local function unquote(s)
+    if s:sub(1, 1) == "\"" and s:sub(-1) == "\"" then
+        return s:sub(2, -2)
+    end
+    return s
+end
+
+function Loom.parse(line)
+    if type(line) ~= "string" then
+        return nil, "header"
+    end
+    if #line > Loom.INPUT_SIZE_MAX then
+        return nil, "too long"
+    end
+    if line:find("\0", 1, true) then
+        return nil, "nul"
+    end
+    local seal, number, from, to, count_text, weight_text, note =
+        line:match("^WB/1/([OS]) | (%d%d%d%d) | (.+) | (.+) | (%d+) @ ([0-9.]+) | \"(.*)\"$")
+    if not seal then
+        return nil, "header"
+    end
+    local count = tonumber(count_text)
+    if not count or tostring(count) ~= count_text or count < 1 or count > 999 then
+        return nil, "count"
+    end
+    local weight = tonumber(weight_text)
+    if not weight or weight < 0.0001 or weight >= 10000 then
+        return nil, "weight"
+    end
+    return {
+        sealed = seal == "S",
+        number = number,
+        from = unquote(from),
+        to = unquote(to),
+        count = count,
+        weight = weight,
+        note = note,
+    }
+end
+
+local function place_text(place, field)
+    if type(place) ~= "string" then
+        return nil, field
+    end
+    if place:find(" ", 1, true) then
+        local chars = utf8.len(place)
+        if not chars or chars < 1 or chars > 40 then
+            return nil, field
+        end
+        if place:find("[\"|\n]") or place:find("[%c]") then
+            return nil, field
+        end
+        return "\"" .. place .. "\""
+    end
+    if #place > 16 or place:sub(-1) == "-" or not place:match("^[A-Za-z][A-Za-z%-]*$") then
+        return nil, field
+    end
+    return place
+end
+
+function Loom.emit(f)
+    if type(f) ~= "table" or type(f.sealed) ~= "boolean" then
+        return nil, "header"
+    end
+    if type(f.number) ~= "string" or not f.number:match("^%d%d%d%d$") then
+        return nil, "number"
+    end
+    local from_text, ferr = place_text(f.from, "from")
+    if not from_text then
+        return nil, ferr
+    end
+    local to_text, terr = place_text(f.to, "to")
+    if not to_text then
+        return nil, terr
+    end
+    if math.type(f.count) ~= "integer" or f.count < 1 or f.count > 999 then
+        return nil, "count"
+    end
+    if type(f.weight) ~= "number" or f.weight < 0.0001 or f.weight >= 10000 then
+        return nil, "weight"
+    end
+    local weight_str = tostring(f.weight)
+    if not (weight_str:match("^%d+$") or weight_str:match("^%d+%.%d+$")) then
+        return nil, "weight"
+    end
+    if type(f.note) ~= "string" then
+        return nil, "note"
+    end
+    local nchars = utf8.len(f.note)
+    if not nchars or nchars > 200 or f.note:find("[\"|\n]") or f.note:find("[%c]") then
+        return nil, "note"
+    end
+    return "WB/1/"
+        .. (f.sealed and "S" or "O")
+        .. " | "
+        .. f.number
+        .. " | "
+        .. from_text
+        .. " | "
+        .. to_text
+        .. " | "
+        .. f.count
+        .. " @ "
+        .. weight_str
+        .. " | "
+        .. "\""
+        .. f.note
+        .. "\""
+end
+
+local SEALED_SET = {}
+for _, w in ipairs({
+    "bribe",
+    "contraband",
+    "forged",
+    "midnight",
+    "smuggler",
+    "stowaway",
+    "untaxed",
+    "unlisted",
+    "unsealed",
+    "unweighed",
+}) do
+    SEALED_SET[w] = true
+end
+
+function Loom.redact(note)
+    local count = 0
+    local out = note:gsub("%a+", function(word)
+        if SEALED_SET[word:lower()] then
+            count = count + 1
+            return "[sealed]"
+        end
+        return word
+    end)
+    return out, count
+end
+
+function Loom.process(text)
+    local out = {}
+    local total = 0
+    local n = 0
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        n = n + 1
+        local f, err = Loom.parse(line)
+        if not f then
+            return nil, "line " .. n .. ": " .. err
+        end
+        local struck, strikes = Loom.redact(f.note)
+        f.note = struck
+        total = total + strikes
+        local emitted, eerr = Loom.emit(f)
+        if not emitted then
+            return nil, "line " .. n .. ": " .. eerr
+        end
+        out[#out + 1] = emitted
+    end
+    return table.concat(out, "\n"), total
+end
+
+local function utf8_width(s)
+    local width = 0
+    local i = 1
+    while i <= #s do
+        local _, final = utf8.offset(s, 0, i)
+        width = width + 1
+        i = (final or i) + 1
+    end
+    return width
+end
+
+function Loom.print_ledger(rows)
+    local fw, tw, cw, ww = 0, 0, 0, 0
+    local prepared = {}
+    for i, r in ipairs(rows) do
+        local count_text = string.format("%d", r.count)
+        local weight_text = tostring(r.weight)
+        prepared[i] = {
+            number = r.number,
+            from = r.from,
+            to = r.to,
+            count = count_text,
+            weight = weight_text,
+        }
+        fw = math.max(fw, utf8_width(r.from))
+        tw = math.max(tw, utf8_width(r.to))
+        cw = math.max(cw, #count_text)
+        ww = math.max(ww, #weight_text)
+    end
+    local lines = {}
+    for i, p in ipairs(prepared) do
+        lines[i] = p.number
+            .. "  "
+            .. p.from
+            .. string.rep(" ", fw - utf8_width(p.from))
+            .. "  "
+            .. p.to
+            .. string.rep(" ", tw - utf8_width(p.to))
+            .. "  "
+            .. string.rep(" ", cw - #p.count)
+            .. p.count
+            .. "  "
+            .. string.rep(" ", ww - #p.weight)
+            .. p.weight
+    end
+    return table.concat(lines, "\n")
+end
+]==],
+    wrong_first_fail = "a3",
+}
+
 return F

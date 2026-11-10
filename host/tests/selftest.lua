@@ -2,8 +2,8 @@
 -- interpreter (tests/run-all.lua) and inside the shipped binary
 -- (host --selftest): unit gates for the harness, the save, and the
 -- photosafety law, then a full scripted playthrough of the loop —
--- title, hall, eighteen commissions, a backlash, six bosses, six
--- seals, the codex leaves working in the world as stations — asserting
+-- title, hall, twenty-one commissions, a backlash, seven bosses,
+-- seven seals, the codex leaves working in the world as stations — asserting
 -- screens, verdicts, and the chronicle as it goes.
 -- Output: a transcript. The two runs' transcripts must be
 -- byte-identical; the harness diffs them.
@@ -32,6 +32,7 @@ function Selftest.run(platform_factory)
     local Boss4 = require("boss4")
     local Boss5 = require("boss5")
     local Boss6 = require("boss6")
+    local Boss7 = require("boss7")
     local Save = require("save")
     local Effects = require("effects")
     local F = require("fixtures")
@@ -283,19 +284,21 @@ function Selftest.run(platform_factory)
 
     -- Domain 4's board is present from the start, and locked:
     -- its rows name the reason and do not open.
-    click(204, 570) -- the Keeper of Mirrors' tab
+    click(183, 570) -- the Keeper of Mirrors' tab
     check("domain 4 board", app.hub_domain == 4)
     click(700, 171) -- a locked commission row: nothing opens
     check("domain 4 locked early", app.screen == "hub")
-    click(250, 570) -- the Ferryman's tab
+    click(223, 570) -- the Ferryman's tab
     check("domain 5 board", app.hub_domain == 5)
     click(700, 171) -- a locked commission row: nothing opens
     check("domain 5 locked early", app.screen == "hub")
-    click(296, 570) -- the Ferryman's second tab
+    click(263, 570) -- the Ferryman's second tab
     check("domain 6 board", app.hub_domain == 6)
+    click(303, 570) -- the Weaver's tab
+    check("domain 7 board", app.hub_domain == 7)
     click(700, 171) -- a locked commission row: nothing opens
     check("domain 6 locked early", app.screen == "hub")
-    click(83, 570) -- back to the first tab
+    click(63, 570) -- back to the first tab
     check("domain 1 board again", app.hub_domain == 1)
 
     -- The guest book before the seal: present, and honestly closed.
@@ -409,7 +412,7 @@ function Selftest.run(platform_factory)
 
     -- Domain 2: the Registrar's board. The inn desk before the
     -- second seal: present, and honestly closed.
-    click(872, 543) -- The Inn Desk
+    click(805, 543) -- The Inn Desk
     check("inndesk closed before the seal", app.screen == "inndesk" and app.inn_desk.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after inndesk", app.screen == "hub")
@@ -443,7 +446,7 @@ function Selftest.run(platform_factory)
 
     -- The second leaf works in the world: the inn desk is kept by
     -- the player's own sealed allocation library.
-    click(872, 543) -- The Inn Desk
+    click(805, 543) -- The Inn Desk
     check("inndesk open after the seal", app.screen == "inndesk" and app.inn_desk.state == "open")
     click(360, 493) -- Ada
     check(
@@ -471,7 +474,7 @@ function Selftest.run(platform_factory)
     -- honestly, and nothing crashes.
     app.state.drafts["d2boss-act2"] = "Inn = {}"
     app:persist()
-    click(872, 543)
+    click(805, 543)
     check("inndesk broken draft refused", app.screen == "inndesk" and app.inn_desk.state == "broken")
     click(640, 602)
     app.state.drafts["d2boss-act2"] = F.boss2_act2.solution
@@ -488,17 +491,24 @@ function Selftest.run(platform_factory)
     -- honestly closed.
     -- The ferry before the fifth seal: present, and
     -- honestly closed.
-    click(1008, 543) -- The Ferry (the board's station row)
+    click(922, 543) -- The Ferry (the board's station row)
     check("ferry closed before the seal", app.screen == "ferry" and app.ferry.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after ferry", app.screen == "hub")
 
     -- The timetable before the sixth seal: present, and
     -- honestly closed.
-    click(1144, 543) -- The Timetable (the board's station row)
+    click(1039, 543) -- The Timetable (the board's station row)
     check("timetable closed before the seal", app.screen == "timetable" and app.timetable.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after timetable", app.screen == "hub")
+
+    -- The customs house before the seventh seal: present,
+    -- and honestly closed.
+    click(1156, 543) -- The Customs House (the board's station row)
+    check("customs closed before the seal", app.screen == "customs" and app.customs.state == "closed")
+    click(640, 602) -- back to the hall
+    check("hub after customs", app.screen == "hub")
 
     click(117, 535) -- The Letter Box
     check("letterbox closed before the seal", app.screen == "letterbox" and app.letter_box.state == "closed")
@@ -567,7 +577,7 @@ function Selftest.run(platform_factory)
     app:persist()
 
     -- Domain 4: the Keeper of Mirrors' board.
-    click(204, 570) -- the fourth tab
+    click(183, 570) -- the fourth tab
     check("domain 4 board open", app.hub_domain == 4)
 
     play_level(level_by_id.d4l1, 171, F.d4l1.solution, 3)
@@ -627,7 +637,7 @@ function Selftest.run(platform_factory)
     app:persist()
 
     -- Domain 5: the Ferryman's board.
-    click(250, 570) -- the fifth tab
+    click(223, 570) -- the fifth tab
     check("domain 5 board open", app.hub_domain == 5)
 
     play_level(level_by_id.d5l1, 171, F.d5l1.solution, 3)
@@ -657,7 +667,7 @@ function Selftest.run(platform_factory)
 
     -- The fifth leaf works in the world: the ferry is kept by
     -- the player's own sealed iteration toolkit.
-    click(1008, 543) -- The Ferry
+    click(922, 543) -- The Ferry
     check("ferry open after the seal", app.screen == "ferry" and app.ferry.state == "open")
     check(
         "ferry crossing woven by the toolkit",
@@ -682,14 +692,14 @@ function Selftest.run(platform_factory)
     -- refuses honestly, and nothing crashes.
     app.state.drafts["d5boss-act2"] = "Toolkit = {}"
     app:persist()
-    click(1008, 543)
+    click(922, 543)
     check("ferry broken draft refused", app.screen == "ferry" and app.ferry.state == "broken")
     click(640, 602)
     app.state.drafts["d5boss-act2"] = F.boss5_act2.solution
     app:persist()
 
     -- Domain 6: the Ferryman's second board.
-    click(296, 570) -- the sixth tab
+    click(263, 570) -- the sixth tab
     check("domain 6 board open", app.hub_domain == 6)
 
     play_level(level_by_id.d6l1, 171, F.d6l1.solution, 2)
@@ -719,7 +729,7 @@ function Selftest.run(platform_factory)
 
     -- The sixth leaf works in the world: the timetable board
     -- is kept by the player's own sealed scheduler.
-    click(1144, 543) -- The Timetable
+    click(1039, 543) -- The Timetable
     check("timetable open after the seal", app.screen == "timetable" and app.timetable.state == "open")
     check(
         "timetable ledger honest at rest",
@@ -745,10 +755,62 @@ function Selftest.run(platform_factory)
     -- refuses honestly, and nothing crashes.
     app.state.drafts["d6boss-act2"] = "Timetable = {}"
     app:persist()
-    click(1144, 543)
+    click(1039, 543)
     check("timetable broken draft refused", app.screen == "timetable" and app.timetable.state == "broken")
     click(640, 602)
     app.state.drafts["d6boss-act2"] = F.boss6_act2.solution
+    app:persist()
+
+    -- Domain 7: the Weaver's board.
+    click(303, 570) -- the seventh tab
+    check("domain 7 board open", app.hub_domain == 7)
+
+    play_level(level_by_id.d7l1, 171, F.d7l1.solution, 2)
+    play_level(level_by_id.d7l2, 247, F.d7l2.solution, 2)
+    play_level(level_by_id.d7l3, 323, F.d7l3.solution, 2)
+
+    -- The seventh boss.
+    click(700, 399)
+    check("boss7 commission", app.screen == "commission")
+    click(1080, 717)
+    for _ = 1, 2 do
+        click(640, 604)
+    end
+    check("boss7 editor", app.screen == "editor")
+    set_buffer(1, F.boss7_act1.solution)
+    click(727, 84) -- Act II tab
+    set_buffer(2, F.boss7_act2.solution)
+    click(1045, 82)
+    check("boss7 gate pass", app.screen == "gate" and app.gate_view.passed)
+    check("boss7 sealed", app.state.sealed.d7boss == true)
+    click(640, 714) -- See the Seal
+    check("completion7 reached", app.screen == "completion")
+    click(480, 664) -- The Chronicle
+    check("chronicle7 reached", app.screen == "chronicle")
+    click(640, 658) -- back to the hall
+    check("hub after boss7", app.screen == "hub")
+
+    -- The seventh leaf works in the world: the customs house
+    -- is kept by the player's own sealed Loom.
+    click(1156, 543) -- The Customs House
+    check("customs open after the seal", app.screen == "customs" and app.customs.state == "open")
+    click(374, 553) -- waybill № 0042: in order
+    check("customs first sample inspected", app.customs.picked == 1)
+    click(622, 553) -- waybill № 0017: the note is struck
+    check("customs second sample inspected", app.customs.picked == 2)
+    click(870, 553) -- waybill № 0023: refused at the weight
+    check("customs third sample inspected", app.customs.picked == 3)
+    click(640, 602) -- back to the hall
+    check("hub after kept customs", app.screen == "hub")
+
+    -- A later hand overwrites the sealed draft: the house
+    -- refuses honestly, and nothing crashes.
+    app.state.drafts["d7boss-act2"] = "Loom = {}"
+    app:persist()
+    click(1156, 543)
+    check("customs broken draft refused", app.screen == "customs" and app.customs.state == "broken")
+    click(640, 602)
+    app.state.drafts["d7boss-act2"] = F.boss7_act2.solution
     app:persist()
 
     -- The chronicle survives a restart, in the same single file.
@@ -782,6 +844,10 @@ function Selftest.run(platform_factory)
             and parsed.sealed.d6l2
             and parsed.sealed.d6l3
             and parsed.sealed.d6boss
+            and parsed.sealed.d7l1
+            and parsed.sealed.d7l2
+            and parsed.sealed.d7l3
+            and parsed.sealed.d7boss
     )
     local app2 = App.new(platform)
     check("restart lands on title", app2.screen == "title")

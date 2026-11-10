@@ -4953,4 +4953,818 @@ end
     },
 }
 
+-- ================= Domain 7 =================
+
+Levels[#Levels + 1] = {
+    id = "d7l1",
+    domain = 7,
+    number = 1,
+    title = "Reading the Loom",
+    mechanism = "Patterns & anchors",
+    verb = "Read",
+    master = "The Weaver",
+    brief = {
+        "The Weaver does not teach. She chalks patterns on",
+        "the Customs House wall and lets the gorge's",
+        "apprentices argue about what each one catches.",
+        "Most arguments end when someone claims a pattern",
+        "says what it does not — a pattern that is mostly",
+        "anchored, a class that is almost a set.",
+        "",
+        "Settle the wall. Judge every reading by",
+        "measurement, then write the house's validator:",
+        "the first law every waybill on the road must",
+        "answer to.",
+    },
+    demo = {
+        {
+            title = "A pattern is a claim",
+            lines = {
+                "A pattern claims a set of strings. The only",
+                "honest test is measurement: feed it words it",
+                "must take and words it must refuse, and",
+                "watch what it actually does.",
+            },
+            boxes = {
+                { text = "claim", sub = "the pattern" },
+                { text = "measure", sub = "accept / refuse" },
+                { text = "verdict", sub = "the span" },
+            },
+        },
+        {
+            title = "Anchor it, or it floats",
+            lines = {
+                "An unanchored pattern finds its match",
+                "anywhere in the string and calls the string",
+                "valid. A reading is judged on the WHOLE",
+                "word: the match must start at the first",
+                "byte and end at the last.",
+            },
+            boxes = {
+                { text = "^", sub = "the front post" },
+                { text = "$", sub = "the back post" },
+                { text = "span", sub = "the whole word" },
+            },
+        },
+    },
+    contract = [[
+Level 1 — Reading the Loom
+
+Proclaim READINGS: a table of twelve readings. A reading
+is { pattern = <a Lua pattern>, accept = <words the
+pattern must take, whole>, refuse = <words it must NOT
+take, whole> }. The wall's twelve, in this order:
+
+   1  ^gate$            takes "gate"; refuses "gates",
+                        "agate"
+   2  %d+               takes "9", "42"; refuses
+                        "gate 9", "gate", "" (unanchored,
+                        it still does not take a word it
+                        only appears inside)
+   3  ^%d+$             takes "42"; refuses "42 crates",
+                        "crates 42"
+   4  ^[aeiou]+$        takes "aeiou", "oo"; refuses
+                        "echo", ""
+   5  ^[^0-9]+$         takes "gate road"; refuses
+                        "gate 9", "42"
+   6  a|b               takes "a|b"; refuses "a", "b"
+                        (the bar is a letter here: this
+                        tongue has no alternation, and the
+                        reading is judged as written)
+   7  ^%a+ %a+$         takes "Mill Town"; refuses
+                        "Mill Town Road", "Mill"
+   8  ^(%a+) %1$        takes "gate gate"; refuses
+                        "gate road"
+   9  ^%d%d%d%d$        takes "0042"; refuses "42",
+                        "00420"
+  10  ^WB/1/[OS]$       takes "WB/1/S"; refuses "WB/2/S",
+                        "WB/1/X"
+  11  ^[A-Za-z-]+$      takes "Far-Ford"; refuses
+                        "Far Ford", "Far_Ford"
+  12  ^"[^"|]*"$        takes "\"glass lamps\""; refuses
+                        "\"a|b\"", "\"unclosed"
+
+Write TWO functions:
+
+  judge(readings) -> true | false, index
+    A word is taken when the pattern's match covers the
+    WHOLE word — the span starts at the first byte and
+    ends at the last, whatever the pattern claims. (Judge
+    by span, not by capture: a pattern with captures
+    still answers by where its match begins and ends.)
+    Returns true when every reading tells the truth, or
+    false and the index of the first reading that lies.
+    A pattern that cannot even be run is a lie, named the
+    same way — judge never throws.
+
+  validate_waybill(line) -> boolean
+    The house's validator, the waybill's first law. A
+    line is valid exactly when ALL of it holds:
+    - at most 4096 bytes, and no NUL;
+    - the header is WB/1/S or WB/1/O, at the very start;
+    - then " | ", a number of exactly four digits,
+      " | ", a from place, " | ", a to place, " | ";
+    - a load: a count written with no leading zeros,
+      1..999, then " @ ", then a weight written as plain
+      decimal digits with at most one point, worth at
+      least 0.0001 and under 10000;
+    - then " | " and the note: double-quoted, 0..200
+      characters, holding anything except a double
+      quote, a bar, a NUL, or a newline — and the line
+      ENDS at its closing quote.
+    A place is a bare token (a letter, then letters and
+    hyphens, hyphens internal, 1..16 characters) or a
+    quoted name (letters — UTF-8 welcome — spaces, and
+    hyphens, 1..40 characters, in double quotes).
+    Nothing before the header, nothing after the note:
+    the validator is anchored at both ends.
+]],
+    starter = [=[
+-- The wall, as the last apprentice left it.
+-- judge trusts a match anywhere; the validator only
+-- ever looks at the front of the line.
+
+READINGS = {
+    { pattern = "^gate$", accept = { "gate" }, refuse = { "gates", "agate" } },
+    { pattern = "%d+", accept = { "9", "42" }, refuse = { "gate 9", "gate", "" } },
+    { pattern = "^%d+$", accept = { "42" }, refuse = { "42 crates", "crates 42" } },
+    { pattern = "^[aeiou]+$", accept = { "aeiou", "oo" }, refuse = { "echo", "" } },
+    { pattern = "^[^0-9]+$", accept = { "gate road" }, refuse = { "gate 9", "42" } },
+    { pattern = "a|b", accept = { "a|b" }, refuse = { "a", "b" } },
+    { pattern = "^%a+ %a+$", accept = { "Mill Town" }, refuse = { "Mill Town Road", "Mill" } },
+    { pattern = "^(%a+) %1$", accept = { "gate gate" }, refuse = { "gate road" } },
+    { pattern = "^%d%d%d%d$", accept = { "0042" }, refuse = { "42", "00420" } },
+    { pattern = "^WB/1/[OS]$", accept = { "WB/1/S" }, refuse = { "WB/2/S", "WB/1/X" } },
+    { pattern = "^[A-Za-z-]+$", accept = { "Far-Ford" }, refuse = { "Far Ford", "Far_Ford" } },
+    { pattern = "^\"[^\"|]*\"$", accept = { "\"glass lamps\"" }, refuse = { "\"a|b\"", "\"unclosed" } },
+}
+
+function judge(readings)
+    for _, r in ipairs(readings) do
+        for _, w in ipairs(r.accept) do
+            if not w:match(r.pattern) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+function validate_waybill(line)
+    if type(line) ~= "string" then
+        return false
+    end
+    if not line:find("WB/1/[OS] | %d%d%d%d | ") then
+        return false
+    end
+    local note = line:match("| \"(.*)\"")
+    if not note then
+        return false
+    end
+    if note:find("|", 1, true) then
+        return false
+    end
+    return true
+end
+]=],
+    provides = { "READINGS", "judge", "validate_waybill" },
+    tests = {
+        {
+            id = "v1",
+            run = function(s)
+                return s.judge(s.READINGS) == true
+            end,
+        },
+        {
+            id = "v2",
+            run = function(s)
+                local copy = {}
+                for i, r in ipairs(s.READINGS) do
+                    copy[i] = { pattern = r.pattern, accept = r.accept, refuse = r.refuse }
+                end
+                copy[3] = { pattern = copy[3].pattern, accept = copy[3].accept, refuse = { "42" } }
+                local ok, idx = s.judge(copy)
+                return ok == false and idx == 3
+            end,
+        },
+        {
+            id = "v3",
+            run = function(s)
+                return s.validate_waybill(
+                    'WB/1/S | 0042 | "Mill Town" | "Far Ford" | 3 @ 12.5 | "glass lamps, packed in straw"'
+                ) and s.validate_waybill('WB/1/O | 0007 | Ashford | Mill | 12 @ 100 | ""') and s.validate_waybill(
+                    'WB/1/S | 0512 | Far-Ford | Mill | 999 @ 9999.5 | "a"'
+                )
+            end,
+        },
+        {
+            id = "v4",
+            run = function(s)
+                return s.validate_waybill('WB/1/S | 0017 | "São Miguel" | Ashford | 12 @ 0.75 | ""')
+            end,
+        },
+        {
+            id = "v5",
+            run = function(s)
+                local readings = {
+                    { pattern = "a|b", accept = { "a|b" }, refuse = { "a", "b" } },
+                    { pattern = "^(%a+) %1$", accept = { "gate gate" }, refuse = { "gate road" } },
+                }
+                return s.judge(readings) == true
+            end,
+        },
+        {
+            id = "v6",
+            run = function(s)
+                return s.validate_waybill('WB/1/O | 1000 | A | B | 1 @ 0.0001 | "edge"')
+            end,
+        },
+        {
+            id = "a1",
+            run = function(s)
+                local line = 'WB/1/S | 0042 | Ashford | Mill | 3 @ 12.5 | "x"'
+                return not s.validate_waybill("Manifest: " .. line)
+            end,
+        },
+        {
+            id = "a2",
+            run = function(s)
+                local line = 'WB/1/S | 0042 | Ashford | Mill | 3 @ 12.5 | "x"'
+                return not s.validate_waybill(line .. " (copy)")
+            end,
+        },
+        {
+            id = "a3",
+            run = function(s)
+                return not s.validate_waybill('WB/1/S | 0023 | Ashford | Mill | 3 @ 12.5 | "a "quoted" note"')
+                    and not s.validate_waybill('WB/1/S | 0023 | "Mill "Town"" | Mill | 3 @ 12.5 | "x"')
+            end,
+        },
+        {
+            id = "a4",
+            run = function(s)
+                return not s.validate_waybill('WB/1/S | 0023 | Ashford | Mill | 007 @ 12.5 | "x"')
+                    and not s.validate_waybill('WB/1/S | 0023 | Ashford | Mill | 1000 @ 12.5 | "x"')
+            end,
+        },
+        {
+            id = "a5",
+            run = function(s)
+                local readings = {
+                    { pattern = "^gate$", accept = { "gate" }, refuse = { "gates" } },
+                    { pattern = "[", accept = { "x" }, refuse = {} },
+                }
+                local ok, idx = s.judge(readings)
+                return ok == false and idx == 2
+            end,
+        },
+        {
+            id = "a6",
+            run = function(s)
+                return not s.validate_waybill('WB/1/S | 0023 | Ashford | Mill | 3 @ 12.7.5 | "x"')
+                    and not s.validate_waybill('WB/9/S | 0023 | Ashford | Mill | 3 @ 12.5 | "x"')
+                    and not s.validate_waybill('WB/1/S | 0023 | Ashford | Mill | 3 @ 0 | "x"')
+            end,
+        },
+    },
+    hints = {
+        "Judge by span: string.find answers where a match begins and ends, and a word is taken only when the span is the whole word — pattern anchors then become the reading's own business.",
+        "A pattern that errors is a reading that lies: run every measurement under pcall and let the failure name its reading instead of escaping.",
+        "Validate by walking: read the header, the delimiter, and each field off the front of what remains, and let the note's closing quote be the line's last byte.",
+    },
+}
+
+Levels[#Levels + 1] = {
+    id = "d7l2",
+    domain = 7,
+    number = 2,
+    title = "The Two Looms",
+    mechanism = "Captures & classes",
+    verb = "Strike",
+    master = "The Weaver",
+    brief = {
+        "Two looms stand in the Customs House. The first",
+        "was built to pull the quoted fields out of a",
+        "waybill, and it pulls — one long span from the",
+        "first quote to the last, swallowing the whole",
+        "line between. It is kept, oiled and labelled, as",
+        "the house's permanent lesson in greed.",
+        "",
+        "Weave the second loom: extraction that takes each",
+        "quoted span in its turn. Then take up the",
+        "Redaction Office's stamp: the sealed words come",
+        "out of a note, whole words only, in one pass.",
+    },
+    demo = {
+        {
+            title = "Greedy, kept on purpose",
+            lines = {
+                "The greedy loom is not hidden or fixed: it",
+                "stands beside the right one, and the gate",
+                "runs both. Knowing exactly how a capture",
+                "fails is worth more than never seeing it.",
+            },
+            boxes = {
+                { text = "(.*)", sub = "the swallow" },
+                { text = "([^...]*)", sub = "the fence" },
+                { text = "both", sub = "kept & run" },
+            },
+        },
+        {
+            title = "Whole words, one pass",
+            lines = {
+                "The office strikes whole words only: a word",
+                "is a run of letters, and 'unlisted' inside",
+                "'unlistedford' is no word at all. And it",
+                "strikes once — what it writes is never",
+                "read again by its own stamp.",
+            },
+            boxes = {
+                { text = "%a+", sub = "a word" },
+                { text = "lower", sub = "the judgement" },
+                { text = "once", sub = "the pass" },
+            },
+        },
+    },
+    contract = [[
+Level 2 — The Two Looms
+
+Proclaim SEALED_WORDS: the Redaction Office's list,
+Domain 4's loot, in this order:
+  bribe, contraband, forged, midnight, smuggler,
+  stowaway, untaxed, unlisted, unsealed, unweighed
+The table is READ-ONLY: any write to it raises an error,
+and its metatable answers to getmetatable as the string
+"[sealed]" — Domain 4's discipline: the list is handed
+over sealed, and it stays sealed.
+
+Write THREE functions:
+
+  extract_quoted_greedy(line) -> { spans }
+    The kept-wrong loom, exactly as the house keeps it:
+    ONE capture from the first double quote in the line
+    to the last, returned as a one-element table — or
+    the empty table when the line holds no quotes. This
+    function is SUPPOSED to swallow; the gate runs it to
+    keep the failure measured.
+
+  extract_quoted(line) -> { spans } | nil, err
+    The right loom: the contents of every quoted span in
+    the line, in order — a span is a double quote, then
+    anything except a double quote, a bar, or a newline,
+    then a double quote. A line whose quotes do not
+    close (an odd count of them) returns nil and
+    "unclosed quote". A line with no quotes returns the
+    empty table.
+
+  redact_note(note) -> struck note, strike count
+    Strike the note's sealed words. A word is a maximal
+    run of letters (%a+); a hyphen parts two words. A
+    word is struck when its LOWER-CASE form stands on
+    SEALED_WORDS; the whole word is replaced by the
+    marker "[sealed]", exactly, whatever its case was.
+    A sealed word inside a longer word is NOT struck —
+    the run is the word. The pass runs ONCE over the
+    note: the marker is never re-scanned, already-struck
+    text is left exactly as it stands, and the count is
+    the number of words struck.
+]],
+    starter = [=[
+-- The office's first day: the second loom was woven
+-- with the first loom's shuttle, and the stamp strikes
+-- at any letters that merely contain a sealed word.
+
+local BACKING = {
+    "bribe",
+    "contraband",
+    "forged",
+    "midnight",
+    "smuggler",
+    "stowaway",
+    "untaxed",
+    "unlisted",
+    "unsealed",
+    "unweighed",
+}
+
+SEALED_WORDS = setmetatable({}, {
+    __index = BACKING,
+    __newindex = function()
+        error("the sealed list is read-only", 2)
+    end,
+    __len = function()
+        return #BACKING
+    end,
+    __metatable = "[sealed]",
+})
+
+function extract_quoted_greedy(line)
+    local span = line:match("\"(.*)\"")
+    if span == nil then
+        return {}
+    end
+    return { span }
+end
+
+function extract_quoted(line)
+    local span = line:match("\"(.*)\"")
+    if span == nil then
+        return {}
+    end
+    return { span }
+end
+
+function redact_note(note)
+    local out, count = note, 0
+    for _, w in ipairs(SEALED_WORDS) do
+        local n
+        out, n = out:gsub(w, "[sealed]")
+        count = count + n
+    end
+    return out, count
+end
+]=],
+    provides = { "SEALED_WORDS", "extract_quoted_greedy", "extract_quoted", "redact_note" },
+    tests = {
+        {
+            id = "v1",
+            run = function(s)
+                local spans = s.extract_quoted(
+                    'WB/1/S | 0042 | "Mill Town" | "Far Ford" | 3 @ 12.5 | "glass lamps, packed in straw"'
+                )
+                return spans
+                    and #spans == 3
+                    and spans[1] == "Mill Town"
+                    and spans[2] == "Far Ford"
+                    and spans[3] == "glass lamps, packed in straw"
+            end,
+        },
+        {
+            id = "v2",
+            run = function(s)
+                local spans = s.extract_quoted_greedy(
+                    'WB/1/S | 0042 | "Mill Town" | "Far Ford" | 3 @ 12.5 | "glass lamps, packed in straw"'
+                )
+                return spans
+                    and #spans == 1
+                    and spans[1] == 'Mill Town" | "Far Ford" | 3 @ 12.5 | "glass lamps, packed in straw'
+            end,
+        },
+        {
+            id = "v3",
+            run = function(s)
+                local out, n = s.redact_note("crates of unlisted silk")
+                return out == "crates of [sealed] silk" and n == 1
+            end,
+        },
+        {
+            id = "v4",
+            run = function(s)
+                local out, n = s.redact_note("Unlisted goods, UNLISTED twice unlisted")
+                return out == "[sealed] goods, [sealed] twice [sealed]" and n == 3
+            end,
+        },
+        {
+            id = "v5",
+            run = function(s)
+                local none = s.extract_quoted("WB/1/O | 0007 | Ashford | Mill | 12 @ 100")
+                local one = s.extract_quoted('the note reads "salt, dried" today')
+                return none and #none == 0 and one and #one == 1 and one[1] == "salt, dried"
+            end,
+        },
+        {
+            id = "v6",
+            run = function(s)
+                local words = s.SEALED_WORDS
+                if #words ~= 10 or getmetatable(words) ~= "[sealed]" then
+                    return false
+                end
+                local proclaimed = {
+                    "bribe",
+                    "contraband",
+                    "forged",
+                    "midnight",
+                    "smuggler",
+                    "stowaway",
+                    "untaxed",
+                    "unlisted",
+                    "unsealed",
+                    "unweighed",
+                }
+                for i, w in ipairs(proclaimed) do
+                    if words[i] ~= w then
+                        return false
+                    end
+                end
+                local ok = pcall(function()
+                    words[1] = "x"
+                end)
+                return not ok and words[1] == "bribe"
+            end,
+        },
+        {
+            id = "a1",
+            run = function(s)
+                local out, n = s.redact_note("the unlistedford road and a contrabandist")
+                return out == "the unlistedford road and a contrabandist" and n == 0
+            end,
+        },
+        {
+            id = "a2",
+            run = function(s)
+                local out, n = s.redact_note("silk,unlisted;contraband!")
+                return out == "silk,[sealed];[sealed]!" and n == 2
+            end,
+        },
+        {
+            id = "a3",
+            run = function(s)
+                local spans, err = s.extract_quoted('the note reads "salt, dried today')
+                return spans == nil and err == "unclosed quote"
+            end,
+        },
+        {
+            id = "a4",
+            run = function(s)
+                local out1, n1 = s.redact_note("[sealed] goods")
+                local out2, n2 = s.redact_note("unsealed unsealed")
+                return out1 == "[sealed] goods" and n1 == 0 and out2 == "[sealed] [sealed]" and n2 == 2
+            end,
+        },
+        {
+            id = "a5",
+            run = function(s)
+                local out, n = s.redact_note("the unlisted-goods wagon")
+                return out == "the [sealed]-goods wagon" and n == 1
+            end,
+        },
+        {
+            id = "a6",
+            run = function(s)
+                local spans = s.extract_quoted('from "São Miguel" to "A" with "salt, dried fish"')
+                local greedy = s.extract_quoted_greedy("no quotes at all")
+                return spans
+                    and #spans == 3
+                    and spans[1] == "São Miguel"
+                    and spans[2] == "A"
+                    and spans[3] == "salt, dried fish"
+                    and greedy
+                    and #greedy == 0
+            end,
+        },
+    },
+    hints = {
+        "The fence is a negated class: a span is a quote, a run of anything except a quote (or a bar, or a newline), and a quote — gmatch walks them in order.",
+        "Count the quotes before you trust them: an odd count means one never closed, and that is an answer, not a span.",
+        "One gsub, one function: judge each maximal letter-run by its lower-case form and return the marker or the word — the pass never reads its own writing.",
+    },
+}
+
+Levels[#Levels + 1] = {
+    id = "d7l3",
+    domain = 7,
+    number = 3,
+    title = "The Printed Ledger",
+    mechanism = "Formatted printing",
+    verb = "Print",
+    master = "The Weaver",
+    brief = {
+        "At the end of the day the Customs House prints",
+        "its ledger: one line per waybill, columns ruled",
+        "straight enough to read at a glance. The gorge's",
+        "names are not all written in the road's letters —",
+        "São Miguel signs her own way — and the column",
+        "must fit the name as it is counted in characters,",
+        "not as it happens to lie in bytes.",
+        "",
+        "Print it: widths measured in characters, counts",
+        "and weights ruled right, and the weight written",
+        "as the number itself — never a tidier fiction.",
+    },
+    demo = {
+        {
+            title = "Width is characters",
+            lines = {
+                "A name's width is its characters, and a",
+                "character states both its ends: where it",
+                "starts and where it finishes. Count bytes",
+                "and the column bends around every name",
+                "the road did not write.",
+            },
+            boxes = {
+                { text = "offset", sub = "both ends" },
+                { text = "chars", sub = "the width" },
+                { text = "bytes", sub = "the trap" },
+            },
+        },
+        {
+            title = "The number itself",
+            lines = {
+                "A fixed-decimal verb writes 12.5 as 12.50:",
+                "tidier, and a lie — the ledger would swear",
+                "to a weight the waybill never carried. The",
+                "tongue prints a float so it reads back",
+                "identically; the ledger uses that print.",
+            },
+            boxes = {
+                { text = "%.2f", sub = "the fiction" },
+                { text = "print", sub = "read-back true" },
+                { text = "ruled", sub = "right-aligned" },
+            },
+        },
+    },
+    contract = [[
+Level 3 — The Printed Ledger
+
+Write TWO functions:
+
+  utf8_width(s) -> integer
+    The width of s in CHARACTERS. Walk the string with
+    utf8.offset, stating both ends of each character —
+    the start it reports and the final byte it reports
+    alongside it (the declared runtime's offset answers
+    both) — and step from each character's end to the
+    next character's start. Never the byte count: a
+    multi-byte letter is one character.
+
+  print_ledger(rows) -> string
+    rows is an array of field tables, as the boss's
+    parse returns them: { number, from, to, count,
+    weight, ... } (other fields may be present and are
+    not printed). Print one line per row:
+      <number>  <from>  <to>  <count>  <weight>
+    - columns separated by exactly two spaces;
+    - from and to padded on the RIGHT with spaces to
+      the widest entry in their column, width counted
+      in characters by utf8_width;
+    - count RIGHT-aligned in its column, as an integer;
+    - weight RIGHT-aligned in its column, written as
+      the number's own print — integers plainly,
+      fractions exactly as the tongue prints them
+      (12.5, never 12.50);
+    - lines joined by "\n"; no trailing newline; no
+      trailing spaces on any line; no rows prints the
+      empty string.
+]],
+    starter = [=[
+-- The ledger's first ruling: widths by character, but
+-- the padding and the weight are written with the
+-- formatting verbs — and the verbs count bytes and
+-- invent decimals.
+
+function utf8_width(s)
+    local width = 0
+    local i = 1
+    while i <= #s do
+        local _, final = utf8.offset(s, 0, i)
+        width = width + 1
+        i = (final or i) + 1
+    end
+    return width
+end
+
+function print_ledger(rows)
+    local fw, tw, cw = 0, 0, 0
+    for _, r in ipairs(rows) do
+        fw = math.max(fw, utf8_width(r.from))
+        tw = math.max(tw, utf8_width(r.to))
+        cw = math.max(cw, #string.format("%d", r.count))
+    end
+    local lines = {}
+    for i, r in ipairs(rows) do
+        lines[i] = string.format(
+            "%s  %-" .. fw .. "s  %-" .. tw .. "s  %" .. cw .. "d  %.2f",
+            r.number,
+            r.from,
+            r.to,
+            r.count,
+            r.weight
+        )
+    end
+    return table.concat(lines, "\n")
+end
+]=],
+    provides = { "utf8_width", "print_ledger" },
+    tests = {
+        {
+            id = "v1",
+            run = function(s)
+                return s.utf8_width("Far Ford") == 8 and s.utf8_width("") == 0
+            end,
+        },
+        {
+            id = "v2",
+            run = function(s)
+                return s.utf8_width("São Miguel") == 10 and s.utf8_width("São") == 3
+            end,
+        },
+        {
+            id = "v3",
+            run = function(s)
+                local rows = {
+                    { number = "0042", from = "Mill Town", to = "Far Ford", count = 3, weight = 12.5 },
+                    { number = "0007", from = "Ashford", to = "Mill", count = 12, weight = 100 },
+                }
+                return s.print_ledger(rows)
+                    == "0042  Mill Town  Far Ford   3  12.5\n0007  Ashford    Mill      12   100"
+            end,
+        },
+        {
+            id = "v4",
+            run = function(s)
+                local rows = {
+                    { number = "0042", from = "Mill Town", to = "Far Ford", count = 3, weight = 12.5 },
+                    { number = "0017", from = "São Miguel", to = "Ashford", count = 12, weight = 0.75 },
+                }
+                return s.print_ledger(rows)
+                    == "0042  Mill Town   Far Ford   3  12.5\n0017  São Miguel  Ashford   12  0.75"
+            end,
+        },
+        {
+            id = "v5",
+            run = function(s)
+                local rows = {
+                    { number = "0007", from = "Ashford", to = "Mill", count = 12, weight = 100 },
+                }
+                return s.print_ledger(rows) == "0007  Ashford  Mill  12  100"
+            end,
+        },
+        {
+            id = "v6",
+            run = function(s)
+                return s.print_ledger({}) == ""
+            end,
+        },
+        {
+            id = "a1",
+            run = function(s)
+                local rows = {
+                    { number = "0017", from = "São Miguel", to = "Ashford", count = 12, weight = 0.75 },
+                    { number = "0042", from = "Mill Town", to = "Far Ford", count = 3, weight = 12.5 },
+                }
+                return s.print_ledger(rows)
+                    == "0017  São Miguel  Ashford   12  0.75\n0042  Mill Town   Far Ford   3  12.5"
+            end,
+        },
+        {
+            id = "a2",
+            run = function(s)
+                return s.utf8_width("⚖") == 1 and s.utf8_width("Nº 9") == 4
+            end,
+        },
+        {
+            id = "a3",
+            run = function(s)
+                local rows = {
+                    { number = "0001", from = "A", to = "B", count = 3, weight = 0.75 },
+                    { number = "0002", from = "A", to = "B", count = 12, weight = 12.5 },
+                }
+                return s.print_ledger(rows) == "0001  A  B   3  0.75\n0002  A  B  12  12.5"
+            end,
+        },
+        {
+            id = "a4",
+            run = function(s)
+                local bare = {
+                    { number = "0007", from = "Ashford", to = "Mill", count = 12, weight = 100 },
+                }
+                local dressed = {
+                    {
+                        number = "0007",
+                        from = "Ashford",
+                        to = "Mill",
+                        count = 12,
+                        weight = 100,
+                        sealed = false,
+                        note = "not printed",
+                    },
+                }
+                return s.print_ledger(bare) == s.print_ledger(dressed)
+            end,
+        },
+        {
+            id = "a5",
+            run = function(s)
+                return s.utf8_width("    ") == 4 and s.utf8_width("a b") == 3
+            end,
+        },
+        {
+            id = "a6",
+            run = function(s)
+                local rows = {
+                    { number = "0042", from = "Mill Town", to = "Far Ford", count = 3, weight = 12.5 },
+                    { number = "0007", from = "Ashford", to = "Mill", count = 12, weight = 100 },
+                }
+                local out = s.print_ledger(rows)
+                return out:sub(-1) == "0" and not out:find(" \n") and not out:find(" $")
+            end,
+        },
+    },
+    hints = {
+        "utf8.offset answers twice over: the character's start and its final byte. Step from the final byte plus one and you have walked characters, not bytes.",
+        "Pad by hand: a name plus enough spaces to reach the column's character width — the formatting verbs pad by bytes and will bend the column.",
+        "The weight is the number's own print: tostring writes an integer plainly and a float so it reads back identically. Anything tidier is invented.",
+    },
+}
+
 return Levels
