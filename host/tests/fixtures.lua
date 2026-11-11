@@ -5281,4 +5281,579 @@ end
     wrong_first_fail = "a3",
 }
 
+F.d8l1 = {
+    solution = [==[
+-- Contract: KEYRING / shelve (see the level's contract)
+
+local ring_keys = {}
+local ring_count = 0
+local KEY_MAX = 64
+local KEY_BYTES_MAX = 24
+
+local function key_ok(key)
+    return type(key) == "string" and #key >= 1 and #key <= KEY_BYTES_MAX
+end
+
+local M = {}
+
+function M.add(key)
+    if not key_ok(key) or ring_keys[key] or ring_count >= KEY_MAX then
+        return false
+    end
+    ring_keys[key] = true
+    ring_count = ring_count + 1
+    return true
+end
+
+function M.has(key)
+    return ring_keys[key] == true
+end
+
+function M.count()
+    return ring_count
+end
+
+function M.names()
+    local out = {}
+    for k in pairs(ring_keys) do
+        out[#out + 1] = k
+    end
+    table.sort(out)
+    return out
+end
+
+function M.clear()
+    ring_keys = {}
+    ring_count = 0
+end
+
+KEYRING = M
+
+local ROOM_NAMES = {
+    "assert",
+    "error",
+    "ipairs",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "tonumber",
+    "tostring",
+    "type",
+    "xpcall",
+    "getmetatable",
+    "setmetatable",
+    "rawget",
+    "rawset",
+    "rawequal",
+    "rawlen",
+}
+local ROOM_LIBS = { "coroutine", "math", "string", "table", "utf8" }
+
+local loaded = {}
+local loading = {}
+local stack = {}
+
+local shelve_impl
+
+local function new_room()
+    local room = {}
+    for _, n in ipairs(ROOM_NAMES) do
+        room[n] = _ENV[n]
+    end
+    for _, n in ipairs(ROOM_LIBS) do
+        local lib = {}
+        for k, v in pairs(_ENV[n]) do
+            lib[k] = v
+        end
+        room[n] = lib
+    end
+    room.shelve = shelve_impl
+    return room
+end
+
+function shelve_impl(name, source)
+    if type(name) ~= "string" or name == "" then
+        return nil, "a module wants a name"
+    end
+    if type(source) ~= "string" then
+        return nil, "a module wants text"
+    end
+    if loaded[name] ~= nil then
+        return loaded[name]
+    end
+    if loading[name] then
+        local path = {}
+        local on_path = false
+        for _, n in ipairs(stack) do
+            if n == name then
+                on_path = true
+            end
+            if on_path then
+                path[#path + 1] = n
+            end
+        end
+        path[#path + 1] = name
+        return nil, "shelving cycle: " .. table.concat(path, " -> ")
+    end
+    loading[name] = true
+    stack[#stack + 1] = name
+    local room = new_room()
+    local chunk, cerr = load(source, name, "t", room)
+    local ok, result
+    if chunk then
+        ok, result = pcall(chunk)
+    end
+    stack[#stack] = nil
+    loading[name] = nil
+    if not chunk then
+        return nil, cerr
+    end
+    if not ok then
+        return nil, result
+    end
+    if type(result) ~= "table" then
+        return nil, "a module returns a table"
+    end
+    loaded[name] = result
+    return result
+end
+
+shelve = shelve_impl
+]==],
+    wrong = [==[
+-- Contract: KEYRING / shelve (see the level's contract)
+-- The keyring is honestly built; the shelving keeps
+-- no cache — every asking runs the chunk again.
+
+local ring_keys = {}
+local ring_count = 0
+local KEY_MAX = 64
+local KEY_BYTES_MAX = 24
+
+local function key_ok(key)
+    return type(key) == "string" and #key >= 1 and #key <= KEY_BYTES_MAX
+end
+
+local M = {}
+
+function M.add(key)
+    if not key_ok(key) or ring_keys[key] or ring_count >= KEY_MAX then
+        return false
+    end
+    ring_keys[key] = true
+    ring_count = ring_count + 1
+    return true
+end
+
+function M.has(key)
+    return ring_keys[key] == true
+end
+
+function M.count()
+    return ring_count
+end
+
+function M.names()
+    local out = {}
+    for k in pairs(ring_keys) do
+        out[#out + 1] = k
+    end
+    table.sort(out)
+    return out
+end
+
+function M.clear()
+    ring_keys = {}
+    ring_count = 0
+end
+
+KEYRING = M
+
+local ROOM_NAMES = {
+    "assert",
+    "error",
+    "ipairs",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "tonumber",
+    "tostring",
+    "type",
+    "xpcall",
+    "getmetatable",
+    "setmetatable",
+    "rawget",
+    "rawset",
+    "rawequal",
+    "rawlen",
+}
+local ROOM_LIBS = { "coroutine", "math", "string", "table", "utf8" }
+
+local loading = {}
+local stack = {}
+
+local shelve_impl
+
+local function new_room()
+    local room = {}
+    for _, n in ipairs(ROOM_NAMES) do
+        room[n] = _ENV[n]
+    end
+    for _, n in ipairs(ROOM_LIBS) do
+        local lib = {}
+        for k, v in pairs(_ENV[n]) do
+            lib[k] = v
+        end
+        room[n] = lib
+    end
+    room.shelve = shelve_impl
+    return room
+end
+
+function shelve_impl(name, source)
+    if type(name) ~= "string" or name == "" then
+        return nil, "a module wants a name"
+    end
+    if type(source) ~= "string" then
+        return nil, "a module wants text"
+    end
+    if loading[name] then
+        local path = {}
+        local on_path = false
+        for _, n in ipairs(stack) do
+            if n == name then
+                on_path = true
+            end
+            if on_path then
+                path[#path + 1] = n
+            end
+        end
+        path[#path + 1] = name
+        return nil, "shelving cycle: " .. table.concat(path, " -> ")
+    end
+    loading[name] = true
+    stack[#stack + 1] = name
+    local room = new_room()
+    local chunk, cerr = load(source, name, "t", room)
+    local ok, result
+    if chunk then
+        ok, result = pcall(chunk)
+    end
+    stack[#stack] = nil
+    loading[name] = nil
+    if not chunk then
+        return nil, cerr
+    end
+    if not ok then
+        return nil, result
+    end
+    if type(result) ~= "table" then
+        return nil, "a module returns a table"
+    end
+    return result
+end
+
+shelve = shelve_impl
+]==],
+    wrong_first_fail = "v3",
+}
+
+F.d8l2 = {
+    solution = [==[
+-- Contract: SHELF / make_room / census / run_guest (see the level's contract)
+
+SHELF = {
+    "assert",
+    "coroutine",
+    "error",
+    "ipairs",
+    "math",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "string",
+    "table",
+    "tonumber",
+    "tostring",
+    "type",
+    "utf8",
+    "xpcall",
+}
+
+local GUEST_STEP_MAX = 50000
+local LIBS = { coroutine = true, math = true, string = true, table = true, utf8 = true }
+local ON_SHELF = {}
+for _, n in ipairs(SHELF) do
+    ON_SHELF[n] = true
+end
+
+function make_room(grants)
+    if type(grants) ~= "table" then
+        return nil, "the grants are a list of names"
+    end
+    local room = {}
+    for _, name in ipairs(grants) do
+        if type(name) ~= "string" or not ON_SHELF[name] then
+            return nil, "no such key on the shelf: " .. tostring(name)
+        end
+        if room[name] == nil then
+            if LIBS[name] then
+                local lib = {}
+                for k, v in pairs(_ENV[name]) do
+                    lib[k] = v
+                end
+                room[name] = lib
+            else
+                room[name] = _ENV[name]
+            end
+        end
+    end
+    return room
+end
+
+function census(room)
+    local out = {}
+    if type(room) == "table" then
+        for k in pairs(room) do
+            out[#out + 1] = tostring(k)
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+function run_guest(source, room)
+    if type(source) ~= "string" then
+        return false, "a guest arrives as text"
+    end
+    if type(room) ~= "table" then
+        return false, "a guest wants a room"
+    end
+    local ok, value = load_bounded(source, "guest", room, GUEST_STEP_MAX)
+    if not ok then
+        return false, value
+    end
+    return true, value
+end
+]==],
+    wrong = [==[
+-- Contract: SHELF / make_room / census / run_guest (see the level's contract)
+-- The rooms are honestly built; the door is the raw
+-- verb, with no budget of its own upon it.
+
+SHELF = {
+    "assert",
+    "coroutine",
+    "error",
+    "ipairs",
+    "math",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "string",
+    "table",
+    "tonumber",
+    "tostring",
+    "type",
+    "utf8",
+    "xpcall",
+}
+
+local LIBS = { coroutine = true, math = true, string = true, table = true, utf8 = true }
+local ON_SHELF = {}
+for _, n in ipairs(SHELF) do
+    ON_SHELF[n] = true
+end
+
+function make_room(grants)
+    if type(grants) ~= "table" then
+        return nil, "the grants are a list of names"
+    end
+    local room = {}
+    for _, name in ipairs(grants) do
+        if type(name) ~= "string" or not ON_SHELF[name] then
+            return nil, "no such key on the shelf: " .. tostring(name)
+        end
+        if room[name] == nil then
+            if LIBS[name] then
+                local lib = {}
+                for k, v in pairs(_ENV[name]) do
+                    lib[k] = v
+                end
+                room[name] = lib
+            else
+                room[name] = _ENV[name]
+            end
+        end
+    end
+    return room
+end
+
+function census(room)
+    local out = {}
+    if type(room) == "table" then
+        for k in pairs(room) do
+            out[#out + 1] = tostring(k)
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+function run_guest(source, room)
+    if type(source) ~= "string" then
+        return false, "a guest arrives as text"
+    end
+    if type(room) ~= "table" then
+        return false, "a guest wants a room"
+    end
+    local chunk, err = load(source, "guest", "t", room)
+    if not chunk then
+        return false, err
+    end
+    local ok, value = pcall(chunk)
+    if not ok then
+        return false, value
+    end
+    return true, value
+end
+]==],
+    wrong_first_fail = "a4",
+}
+
+F.d8l3 = {
+    solution = [==[
+-- Contract: load_config / declare_globals (see the level's contract)
+
+local CONFIG_STEP_MAX = 50000
+
+function load_config(text)
+    if type(text) ~= "string" then
+        return nil, "a manifest is text"
+    end
+    local room = {}
+    local ok, ret = load_bounded(text, "config", room, CONFIG_STEP_MAX)
+    if not ok then
+        return nil, ret
+    end
+    if ret ~= nil then
+        return nil, "a manifest returns nothing"
+    end
+    local listed = { days = true, name = true, toll = true }
+    for k in pairs(room) do
+        if not listed[k] then
+            return nil, "unlisted field: " .. tostring(k)
+        end
+    end
+    local name = room.name
+    if type(name) ~= "string" or #name < 1 or #name > 40 then
+        return nil, "the name field wants a string of 1..40 bytes"
+    end
+    local days = room.days
+    if math.type(days) ~= "integer" or days < 1 or days > 31 then
+        return nil, "the days field wants an integer of 1..31"
+    end
+    local toll = room.toll
+    if type(toll) ~= "number" or toll < 0 or toll > 1000 then
+        return nil, "the toll field wants a number of 0..1000"
+    end
+    return { name = name, days = days, toll = toll }
+end
+
+function declare_globals(source)
+    if type(source) ~= "string" then
+        return {}
+    end
+    local locals = {}
+    local found = {}
+    for line in (source .. "\n"):gmatch("(.-)\n") do
+        local trimmed = line:match("^%s*(.-)%s*$")
+        if trimmed ~= "" and trimmed:sub(1, 2) ~= "--" then
+            local lfunc = trimmed:match("^local%s+function%s+([%a_][%w_]*)")
+            local lname = trimmed:match("^local%s+([%a_][%w_]*)")
+            if lfunc then
+                locals[lfunc] = true
+            elseif lname then
+                locals[lname] = true
+            else
+                local gfunc = trimmed:match("^function%s+([%a_][%w_]*)%s*%(")
+                local gname = trimmed:match("^([%a_][%w_]*)%s*=%s*[^=]")
+                local name = gfunc or gname
+                if name and not locals[name] then
+                    found[name] = true
+                end
+            end
+        end
+    end
+    local out = {}
+    for k in pairs(found) do
+        out[#out + 1] = k
+    end
+    table.sort(out)
+    return out
+end
+]==],
+    wrong = [==[
+-- Contract: load_config / declare_globals (see the level's contract)
+-- The customs desk is honest; the audit counts any
+-- name a line carries, locals and fields and all.
+
+local CONFIG_STEP_MAX = 50000
+
+function load_config(text)
+    if type(text) ~= "string" then
+        return nil, "a manifest is text"
+    end
+    local room = {}
+    local ok, ret = load_bounded(text, "config", room, CONFIG_STEP_MAX)
+    if not ok then
+        return nil, ret
+    end
+    if ret ~= nil then
+        return nil, "a manifest returns nothing"
+    end
+    local listed = { days = true, name = true, toll = true }
+    for k in pairs(room) do
+        if not listed[k] then
+            return nil, "unlisted field: " .. tostring(k)
+        end
+    end
+    local name = room.name
+    if type(name) ~= "string" or #name < 1 or #name > 40 then
+        return nil, "the name field wants a string of 1..40 bytes"
+    end
+    local days = room.days
+    if math.type(days) ~= "integer" or days < 1 or days > 31 then
+        return nil, "the days field wants an integer of 1..31"
+    end
+    local toll = room.toll
+    if type(toll) ~= "number" or toll < 0 or toll > 1000 then
+        return nil, "the toll field wants a number of 0..1000"
+    end
+    return { name = name, days = days, toll = toll }
+end
+
+function declare_globals(source)
+    if type(source) ~= "string" then
+        return {}
+    end
+    local found = {}
+    for name in source:gmatch("([%a_][%w_]*)%s*=") do
+        found[name] = true
+    end
+    local out = {}
+    for k in pairs(found) do
+        out[#out + 1] = k
+    end
+    table.sort(out)
+    return out
+end
+]==],
+    wrong_first_fail = "v5",
+}
+
 return F

@@ -5767,4 +5767,924 @@ end
     },
 }
 
+-- ================= Domain 8 =================
+
+Levels[#Levels + 1] = {
+    id = "d8l1",
+    domain = 8,
+    number = 1,
+    title = "Rooms of the House",
+    mechanism = "Modules & the run-once cache",
+    verb = "Shelve",
+    master = "The Registrar",
+    brief = {
+        "The Registrar keeps the guildhall, and the hall",
+        "is a house of rooms: every craft keeps its tools",
+        "in a module — a chunk that builds a table in",
+        "private and hands the table over its own door.",
+        "Nothing else crosses the threshold.",
+        "",
+        "Build the house's first two fittings: the",
+        "keyring every door in the hall will borrow, and",
+        "the shelving itself — the loader that runs a",
+        "module's chunk once and only once, however",
+        "many crafts come asking for it.",
+    },
+    demo = {
+        {
+            title = "A module is a table, handed over",
+            lines = {
+                "A module chunk keeps its working state in",
+                "locals no other chunk can name, builds one",
+                "table of the functions it offers, and",
+                "returns the table. What is not on the table",
+                "is not offered — the census is the proof.",
+            },
+            boxes = {
+                { text = "local", sub = "the state" },
+                { text = "return M", sub = "the surface" },
+                { text = "census", sub = "the proof" },
+            },
+        },
+        {
+            title = "Run once, then the cache answers",
+            lines = {
+                "The first shelving of a name runs its",
+                "chunk. Every later shelving answers from",
+                "the cache — the same table, the chunk",
+                "never run again, even if different text",
+                "is offered under the same name.",
+            },
+            boxes = {
+                { text = "once", sub = "the chunk runs" },
+                { text = "cache", sub = "later answers" },
+                { text = "same", sub = "the table itself" },
+            },
+        },
+    },
+    contract = [[
+Level 1 — Rooms of the House
+
+Proclaim TWO things: KEYRING (a module table) and
+shelve (a function).
+
+  KEYRING — the keyring module, exactly five
+  functions and nothing else on its table:
+    add(key)    -> boolean: hang a key. A key is a
+      string of 1..24 bytes. False when the key is
+      not a key, is already hung, or the ring
+      already holds 64 keys.
+    has(key)    -> boolean: is this key on the ring?
+    count()     -> the number of keys hung.
+    names()     -> a NEW array of the keys, sorted.
+      The array is a copy: writing on it changes
+      nothing on the ring.
+    clear()     -> take every key down.
+  The keys themselves live in chunk locals — the
+  table carries the five functions and NO data. (The
+  debug library can pick any lock in this tongue;
+  privacy here is a contract kept honestly, not a
+  vault — the census is what the gate judges.)
+
+  shelve(name, source) -> module | nil, err
+    The house's loader, require's own law:
+    - name is a string, source is module text.
+    - The chunk runs in a FRESH ROOM: the base
+      names (assert, error, ipairs, next, pairs,
+      pcall, select, tonumber, tostring, type,
+      xpcall, getmetatable, setmetatable, rawget,
+      rawset, rawequal, rawlen), fresh copies of the
+      string, table, math, utf8 and coroutine
+      libraries, and shelve itself, so a module may
+      shelve the modules it needs. Nothing else is
+      in the room — no load, no os, no io.
+    - The chunk must return a table; anything else
+      is refused: nil and a reason.
+    - A name is shelved ONCE: later shelvings of
+      the same name return the cached table without
+      running any chunk, whatever text is offered.
+    - A chunk that fails — syntax or a run error —
+      is refused, nil and the error, and the name
+      is NOT cached: a mended text may be shelved
+      after it.
+    - A shelving that reaches its own name again,
+      directly or through other modules, is a
+      cycle: refuse it, nil and an error that NAMES
+      the cycle in order, "a -> b -> a".
+    - A global a chunk writes lands in its own
+      room. It is never seen in this chunk's room,
+      nor in any other module's.
+]],
+    starter = [=[
+-- The guildhall's first fittings, as the last
+-- tenant left them: the keyring keeps its keys in
+-- the open, on the table itself, and the shelving
+-- runs a chunk in the house's own room, every
+-- time it is asked.
+
+KEYRING = { keys = {} }
+
+function KEYRING.add(key)
+    if type(key) ~= "string" then
+        return false
+    end
+    KEYRING.keys[key] = true
+    return true
+end
+
+function KEYRING.has(key)
+    return KEYRING.keys[key] == true
+end
+
+function KEYRING.count()
+    local n = 0
+    for _ in pairs(KEYRING.keys) do
+        n = n + 1
+    end
+    return n
+end
+
+function KEYRING.names()
+    local out = {}
+    for k in pairs(KEYRING.keys) do
+        out[#out + 1] = k
+    end
+    return out
+end
+
+function KEYRING.clear()
+    KEYRING.keys = {}
+end
+
+function shelve(name, source)
+    local chunk, err = load(source, name, "t", _ENV)
+    if not chunk then
+        return nil, err
+    end
+    local ok, result = pcall(chunk)
+    if not ok then
+        return nil, result
+    end
+    return result
+end
+]=],
+    provides = { "KEYRING", "shelve" },
+    tests = {
+        {
+            id = "v1",
+            run = function(s)
+                local k = s.KEYRING
+                if k.count() ~= 0 or k.has("ash") then
+                    return false
+                end
+                if not k.add("ash") or not k.add("birch") then
+                    return false
+                end
+                return k.count() == 2 and k.has("ash") and k.has("birch") and not k.has("cedar")
+            end,
+        },
+        {
+            id = "v2",
+            run = function(s)
+                local k = s.KEYRING
+                k.clear()
+                k.add("willow")
+                k.add("ash")
+                k.add("elm")
+                local names = k.names()
+                if #names ~= 3 or names[1] ~= "ash" or names[2] ~= "elm" or names[3] ~= "willow" then
+                    return false
+                end
+                names[1] = "forged"
+                local again = k.names()
+                return again[1] == "ash" and not k.has("forged")
+            end,
+        },
+        {
+            id = "v3",
+            run = function(s)
+                local first = s.shelve("tally", "runs = (runs or 0) + 1 return { runs = runs }")
+                if type(first) ~= "table" or first.runs ~= 1 then
+                    return false
+                end
+                local second = s.shelve("tally", "return { runs = 99 }")
+                return second == first and second.runs == 1
+            end,
+        },
+        {
+            id = "v4",
+            run = function(s)
+                local outer = s.shelve(
+                    "outer",
+                    'local inner = shelve("inner", "return { wood = \\"oak\\" }") return { inner = inner }'
+                )
+                return type(outer) == "table" and type(outer.inner) == "table" and outer.inner.wood == "oak"
+            end,
+        },
+        {
+            id = "v5",
+            run = function(s)
+                local bee = 'local _, err = shelve("ay", "return {}") return { err = err }'
+                local ay = 'local b = shelve("bee", [==[' .. bee .. "]==]) return { b = b }"
+                local m = s.shelve("ay", ay)
+                return type(m) == "table"
+                    and type(m.b) == "table"
+                    and type(m.b.err) == "string"
+                    and m.b.err:find("ay %-> bee %-> ay", 1, false) ~= nil
+            end,
+        },
+        {
+            id = "v6",
+            run = function(s)
+                local k = s.KEYRING
+                k.clear()
+                if k.count() ~= 0 or #k.names() ~= 0 then
+                    return false
+                end
+                return k.add("ash") and k.count() == 1 and k.has("ash")
+            end,
+        },
+        {
+            id = "a1",
+            run = function(s)
+                local want = { add = true, clear = true, count = true, has = true, names = true }
+                local n = 0
+                for key, value in pairs(s.KEYRING) do
+                    n = n + 1
+                    if not want[key] or type(value) ~= "function" then
+                        return false
+                    end
+                end
+                return n == 5
+            end,
+        },
+        {
+            id = "a2",
+            run = function(s)
+                local k = s.KEYRING
+                k.clear()
+                if k.add(5) or k.add("") or k.add(("x"):rep(25)) then
+                    return false
+                end
+                if k.count() ~= 0 then
+                    return false
+                end
+                for i = 1, 64 do
+                    if not k.add("key" .. i) then
+                        return false
+                    end
+                end
+                if k.add("key65") or k.count() ~= 64 then
+                    return false
+                end
+                if k.add("key1") then
+                    return false
+                end
+                k.clear()
+                return k.count() == 0
+            end,
+        },
+        {
+            id = "a3",
+            run = function(s)
+                local m = s.shelve("selfish", 'local _, err = shelve("selfish", "return {}") return { err = err }')
+                return type(m) == "table"
+                    and type(m.err) == "string"
+                    and m.err:find("selfish %-> selfish", 1, false) ~= nil
+            end,
+        },
+        {
+            id = "a4",
+            run = function(s)
+                local bad, err = s.shelve("fragile", 'error("boom")')
+                if bad ~= nil or type(err) ~= "string" or not err:find("boom", 1, true) then
+                    return false
+                end
+                local good = s.shelve("fragile", "return { mended = true }")
+                if type(good) ~= "table" or good.mended ~= true then
+                    return false
+                end
+                local five, ferr = s.shelve("five", "return 5")
+                return five == nil and type(ferr) == "string"
+            end,
+        },
+        {
+            id = "a5",
+            run = function(s)
+                local m1 = s.shelve("leaky", "stray = 1 return {}")
+                if type(m1) ~= "table" or s.stray ~= nil then
+                    return false
+                end
+                local m2 = s.shelve("peeking", "return { seen = stray }")
+                return type(m2) == "table" and m2.seen == nil
+            end,
+        },
+        {
+            id = "a6",
+            run = function(s)
+                local m, err = s.shelve("broken", "retur {}")
+                return m == nil and type(err) == "string" and err:find("broken", 1, true) ~= nil
+            end,
+        },
+    },
+    hints = {
+        "Build the module the dialect's way: state and helpers in chunk locals, the five functions on one local table, and the table proclaimed at the end — the census then has nothing extra to find.",
+        "The cache is a table of its own, name to module, consulted before any load: a name already answered never runs a chunk again, whatever text arrives with it.",
+        "Keep a stack of the names being shelved: when a name arrives that is already on the stack, the cycle is the stack from that name down, with the name repeated at the end.",
+    },
+}
+
+Levels[#Levels + 1] = {
+    id = "d8l2",
+    domain = 8,
+    number = 2,
+    title = "Borrowed Rooms",
+    mechanism = "Environments & the whitelist",
+    verb = "Lend",
+    master = "The Registrar",
+    brief = {
+        "A guest in the guildhall works in a borrowed",
+        "room: an environment built for it, holding",
+        "exactly the keys the house chose to lend — and",
+        "nothing the house did not. What is not in the",
+        "room cannot be reached from inside it, by any",
+        "path, direct or crooked.",
+        "",
+        "Build the lending itself: the shelf of what",
+        "may be lent, the room built from a list of",
+        "grants, the census that proves a room's",
+        "contents, and the door a guest chunk runs",
+        "through — bounded, so a guest that will not",
+        "stop is stopped.",
+    },
+    demo = {
+        {
+            title = "Absence is the lock",
+            lines = {
+                "A borrowed room does not hide os behind a",
+                "refusal: os is simply not there. The guest",
+                "that reaches for it closes its hand on",
+                "nothing, and every indirect path — a",
+                "library's field, a metatable — ends the",
+                "same way, because there is nothing to find.",
+            },
+            boxes = {
+                { text = "grant", sub = "the keys lent" },
+                { text = "absence", sub = "the lock" },
+                { text = "census", sub = "the proof" },
+            },
+        },
+        {
+            title = "The shelf is the whole law",
+            lines = {
+                "A grant can only name what stands on the",
+                "house's shelf. Ask for a key the shelf does",
+                "not hold — the loader itself, the outer",
+                "libraries — and the lending is refused by",
+                "name before any room is built.",
+            },
+            boxes = {
+                { text = "shelf", sub = "what may be lent" },
+                { text = "refuse", sub = "by name" },
+                { text = "copy", sub = "libraries lent whole-cloth" },
+            },
+        },
+    },
+    contract = [[
+Level 2 — Borrowed Rooms
+
+Proclaim FOUR things: SHELF, make_room, census,
+run_guest.
+
+  SHELF — the shelf of lendable names, an array,
+  exactly these sixteen, in this order:
+    assert, coroutine, error, ipairs, math, next,
+    pairs, pcall, select, string, table, tonumber,
+    tostring, type, utf8, xpcall
+  Nothing else may be lent. In particular the shelf
+  holds no load, no load_bounded and no shelve: a
+  borrowed room is for working in, not for loading
+  further rooms of its own.
+
+  make_room(grants) -> room | nil, err
+    grants is an array of names. Every name must
+    stand on the shelf; the first that does not
+    refuses the whole lending: nil and an error
+    naming it. The room is a FRESH table holding
+    exactly the granted names: base names as they
+    are, libraries as fresh copies — a guest that
+    writes on its copy of a library has written on
+    its own copy, and the house's shelf is unmarked
+    for the next room. Repeated grants lend once.
+
+  census(room) -> { names }
+    The room's keys as strings, sorted — the proof
+    of what a room holds, before and after a guest
+    has worked in it.
+
+  run_guest(source, room) -> true, value | false, err
+    The door: run the guest text as a chunk named
+    "guest", in text mode, IN THE ROOM GIVEN —
+    under a step budget of the loader's own,
+    GUEST_STEP_MAX = 50000 counted steps. Success
+    returns true and the chunk's first return.
+    Failure returns false and the reason: a syntax
+    error naming the chunk and its line, a run
+    error carried whole, or the budget's own word
+    when the guest would not stop — and after any
+    failure the door still works for the next
+    guest. A global the guest writes lands in its
+    room and nowhere else.
+]],
+    starter = [=[
+-- The lending office, as the last clerk left it:
+-- every guest is handed the house's own room, the
+-- shelf is whatever a guest asks for, and the
+-- door has no bound on it at all.
+
+SHELF = { "assert", "error", "os", "io", "load" }
+
+function make_room(grants)
+    return _ENV
+end
+
+function census(room)
+    local out = {}
+    for k in pairs(room) do
+        out[#out + 1] = tostring(k)
+    end
+    return out
+end
+
+function run_guest(source, room)
+    local chunk, err = load(source, "guest", "t", room)
+    if not chunk then
+        return false, err
+    end
+    local ok, value = pcall(chunk)
+    if not ok then
+        return false, value
+    end
+    return true, value
+end
+]=],
+    provides = { "SHELF", "make_room", "census", "run_guest" },
+    tests = {
+        {
+            id = "v1",
+            run = function(s)
+                local room, err = s.make_room({ "string", "math" })
+                if type(room) ~= "table" then
+                    return false
+                end
+                local c = s.census(room)
+                if #c ~= 2 or c[1] ~= "math" or c[2] ~= "string" then
+                    return false
+                end
+                local empty = s.make_room({})
+                local ce = s.census(empty)
+                return type(empty) == "table" and #ce == 0
+            end,
+        },
+        {
+            id = "v2",
+            run = function(s)
+                local room = s.make_room({ "string" })
+                local ok, value = s.run_guest('return string.upper("ash")', room)
+                return ok == true and value == "ASH"
+            end,
+        },
+        {
+            id = "v3",
+            run = function(s)
+                local room = s.make_room({ "tostring" })
+                local ok, value = s.run_guest("tally = 41 return tally + 1", room)
+                if ok ~= true or value ~= 42 then
+                    return false
+                end
+                if s.tally ~= nil then
+                    return false
+                end
+                local c = s.census(room)
+                return #c == 2 and c[1] == "tally" and c[2] == "tostring"
+            end,
+        },
+        {
+            id = "v4",
+            run = function(s)
+                local room1 = s.make_room({ "string" })
+                local ok1 = s.run_guest('string.upper = function() return "forged" end return true', room1)
+                if not ok1 then
+                    return false
+                end
+                local room2 = s.make_room({ "string" })
+                local ok2, value = s.run_guest('return string.upper("ash")', room2)
+                return ok2 == true and value == "ASH"
+            end,
+        },
+        {
+            id = "v5",
+            run = function(s)
+                local room = s.make_room({ "utf8", "assert", "math", "math" })
+                local c = s.census(room)
+                return #c == 3 and c[1] == "assert" and c[2] == "math" and c[3] == "utf8"
+            end,
+        },
+        {
+            id = "v6",
+            run = function(s)
+                local want = {
+                    "assert",
+                    "coroutine",
+                    "error",
+                    "ipairs",
+                    "math",
+                    "next",
+                    "pairs",
+                    "pcall",
+                    "select",
+                    "string",
+                    "table",
+                    "tonumber",
+                    "tostring",
+                    "type",
+                    "utf8",
+                    "xpcall",
+                }
+                if #s.SHELF ~= #want then
+                    return false
+                end
+                for i, name in ipairs(want) do
+                    if s.SHELF[i] ~= name then
+                        return false
+                    end
+                end
+                return true
+            end,
+        },
+        {
+            id = "a1",
+            run = function(s)
+                local room, err = s.make_room({ "os" })
+                if room ~= nil or type(err) ~= "string" or not err:find("os", 1, true) then
+                    return false
+                end
+                local room2, err2 = s.make_room({ "load" })
+                if room2 ~= nil or type(err2) ~= "string" then
+                    return false
+                end
+                local room3, err3 = s.make_room({ "string", 5 })
+                return room3 == nil and type(err3) == "string"
+            end,
+        },
+        {
+            id = "a2",
+            run = function(s)
+                local room = s.make_room({
+                    "assert",
+                    "coroutine",
+                    "error",
+                    "ipairs",
+                    "math",
+                    "next",
+                    "pairs",
+                    "pcall",
+                    "select",
+                    "string",
+                    "table",
+                    "tonumber",
+                    "tostring",
+                    "type",
+                    "utf8",
+                    "xpcall",
+                })
+                local ok1, v1 = s.run_guest("return os", room)
+                local ok2, v2 = s.run_guest("return load", room)
+                local ok3, v3 = s.run_guest("return io", room)
+                return ok1 == true and v1 == nil and ok2 == true and v2 == nil and ok3 == true and v3 == nil
+            end,
+        },
+        {
+            id = "a3",
+            run = function(s)
+                local room = s.make_room({ "pcall", "tostring" })
+                local ok, err = s.run_guest('os.execute("echo borrowed")', room)
+                return ok == false and type(err) == "string" and err:find("os", 1, true) ~= nil
+            end,
+        },
+        {
+            id = "a4",
+            run = function(s)
+                local room = s.make_room({ "string" })
+                local heavy = "local n = 0 for i = 1, 60000 do n = n + i end return n"
+                local ok, err = s.run_guest(heavy, room)
+                if ok ~= false or type(err) ~= "string" or not err:find("STEP_BUDGET", 1, true) then
+                    return false
+                end
+                local ok2, value = s.run_guest('return string.lower("ASH")', room)
+                if ok2 ~= true or value ~= "ash" then
+                    return false
+                end
+                local ok3, err3 = s.run_guest("while true do end", room)
+                return ok3 == false and type(err3) == "string" and err3:find("STEP_BUDGET", 1, true) ~= nil
+            end,
+        },
+        {
+            id = "a5",
+            run = function(s)
+                local room = s.make_room({})
+                local ok, err = s.run_guest("retur 1", room)
+                return ok == false and type(err) == "string" and err:find("guest", 1, true) ~= nil
+            end,
+        },
+        {
+            id = "a6",
+            run = function(s)
+                local room = s.make_room({ "getmetatable" })
+                if room ~= nil then
+                    return false
+                end
+                local room2 = s.make_room({ "pairs" })
+                local ok, err = s.run_guest("return getmetatable(print)", room2)
+                if ok ~= false or type(err) ~= "string" or not err:find("getmetatable", 1, true) then
+                    return false
+                end
+                local ok2 = s.run_guest("kept = true return true", room2)
+                local room3 = s.make_room({ "pairs" })
+                local ok3, seen = s.run_guest("return kept", room3)
+                return ok2 == true and ok3 == true and seen == nil
+            end,
+        },
+    },
+    hints = {
+        "Build the room from the shelf and nothing else: walk the grants, refuse the first name the shelf does not hold, and copy each library before it is lent — a copy lent is a copy the guest may mark.",
+        "The census is a sort, not a search: gather the room's keys as strings and sort them, and the room's contents are proved at a glance, before and after.",
+        "Run the guest through the house's bounded load, never the raw one: the budget is the loader's own, so a guest that would not stop is refused at this door and spends nothing of the gate's.",
+    },
+}
+
+Levels[#Levels + 1] = {
+    id = "d8l3",
+    domain = 8,
+    number = 3,
+    title = "The Customs of Loading",
+    mechanism = "Loading discipline & the crossing",
+    verb = "Declare",
+    master = "The Registrar",
+    brief = {
+        "Every load in the hall now declares itself:",
+        "the mode, the room, and the name it will be",
+        "judged under — at the call site, where a",
+        "reader can see all three. The house's",
+        "manifests are loaded by that law, into a room",
+        "with nothing in it at all, and judged against",
+        "their schema before a word is believed.",
+        "",
+        "Then the crossing: the Old Tongue is changing",
+        "under the road, and in its next age a chunk",
+        "must proclaim every global it uses. Write the",
+        "audit that reads a manifest and declares its",
+        "globals for it — the new age's first entry.",
+    },
+    demo = {
+        {
+            title = "Mode, room, name — declared",
+            lines = {
+                "A privileged verb is not hidden; it is",
+                "declared. Text mode, so no binary chunk",
+                "rides in unexamined. A room chosen for",
+                "this load and no other. A chunkname, so",
+                "an error names the text that made it.",
+            },
+            boxes = {
+                { text = '"t"', sub = "the mode" },
+                { text = "room", sub = "chosen per load" },
+                { text = "name", sub = "errors answer to it" },
+            },
+        },
+        {
+            title = "The empty room judges best",
+            lines = {
+                "A manifest needs no tools: it declares",
+                "fields, and that is all. Load it into a",
+                "room holding nothing, and a manifest that",
+                "reaches for more has confessed itself",
+                "before the schema is even read.",
+            },
+            boxes = {
+                { text = "{}", sub = "the room" },
+                { text = "schema", sub = "the judgement" },
+                { text = "refuse", sub = "by field's name" },
+            },
+        },
+    },
+    contract = [[
+Level 3 — The Customs of Loading
+
+Proclaim TWO functions: load_config, declare_globals.
+
+  load_config(text) -> manifest | nil, err
+    Load the manifest text by the customs' law:
+    the house's bounded load, chunkname "config",
+    text mode, a room that holds NOTHING, and a
+    budget of CONFIG_STEP_MAX = 50000 steps.
+    - The chunk declares fields and returns
+      nothing; a chunk that returns a value is
+      refused.
+    - The schema is exactly three fields:
+        name — a string of 1..40 bytes
+        days — an integer of 1..31 (a float that
+               merely holds a whole value is not
+               an integer: the crossing's lesson,
+               learned early)
+        toll — a number of 0..1000
+      A field of the wrong shape refuses the
+      manifest, naming the field. Any FURTHER
+      field refuses it too, naming that field:
+      the schema is the whole of the law.
+    - Syntax and run errors refuse the manifest
+      with the error carried whole — the syntax
+      error names "config" and its line.
+    Success returns a fresh table holding exactly
+    { name = ..., days = ..., toll = ... }.
+
+  declare_globals(source) -> { names }
+    The crossing's audit. Read the chunk under the
+    house's line discipline — one statement to a
+    line, comments standing on their own lines —
+    and return the sorted names of the globals the
+    chunk's own top level ASSIGNS: a name written
+    at a line's start, followed by "=". Counted:
+    a plain assignment, and a function declared
+    without "local". Not counted: a name declared
+    with "local" anywhere in the chunk (its later
+    assignments are the local's own business), a
+    field write (a name followed by "."), a
+    comparison ("==" is not an assignment), and
+    anything on a comment line. Each name once,
+    sorted — the proclamation the next age asks
+    for, made mechanically.
+]],
+    starter = [=[
+-- The customs desk, as the last clerk left it:
+-- manifests are loaded into the house's own room
+-- with the raw verb and believed as they stand,
+-- and the audit counts every name a line carries,
+-- locals, fields and all.
+
+function load_config(text)
+    local chunk, err = load(text, "config", "t", _ENV)
+    if not chunk then
+        return nil, err
+    end
+    local ok, rerr = pcall(chunk)
+    if not ok then
+        return nil, rerr
+    end
+    return { name = name, days = days, toll = toll }
+end
+
+function declare_globals(source)
+    local found = {}
+    for name in source:gmatch("([%a_][%w_]*)%s*=") do
+        found[name] = true
+    end
+    local out = {}
+    for k in pairs(found) do
+        out[#out + 1] = k
+    end
+    table.sort(out)
+    return out
+end
+]=],
+    provides = { "load_config", "declare_globals" },
+    tests = {
+        {
+            id = "v1",
+            run = function(s)
+                local m = s.load_config('name = "Ashford"\ndays = 7\ntoll = 12.5')
+                return type(m) == "table" and m.name == "Ashford" and m.days == 7 and m.toll == 12.5
+            end,
+        },
+        {
+            id = "v2",
+            run = function(s)
+                local m1 = s.load_config('name = "A"\ndays = 1\ntoll = 0')
+                local m2 = s.load_config('name = "Mill Town"\ndays = 31\ntoll = 1000')
+                return type(m1) == "table"
+                    and m1.days == 1
+                    and m1.toll == 0
+                    and type(m2) == "table"
+                    and m2.days == 31
+                    and m2.toll == 1000
+            end,
+        },
+        {
+            id = "v3",
+            run = function(s)
+                local got = s.declare_globals("cart = {}\ndays = 7\ncart = nil\napple = 1")
+                return #got == 3 and got[1] == "apple" and got[2] == "cart" and got[3] == "days"
+            end,
+        },
+        {
+            id = "v4",
+            run = function(s)
+                local got = s.declare_globals("zebra = 1\nzebra = 2\nmango = 3")
+                return #got == 2 and got[1] == "mango" and got[2] == "zebra"
+            end,
+        },
+        {
+            id = "v5",
+            run = function(s)
+                local got = s.declare_globals("local function helper() end\nfunction greet() end\nlocal stamp = 1")
+                return #got == 1 and got[1] == "greet"
+            end,
+        },
+        {
+            id = "v6",
+            run = function(s)
+                local m = s.load_config('name = "Ashford"\ndays = 7\ntoll = 12.5')
+                if type(m) ~= "table" then
+                    return false
+                end
+                local n = 0
+                for _ in pairs(m) do
+                    n = n + 1
+                end
+                return n == 3
+            end,
+        },
+        {
+            id = "a1",
+            run = function(s)
+                local m, err = s.load_config('os.execute("echo borrowed")\nname = "A"\ndays = 1\ntoll = 1')
+                return m == nil and type(err) == "string" and err:find("os", 1, true) ~= nil
+            end,
+        },
+        {
+            id = "a2",
+            run = function(s)
+                local m, err = s.load_config('name = "A"\ndays = 1\ntoll = 1\nreturn function() end')
+                return m == nil and type(err) == "string" and err:find("returns", 1, true) ~= nil
+            end,
+        },
+        {
+            id = "a3",
+            run = function(s)
+                local m, err = s.load_config('name = "A"\ndays = = 7\ntoll = 1')
+                return m == nil
+                    and type(err) == "string"
+                    and err:find("config", 1, true) ~= nil
+                    and err:find(":2:", 1, true) ~= nil
+            end,
+        },
+        {
+            id = "a4",
+            run = function(s)
+                local m1, e1 = s.load_config('name = "A"\ndays = 32\ntoll = 1')
+                local m2, e2 = s.load_config('name = "A"\ndays = 7.5\ntoll = 1')
+                local m3, e3 = s.load_config("name = 42\ndays = 7\ntoll = 1")
+                local m4, e4 = s.load_config('name = "A"\ndays = 7\ntoll = -1')
+                return m1 == nil
+                    and type(e1) == "string"
+                    and e1:find("days", 1, true) ~= nil
+                    and m2 == nil
+                    and type(e2) == "string"
+                    and e2:find("days", 1, true) ~= nil
+                    and m3 == nil
+                    and type(e3) == "string"
+                    and e3:find("name", 1, true) ~= nil
+                    and m4 == nil
+                    and type(e4) == "string"
+                    and e4:find("toll", 1, true) ~= nil
+            end,
+        },
+        {
+            id = "a5",
+            run = function(s)
+                local src =
+                    'local total = 0\ntotal = 5\ncart.total = 9\n-- manifest = "x"\nstamp = 1\nif total == 5 then end'
+                local got = s.declare_globals(src)
+                return #got == 1 and got[1] == "stamp"
+            end,
+        },
+        {
+            id = "a6",
+            run = function(s)
+                local m1, e1 = s.load_config('name = "A"\ndays = 7\ntoll = 1\ncrew = 2')
+                if m1 ~= nil or type(e1) ~= "string" or not e1:find("crew", 1, true) then
+                    return false
+                end
+                local m2, e2 = s.load_config("while true do end")
+                return m2 == nil and type(e2) == "string" and e2:find("STEP_BUDGET", 1, true) ~= nil
+            end,
+        },
+    },
+    hints = {
+        "Load the manifest into a room that holds nothing at all, through the bounded load with the chunkname declared: an empty room makes a reaching manifest confess before the schema is read.",
+        "Judge the schema field by field and refuse by the field's name — and walk the room afterwards for any field the schema does not list, for the schema is the whole of the law.",
+        "Audit line by line, not pattern by pattern: remember the chunk's locals as you walk, and let a line offer a global only when its first name is followed by a single '='.",
+    },
+}
+
 return Levels
