@@ -5856,4 +5856,506 @@ end
     wrong_first_fail = "v5",
 }
 
+F.boss8_act1 = {
+    solution = [==[
+-- Contract: Hostel (see the act's contract)
+
+local SHELF = {
+    "assert",
+    "coroutine",
+    "error",
+    "ipairs",
+    "math",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "string",
+    "table",
+    "tonumber",
+    "tostring",
+    "type",
+    "utf8",
+    "xpcall",
+    "getmetatable",
+    "setmetatable",
+    "rawget",
+    "rawset",
+    "rawequal",
+    "rawlen",
+}
+local ON_SHELF = {}
+for _, n in ipairs(SHELF) do
+    ON_SHELF[n] = true
+end
+local LIBS = { coroutine = true, math = true, string = true, table = true, utf8 = true }
+local LOAD_STEP_MAX = 100000
+
+local book = {}
+local loading = {}
+local stack = {}
+
+local admit_impl
+
+local function build_room(grants)
+    if type(grants) ~= "table" then
+        return nil, "the grants are a list of names"
+    end
+    local room = {}
+    for _, name in ipairs(grants) do
+        if type(name) ~= "string" or not ON_SHELF[name] then
+            return nil, "no such key on the shelf: " .. tostring(name)
+        end
+        if room[name] == nil then
+            if LIBS[name] then
+                local lib = {}
+                for k, v in pairs(_ENV[name]) do
+                    lib[k] = v
+                end
+                room[name] = lib
+            else
+                room[name] = _ENV[name]
+            end
+        end
+    end
+    room.borrow = function(n, s, g)
+        return admit_impl(n, s, g)
+    end
+    return room
+end
+
+function admit_impl(name, source, grants)
+    if type(name) ~= "string" or name == "" then
+        return nil, "a guest wants a name"
+    end
+    if type(source) ~= "string" then
+        return nil, "a guest arrives as text"
+    end
+    if loading[name] then
+        local path = {}
+        local on_path = false
+        for _, n in ipairs(stack) do
+            if n == name then
+                on_path = true
+            end
+            if on_path then
+                path[#path + 1] = n
+            end
+        end
+        path[#path + 1] = name
+        return nil, "borrowing cycle: " .. table.concat(path, " -> ")
+    end
+    local room, rerr = build_room(grants)
+    if not room then
+        return nil, rerr
+    end
+    loading[name] = true
+    stack[#stack + 1] = name
+    local ok, result = load_bounded(source, name, room, LOAD_STEP_MAX)
+    stack[#stack] = nil
+    loading[name] = nil
+    if not ok then
+        return nil, result
+    end
+    if type(result) ~= "table" then
+        return nil, "a guest returns a table"
+    end
+    book[name] = { module = result, room = room }
+    return result
+end
+
+Hostel = {}
+
+function Hostel.admit(name, source, grants)
+    local module, err = admit_impl(name, source, grants)
+    if module == nil then
+        return nil, err
+    end
+    return true
+end
+
+function Hostel.call(name, fname, ...)
+    local rec = book[name]
+    if not rec then
+        return nil, "no guest under that name: " .. tostring(name)
+    end
+    local f = rec.module[fname]
+    if type(f) ~= "function" then
+        return nil, "the guest has no such function: " .. tostring(fname)
+    end
+    local results = { pcall(f, ...) }
+    if not results[1] then
+        return nil, results[2]
+    end
+    return table.unpack(results, 2)
+end
+
+function Hostel.unload(name)
+    if not book[name] then
+        return nil, "no guest under that name: " .. tostring(name)
+    end
+    book[name] = nil
+    return true
+end
+
+function Hostel.guests()
+    local out = {}
+    for k in pairs(book) do
+        out[#out + 1] = k
+    end
+    table.sort(out)
+    return out
+end
+
+function Hostel.room_of(name)
+    local rec = book[name]
+    if not rec then
+        return nil
+    end
+    return rec.room
+end
+]==],
+}
+
+F.boss8_act2 = {
+    solution = [==[
+-- Contract: Host (see the act's contract)
+
+local SHELF = {
+    "assert",
+    "coroutine",
+    "error",
+    "ipairs",
+    "math",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "string",
+    "table",
+    "tonumber",
+    "tostring",
+    "type",
+    "utf8",
+    "xpcall",
+    "getmetatable",
+    "setmetatable",
+    "rawget",
+    "rawset",
+    "rawequal",
+    "rawlen",
+}
+local ON_SHELF = {}
+for _, n in ipairs(SHELF) do
+    ON_SHELF[n] = true
+end
+local LIBS = { coroutine = true, math = true, string = true, table = true, utf8 = true }
+local LOAD_STEP_MAX = 100000
+
+Host = {}
+
+function Host.new()
+    local ledger = {}
+    local loading = {}
+    local stack = {}
+    local host = {}
+
+    local admit_impl
+
+    local function build_room(grants)
+        if type(grants) ~= "table" then
+            return nil, "the grants are a list of names"
+        end
+        local room = {}
+        for _, name in ipairs(grants) do
+            if type(name) ~= "string" or not ON_SHELF[name] then
+                return nil, "no such key on the shelf: " .. tostring(name)
+            end
+            if room[name] == nil then
+                if LIBS[name] then
+                    local lib = {}
+                    for k, v in pairs(_ENV[name]) do
+                        lib[k] = v
+                    end
+                    room[name] = lib
+                else
+                    room[name] = _ENV[name]
+                end
+            end
+        end
+        room.borrow = function(n, s, g)
+            return admit_impl(n, s, g)
+        end
+        return room
+    end
+
+    function admit_impl(name, source, grants)
+        if type(name) ~= "string" or name == "" then
+            return nil, "a guest wants a name"
+        end
+        if type(source) ~= "string" then
+            return nil, "a guest arrives as text"
+        end
+        if loading[name] then
+            local path = {}
+            local on_path = false
+            for _, n in ipairs(stack) do
+                if n == name then
+                    on_path = true
+                end
+                if on_path then
+                    path[#path + 1] = n
+                end
+            end
+            path[#path + 1] = name
+            return nil, "borrowing cycle: " .. table.concat(path, " -> ")
+        end
+        if ledger[name] then
+            return nil, "already in the house: " .. name
+        end
+        local room, rerr = build_room(grants)
+        if not room then
+            return nil, rerr
+        end
+        loading[name] = true
+        stack[#stack + 1] = name
+        local ok, result = load_bounded(source, name, room, LOAD_STEP_MAX)
+        stack[#stack] = nil
+        loading[name] = nil
+        if not ok then
+            return nil, result
+        end
+        if type(result) ~= "table" then
+            return nil, "a guest returns a table"
+        end
+        ledger[name] = { module = result, room = room, grants = grants }
+        return result
+    end
+
+    function host:admit(name, source, grants)
+        local module, err = admit_impl(name, source, grants)
+        if module == nil then
+            return nil, err
+        end
+        return true
+    end
+
+    function host:call(name, fname, ...)
+        local rec = ledger[name]
+        if not rec then
+            return nil, "no guest under that name: " .. tostring(name)
+        end
+        local f = rec.module[fname]
+        if type(f) ~= "function" then
+            return nil, "the guest has no such function: " .. tostring(fname)
+        end
+        local results = { pcall(f, ...) }
+        if not results[1] then
+            return nil, results[2]
+        end
+        return table.unpack(results, 2)
+    end
+
+    function host:unload(name)
+        if not ledger[name] then
+            return nil, "no guest under that name: " .. tostring(name)
+        end
+        ledger[name] = nil
+        return true
+    end
+
+    function host:guests()
+        local out = {}
+        for k in pairs(ledger) do
+            out[#out + 1] = k
+        end
+        table.sort(out)
+        return out
+    end
+
+    function host:room_of(name)
+        local rec = ledger[name]
+        if not rec then
+            return nil
+        end
+        return rec.room
+    end
+
+    return host
+end
+]==],
+    wrong = [==[
+-- Contract: Host (see the act's contract)
+-- The keeping is honest but for one seam: every
+-- guest of a host is loaded into the one room the
+-- host built at its making, so a departed guest's
+-- leavings are still on the table when the next
+-- guest under its name sits down.
+
+local SHELF = {
+    "assert",
+    "coroutine",
+    "error",
+    "ipairs",
+    "math",
+    "next",
+    "pairs",
+    "pcall",
+    "select",
+    "string",
+    "table",
+    "tonumber",
+    "tostring",
+    "type",
+    "utf8",
+    "xpcall",
+    "getmetatable",
+    "setmetatable",
+    "rawget",
+    "rawset",
+    "rawequal",
+    "rawlen",
+}
+local ON_SHELF = {}
+for _, n in ipairs(SHELF) do
+    ON_SHELF[n] = true
+end
+local LIBS = { coroutine = true, math = true, string = true, table = true, utf8 = true }
+local LOAD_STEP_MAX = 100000
+
+Host = {}
+
+function Host.new()
+    local ledger = {}
+    local loading = {}
+    local stack = {}
+    local host = {}
+    local shared_room = {}
+
+    local admit_impl
+
+    local function check_grants(grants)
+        if type(grants) ~= "table" then
+            return nil, "the grants are a list of names"
+        end
+        for _, name in ipairs(grants) do
+            if type(name) ~= "string" or not ON_SHELF[name] then
+                return nil, "no such key on the shelf: " .. tostring(name)
+            end
+        end
+        return true
+    end
+
+    function admit_impl(name, source, grants)
+        if type(name) ~= "string" or name == "" then
+            return nil, "a guest wants a name"
+        end
+        if type(source) ~= "string" then
+            return nil, "a guest arrives as text"
+        end
+        if loading[name] then
+            local path = {}
+            local on_path = false
+            for _, n in ipairs(stack) do
+                if n == name then
+                    on_path = true
+                end
+                if on_path then
+                    path[#path + 1] = n
+                end
+            end
+            path[#path + 1] = name
+            return nil, "borrowing cycle: " .. table.concat(path, " -> ")
+        end
+        if ledger[name] then
+            return nil, "already in the house: " .. name
+        end
+        local ok_g, gerr = check_grants(grants)
+        if not ok_g then
+            return nil, gerr
+        end
+        loading[name] = true
+        stack[#stack + 1] = name
+        local ok, result = load_bounded(source, name, shared_room, LOAD_STEP_MAX)
+        stack[#stack] = nil
+        loading[name] = nil
+        if not ok then
+            return nil, result
+        end
+        if type(result) ~= "table" then
+            return nil, "a guest returns a table"
+        end
+        ledger[name] = { module = result, grants = grants }
+        return result
+    end
+
+    function host:admit(name, source, grants)
+        local module, err = admit_impl(name, source, grants)
+        if module == nil then
+            return nil, err
+        end
+        return true
+    end
+
+    function host:call(name, fname, ...)
+        local rec = ledger[name]
+        if not rec then
+            return nil, "no guest under that name: " .. tostring(name)
+        end
+        local f = rec.module[fname]
+        if type(f) ~= "function" then
+            return nil, "the guest has no such function: " .. tostring(fname)
+        end
+        local results = { pcall(f, ...) }
+        if not results[1] then
+            return nil, results[2]
+        end
+        return table.unpack(results, 2)
+    end
+
+    function host:unload(name)
+        if not ledger[name] then
+            return nil, "no guest under that name: " .. tostring(name)
+        end
+        ledger[name] = nil
+        return true
+    end
+
+    function host:guests()
+        local out = {}
+        for k in pairs(ledger) do
+            out[#out + 1] = k
+        end
+        table.sort(out)
+        return out
+    end
+
+    function host:room_of(name)
+        if not ledger[name] then
+            return nil
+        end
+        return shared_room
+    end
+
+    for _, n in ipairs(SHELF) do
+        if LIBS[n] then
+            local lib = {}
+            for k, v in pairs(_ENV[n]) do
+                lib[k] = v
+            end
+            shared_room[n] = lib
+        else
+            shared_room[n] = _ENV[n]
+        end
+    end
+    shared_room.borrow = function(n, s, g)
+        return admit_impl(n, s, g)
+    end
+
+    return host
+end
+]==],
+    wrong_first_fail = "v5",
+}
+
 return F
