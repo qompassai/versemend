@@ -42,6 +42,14 @@ local BASE_NAMES = {
     "rawset",
     "rawequal",
     "rawlen",
+    -- The loader (Domain 8's subject): a program that teaches
+    -- loading must be able to load. What it loads runs in the
+    -- room it is handed and nowhere else — the confinement is
+    -- the environment discipline itself, proved by Domain 8's
+    -- escape suite; the budget and the leak audit are unchanged,
+    -- and this name is part of the environment from birth, so
+    -- the audit's baseline includes it.
+    "load",
 }
 local LIB_NAMES = { "string", "table", "math", "utf8" }
 
@@ -69,6 +77,52 @@ local function normalize(msg)
     local s = tostring(msg):gsub("0x%x+", "0xADDR")
     s = s:gsub("\n", " ")
     return s
+end
+
+-- A bounded load, the house's own furniture (Domain 8): loads
+-- one chunk of text in text mode into the room it is handed and
+-- runs it under a step budget of its own, counted by a hook
+-- installed for the call. The caller's hook is restored after,
+-- so a guest that exhausts its budget is refused by the loader
+-- that admitted it — it does not spend the gate's budget, and
+-- the host that loaded it survives to refuse the next one.
+-- Returns true and the chunk's returns, or false and the reason.
+local function load_bounded(source, chunkname, env, max_steps)
+    if type(source) ~= "string" or type(env) ~= "table" then
+        return false, "a bounded load wants text and a room"
+    end
+    local limit = STEP_MAX
+    if type(max_steps) == "number" and max_steps > 0 then
+        limit = math.floor(max_steps)
+    end
+    local chunk, cerr = load(source, chunkname, "t", env)
+    if not chunk then
+        return false, normalize(cerr)
+    end
+    local count = 0
+    local blown = false
+    local function hook()
+        count = count + HOOK_EVERY
+        if count > limit then
+            blown = true
+            error(BUDGET_ERR, 0)
+        end
+    end
+    local prev_hook, prev_mask, prev_count = debug.gethook()
+    debug.sethook(hook, "", HOOK_EVERY)
+    local results = { pcall(chunk) }
+    if prev_hook then
+        debug.sethook(prev_hook, prev_mask, prev_count)
+    else
+        debug.sethook()
+    end
+    if not results[1] then
+        if blown or results[2] == BUDGET_ERR then
+            return false, BUDGET_ERR
+        end
+        return false, normalize(results[2])
+    end
+    return true, table.unpack(results, 2)
 end
 
 -- The whitelist environment, shared by the gate and the field:
@@ -104,6 +158,7 @@ local function make_env(hook)
         end)
     end
     env.coroutine = colib
+    env.load_bounded = load_bounded
     return env
 end
 
