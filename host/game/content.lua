@@ -94,8 +94,10 @@ Content.hub = {
     domain_tab_d5 = "D5",
     domain_tab_d6 = "D6",
     domain_tab_d7 = "D7",
+    domain_tab_d8 = "D8",
     timetable_button = "The Timetable",
     customs_house_button = "Customs House",
+    key_room_button = "Key Room",
     board_note_d2 = "Domain 2 — Tables, the one structure, kept by the Registrar.",
     board_note_d3 = "Domain 3 — Functions & closures, kept by the Keeper of Lamps.",
     boss_locked_d2 = "The Borderless Inn — silent until the three works are sealed",
@@ -117,6 +119,10 @@ Content.hub = {
     boss_locked_d7 = "The Weaver's Snare — silent until the three works are sealed",
     boss_open_d7 = "The Weaver's Snare — the boss of Domain 7",
     domain_locked_note_d7 = "Domain 7 waits on the sixth seal: the Ferryman Asleep has not fallen.",
+    board_note_d8 = "Domain 8 — Modules, packages & environments, kept by the Registrar.",
+    boss_locked_d8 = "The House of Borrowed Rooms — silent until the three works are sealed",
+    boss_open_d8 = "The House of Borrowed Rooms — the boss of Domain 8",
+    domain_locked_note_d8 = "Domain 8 waits on the seventh seal: the Weaver's Snare has not fallen.",
     domain_locked_note = "Domain 1 stands first: the Hollow Guest has not fallen.",
 }
 
@@ -341,6 +347,7 @@ Content.seal = {
     boss_d5 = "The boss has fallen. Domain 5 is sealed.",
     boss_d6 = "The boss has fallen. Domain 6 is sealed.",
     boss_d7 = "The boss has fallen. Domain 7 is sealed.",
+    boss_d8 = "The boss has fallen. Domain 8 is sealed.",
 }
 
 Content.codex_empty = {
@@ -429,6 +436,25 @@ Content.codex_seven = {
     spread = "The spread: leaves I, II, III, IV, V, VI and VII are filled. Seven leaves wait, blank.",
 }
 
+Content.codex_eight = {
+    spread = "The spread: leaves I, II, III, IV, V, VI, VII and VIII are filled. Six leaves wait, blank.",
+}
+
+Content.codex_d8 = {
+    title = "Domain 8 — the technique is yours",
+    spread = "The spread: leaf VIII is filled. Six leaves wait, blank.",
+    entry_title = "Every load declares its room.",
+    lines = {
+        "A chunk runs in the environment it is handed",
+        "and no other: state the room at every load —",
+        "mode, room, and name — lend only what stands",
+        "on the shelf, and strike a departed guest's",
+        "room with its name. From here on, an implicit",
+        "environment is a defect in the reading.",
+    },
+    loot_line = "Kept in the grimoire: The Ring of Room Keys — the plugin host.",
+}
+
 Content.codex_d7 = {
     title = "Domain 7 — the technique is yours",
     spread = "The spread: leaf VII is filled. Thirteen leaves wait, blank.",
@@ -501,6 +527,10 @@ Content.chronicle = {
     d7l2 = "Domain 7, second work — The Two Looms. Sealed at the gate.",
     d7l3 = "Domain 7, third work — The Printed Ledger. Sealed at the gate.",
     d7boss = "Domain 7, the boss — The Weaver's Snare has fallen. The Weaver's Loom is kept.",
+    d8l1 = "Domain 8, first work — Rooms of the House. Sealed at the gate.",
+    d8l2 = "Domain 8, second work — Borrowed Rooms. Sealed at the gate.",
+    d8l3 = "Domain 8, third work — The Customs of Loading. Sealed at the gate.",
+    d8boss = "Domain 8, the boss — The House of Borrowed Rooms has fallen. The Ring of Room Keys is kept.",
     closing = "The chronicle's next pages are blank — honestly. The road continues beyond this slice of the kingdom.",
 }
 
@@ -646,6 +676,60 @@ Content.customs_house = {
     back = "Return to the Hall",
 }
 
+Content.key_room = {
+    title = "The Key Room",
+    closed_lines = {
+        "Off the guildhall's far end, the key room keeps",
+        "the rings for the house of borrowed rooms: a",
+        "board of hooks, most of them bare, and a book",
+        "that trusts whichever hand wrote in it last.",
+        "",
+        "When the Ring of Room Keys is kept — the House",
+        "of Borrowed Rooms faced, the technique sealed —",
+        "this room will be kept by your own Host, and",
+        "every guest will answer to the one ledger.",
+    },
+    open_intro = {
+        "The room is kept now by your own Host — the",
+        "program you proved at the gate, working at the",
+        "key board. Three guests off the morning road.",
+        "Try the ring on each:",
+    },
+    broken_lines = {
+        "The kept host does not answer. The inscription",
+        "in the chronicle no longer runs — a later hand",
+        "has overwritten the sealed draft. Seal the",
+        "House of Borrowed Rooms again, and the room",
+        "will keep itself once more.",
+    },
+    verdict_working = "is at work in its room.",
+    refused = "is refused at the door — %s",
+    departed = "has departed: the name is struck, the room with it, and nothing of the guest remains.",
+    fields_line = '%s answers: "%s" — the book holds %d name(s).',
+    sample_numbers = { "Marlowe", "Vesper", "Ilex" },
+    samples = {
+        {
+            name = "marlowe",
+            grants = { "tostring" },
+            source = 'return { greet = function() return "well met, and the road behind me" end }',
+            call = "greet",
+        },
+        {
+            name = "vesper",
+            grants = { "tostring" },
+            source = 'local bell = os.time() return { greet = function() return "well met" end }',
+            call = "greet",
+        },
+        {
+            name = "ilex",
+            grants = { "tostring" },
+            source = 'return { greet = function() return "well met" end }',
+            call = "greet",
+        },
+    },
+    back = "Return to the Hall",
+}
+
 Content.completion_d7 = {
     title = "DOMAIN 7 — SEALED",
     lines = {
@@ -657,6 +741,22 @@ Content.completion_d7 = {
         '"Anchor it, or call it a rumour, Apprentice.',
         "The road's whole traffic runs on text — and now",
         'the text answers to a law you wrote."',
+    },
+    to_title = "Return to the Title",
+}
+
+Content.completion_d8 = {
+    title = "DOMAIN 8 — SEALED",
+    lines = {
+        "The Registrar rises, takes the Ring of Room",
+        "Keys from the key board, and sets it on the",
+        "great table, beside the census, the roll, the",
+        "letter kit, the mirror, the token, the",
+        "timetable, and the loom.",
+        "",
+        '"Every load declares its room, Apprentice.',
+        "A guest is a room you built and a name on a",
+        'ledger you keep — and nothing else, ever."',
     },
     to_title = "Return to the Title",
 }
