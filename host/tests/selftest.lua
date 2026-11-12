@@ -2,8 +2,8 @@
 -- interpreter (tests/run-all.lua) and inside the shipped binary
 -- (host --selftest): unit gates for the harness, the save, and the
 -- photosafety law, then a full scripted playthrough of the loop —
--- title, hall, twenty-four commissions, a backlash, eight bosses,
--- eight seals, the codex leaves working in the world as stations — asserting
+-- title, hall, twenty-seven commissions, a backlash, nine bosses,
+-- nine seals, the codex leaves working in the world as stations — asserting
 -- screens, verdicts, and the chronicle as it goes.
 -- Output: a transcript. The two runs' transcripts must be
 -- byte-identical; the harness diffs them.
@@ -34,6 +34,7 @@ function Selftest.run(platform_factory)
     local Boss6 = require("boss6")
     local Boss7 = require("boss7")
     local Boss8 = require("boss8")
+    local Boss9 = require("boss9")
     local Save = require("save")
     local Effects = require("effects")
     local F = require("fixtures")
@@ -210,6 +211,120 @@ function Selftest.run(platform_factory)
         "boss5-wrong-first-fail",
         boss5_wrong:find("test " .. F.boss5_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil
     )
+
+    -- The ninth boss: both acts, good and broken, five deterministic runs.
+    local function boss9_unit(src1, src2, want, tag)
+        local sums, verdicts = {}, {}
+        for i = 1, 5 do
+            local record, passed = Gate.run(Boss9, { src1, src2 })
+            sums[i], verdicts[i] = Gate.checksum(record), passed
+        end
+        local stable = true
+        for i = 2, 5 do
+            if sums[i] ~= sums[1] or verdicts[i] ~= verdicts[1] then
+                stable = false
+            end
+        end
+        check(tag .. " verdict", verdicts[1] == want)
+        check(tag .. " deterministic-x5", stable)
+        emit("unit " .. tag .. " checksum " .. sums[1])
+    end
+    boss9_unit(F.boss9_act1.solution, F.boss9_act2.solution, true, "boss9-solution")
+    boss9_unit(F.boss9_act1.wrong, F.boss9_act2.solution, false, "boss9-muffled")
+    boss9_unit(F.boss9_act1.solution, F.boss9_act2.wrong, false, "boss9-wrong")
+
+    -- Trusted-side adversarial probes: exact hook preservation, isolation,
+    -- hostile objects, canonical order, audit limitations, invalid boundaries.
+    do
+        local Watch = require("watch9")
+        local before, mask, count = debug.gethook()
+        for _, source in ipairs({ "return true", "while true do end", "return (", 'error("fault")' }) do
+            local result = Watch.run(source, "teardown", 1000)
+            assert(result ~= nil)
+            local after, amask, acount = debug.gethook()
+            check("watch teardown " .. result.channel, before == after and mask == amask and count == acount)
+        end
+        local close_runaway = Watch.run(
+            'local x <close> = setmetatable({}, {__close=function() while true do end end}) error("fault")',
+            "closing",
+            1000
+        )
+        assert(close_runaway ~= nil)
+        local retired = Watch.run("error(coroutine.create(function() return true end))", "retired", 1000)
+        assert(retired ~= nil)
+        local cleaned = type(retired.cause) == "thread"
+            and debug.gethook(retired.cause) == nil
+            and coroutine.status(retired.cause) == "dead"
+            and coroutine.close(retired.cause) == true
+            and coroutine.close(retired.cause) == true
+        check(
+            "watch close work bounded",
+            close_runaway.channel == "budget" and close_runaway.ended_by == "steps" and cleaned
+        )
+        local env = Gate.load_program(Boss9.acts[2], F.boss9_act2.solution)
+        assert(env ~= nil)
+        local run = env.Bell.run
+        local cases = { { name = "z", source = "return true" }, { name = "a", source = "return nil, false" } }
+        local forward = run(cases)
+        local backward = run({ cases[2], cases[1] })
+        check("bell insertion order", forward.text == backward.text and cases[1].name == "z")
+        check("bell false cause", forward.text:find("a|expected|false|proven", 1, true) ~= nil)
+        local audit = run({
+            {
+                name = "audit",
+                source = "-- pcall in a comment\nlocal ok,err=pcall(function() return true end)\nreturn ok",
+            },
+        })
+        check("bell conservative audit", audit.text == "audit|clean|-|unproven:1,2")
+        local opaque = run({ { name = "opaque", source = "error({})" } })
+        check("bell table without fields", opaque.text == "opaque|invariant|<table>|proven")
+        local isolated = run({
+            {
+                name = "isolation",
+                source = 'assert(os==nil) assert(debug==nil) assert(type(coroutine.create)=="function") return true',
+            },
+        })
+        check("watch room isolation", isolated.entries[1].channel == "clean")
+        local shared =
+            run({ { name = "a", source = "table.stain=true" }, { name = "b", source = "assert(table.stain==nil)" } })
+        check("watch libraries copied", shared.entries[2].channel == "clean" and rawget(table, "stain") == nil)
+        for _, bad in ipairs({
+            false,
+            { [2] = { name = "hole", source = "" } },
+            { { name = "bad", source = false } },
+            { { name = "", source = "" } },
+        }) do
+            local value, err = run(bad)
+            check("bell rejects bad cases", value == nil and type(err) == "string")
+        end
+        local many = {}
+        for i = 1, 17 do
+            many[i] = { name = "case" .. i, source = "" }
+        end
+        local value, err = run(many)
+        check("bell case bound", value == nil and type(err) == "string")
+        local a, e = Watch.run(string.rep(" ", 65537), "large", 1000)
+        local b, f = Watch.run("", "", 1000)
+        local c, g = Watch.run("", "steps", 100001)
+        check(
+            "watch refuses boundaries",
+            a == nil and type(e) == "string" and b == nil and type(f) == "string" and c == nil and type(g) == "string"
+        )
+        -- Earlier boss builds execute under the Watchman's hook. Their
+        -- complete original suites remain independently gated above and in
+        -- the playthrough; here the Bell runs their module construction.
+        for i = 1, 8 do
+            local second = i == 1 and "boss_act2" or "boss" .. i .. "_act2"
+            local report = run({ { name = "domain" .. i, source = F[second].solution .. "\nreturn true" } })
+            check("bell earlier boss " .. i, report.entries[1].channel == "clean")
+        end
+        local sentinel = function() end
+        debug.sethook(sentinel, "", 1000000)
+        Watch.run("while true do end", "outer-hook", 1000)
+        local kept, kept_mask, kept_count = debug.gethook()
+        debug.sethook()
+        check("watch enclosing hook preserved", kept == sentinel and kept_mask == "" and kept_count == 1000000)
+    end
 
     -- ---- unit: the save round-trips, byte for byte ----
     do
@@ -873,6 +988,64 @@ function Selftest.run(platform_factory)
     app.state.drafts["d8boss-act2"] = F.boss8_act2.solution
     app:persist()
 
+    -- Domain 9 is a branch from Domains 3 and 6, not a ninth linear lock.
+    check("domain9 prerequisites open", app:domain_open(9))
+    app.state.sealed.d3boss = nil
+    check("domain9 missing prerequisite refuses", not app:domain_open(9))
+    app.state.sealed.d3boss = true
+    app.state.sealed.d6boss = nil
+    check("domain9 second prerequisite refuses", not app:domain_open(9))
+    app.state.sealed.d6boss = true
+    click(202, 611)
+    check("bell closed before seal", app.screen == "bell" and app.bell.state == "closed")
+    click(640, 602)
+    click(59, 611)
+    check("domain9 board open", app.hub_domain == 9)
+    play_level(level_by_id.d9l1, 171, F.d9l1.solution, 2)
+    play_level(level_by_id.d9l2, 247, F.d9l2.solution, 2)
+    play_level(level_by_id.d9l3, 323, F.d9l3.solution, 2)
+    click(700, 399)
+    check("boss9 commission", app.screen == "commission")
+    click(1080, 717)
+    for _ = 1, 2 do
+        click(640, 604)
+    end
+    check("boss9 editor", app.screen == "editor")
+    set_buffer(1, F.boss9_act1.solution)
+    click(727, 84)
+    set_buffer(2, F.boss9_act2.solution)
+    click(1045, 82)
+    check("boss9 gate pass", app.screen == "gate" and app.gate_view.passed)
+    check("boss9 sealed", app.state.sealed.d9boss == true)
+    click(640, 714)
+    check("completion9 reached", app.screen == "completion")
+    click(480, 664)
+    check("chronicle9 reached", app.screen == "chronicle")
+    click(386, 678)
+    check("chronicle later page", app.chronicle_page == 2)
+    click(640, 658)
+    click(202, 611)
+    check("bell open after seal", app.screen == "bell" and app.bell.state == "open")
+    local reports =
+        { "lamp|clean|-|proven", "gear|invariant|invariant@gear: broken|proven", "keeper|clean|-|unproven:1" }
+    for i = 1, 3 do
+        click(374 + (i - 1) * 248, 553)
+        check("bell field sample " .. i, app.bell.picked == i and app.bell.report == reports[i])
+    end
+    click(640, 602)
+    app.state.drafts["d9boss-act2"] = "Bell = {}"
+    app:persist()
+    click(202, 611)
+    check("bell broken draft refused", app.bell.state == "broken" and app.state.sealed.d9boss)
+    click(640, 602)
+    app.state.drafts["d9boss-act2"] = F.boss9_act2.solution
+    app:persist()
+    click(446, 543)
+    check("codex ninth leaf", app.screen == "codex" and app.state.sealed.d9boss)
+    click(954, 189)
+    check("codex ninth tab", app.codex_leaf == 9)
+    click(640, 602)
+
     -- The chronicle survives a restart, in the same single file.
     local saved = platform.read_save()
     check("save exists", type(saved) == "string")
@@ -912,6 +1085,11 @@ function Selftest.run(platform_factory)
             and parsed.sealed.d8l2
             and parsed.sealed.d8l3
             and parsed.sealed.d8boss
+            and parsed.sealed.d9l1
+            and parsed.sealed.d9l2
+            and parsed.sealed.d9l3
+            and parsed.sealed.d9boss
+            and parsed.drafts["d9boss-act2"] == F.boss9_act2.solution
     )
     local app2 = App.new(platform)
     check("restart lands on title", app2.screen == "title")
@@ -923,6 +1101,10 @@ function Selftest.run(platform_factory)
     end
     click(640, 694) -- Continue the Journey — no arrival twice
     check("restart continues at hub", app2.screen == "hub")
+
+    app2:open_bell()
+    app2:bell_inspect(3)
+    check("restart bell works", app2.bell.state == "open" and app2.bell.report == "keeper|clean|-|unproven:1")
 
     -- Reduced motion is a first-class choice, persisted.
     local platform2 = Mock.new()

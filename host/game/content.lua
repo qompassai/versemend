@@ -775,4 +775,64 @@ Content.completion_d4 = {
     to_title = "Return to the Title",
 }
 
+Content.hub.domain_tab_d9 = "D9"
+Content.hub.board_note_d9 = "Domain 9 — Error discipline & debugging, kept by the Clockmaker."
+Content.hub.boss_locked_d9 = "The Silent Bell — silent until the three works are sealed"
+Content.hub.boss_open_d9 = "The Silent Bell — the boss of Domain 9"
+Content.hub.domain_locked_note_d9 = "The Clockmaker waits for Domains 3 and 6."
+Content.hub.bell_button = "The Bell Tower"
+Content.seal.boss_d9 = "The boss has fallen. Domain 9 is sealed."
+Content.chronicle.d9l1 = "Domain 9 — Sorting the Mail. Sealed at the gate."
+Content.chronicle.d9l2 = "Domain 9 — The Bell Must Ring. Sealed at the gate."
+Content.chronicle.d9l3 = "Domain 9 — Errors With Names; Reading the Ashes. Sealed at the gate."
+Content.chronicle.d9boss = "Domain 9 — The Silent Bell has fallen. The Clockmaker's Bell is kept."
+Content.codex_nine = { spread = "The spread: nine leaves filled. Five leaves wait, blank." }
+Content.codex_d9 = {
+    title = "Domain 9 — the technique is yours",
+    spread = "The spread: leaf IX is filled.",
+    entry_title = "The bell must ring.",
+    lines = {
+        "Return expected failures. Raise broken invariants.",
+        "Capture, check, and carry every protected call's cause.",
+        "Keep error objects and trace evidence; render separately.",
+        "A clean execution with unproven ground is no clean bill.",
+        "In the Bell Tower your own harness diagnoses the road.",
+    },
+    loot_line = "Kept in the grimoire: The Clockmaker's Bell — the diagnostic harness.",
+}
+Content.completion_d9 = {
+    title = "DOMAIN 9 — SEALED",
+    lines = {
+        "The Clockmaker unmuffles the tower's bell.",
+        "Its voice reaches the road again. The guildhall",
+        "gains a working tower, and your Bell takes its",
+        "place beside the road's earlier gifts.",
+        "",
+        '"Silence is not evidence, Apprentice. When it',
+        'breaks, let the bell say where, why, and how."',
+    },
+    to_title = "Return to the Title",
+}
+Content.bell = {
+    title = "The Clockmaker's Bell Tower",
+    closed_lines = {
+        "The bell is muffled. Face the Silent Bell and keep",
+        "its harness before the tower can diagnose the road.",
+    },
+    broken_lines = {
+        "The kept inscription cannot ring. Repair your saved",
+        "Bell at the practice bench; your knowledge remains.",
+    },
+    open_lines = {
+        "Your own Bell keeps the tower. Choose a road inscription:",
+        "a healthy lamp, a broken gear, or a keeper who eats errors.",
+        "The report below comes from the harness you built.",
+    },
+    samples = {
+        { name = "lamp", label = "The healthy lamp", source = "return true" },
+        { name = "gear", label = "The broken gear", source = 'error({kind="invariant",site="gear",cause="broken"})' },
+        { name = "keeper", label = "The muffled keeper", source = 'pcall(function() error("hidden") end) return true' },
+    },
+}
+
 return Content

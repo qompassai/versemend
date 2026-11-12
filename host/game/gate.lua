@@ -174,6 +174,9 @@ local function run_act(act, source, emit, state)
     end
 
     local env = make_env(hook)
+    if act.diagnostic then
+        env.watch_bounded = require("watch9").run
+    end
 
     local before = {}
     for _, k in ipairs(sorted_keys(env)) do
@@ -257,6 +260,9 @@ local function load_program(act, source)
         end
     end
     local env = make_env(hook)
+    if act.diagnostic then
+        env.watch_bounded = require("watch9").run
+    end
     local chunk, cerr = load(source, "player", "t", env)
     if not chunk then
         return nil, normalize(cerr)

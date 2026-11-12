@@ -6358,4 +6358,8 @@ end
     wrong_first_fail = "v5",
 }
 
+for name, fixture in pairs(require("fixtures9")) do
+    F[name] = fixture
+end
+
 return F
