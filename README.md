@@ -29,3 +29,7 @@ You take commissions at the guildhall, one domain of the language at a time. Fie
 A Qompass AI project.
 
 Made with Rust and vendored Lua 5.5 (via mlua), with a two-process LuaJIT strand.
+
+## License
+
+This repository is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for the full text.
