@@ -17,6 +17,7 @@ local Boss6 = require("boss6")
 local Boss7 = require("boss7")
 local Boss8 = require("boss8")
 local Boss9 = require("boss9")
+local BossG1 = require("bossg1")
 local Gate = require("gate")
 local Save = require("save")
 local Effects = require("effects")
@@ -26,7 +27,7 @@ local W, H = 1280, 800
 local App = {}
 App.__index = App
 
-local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6, Boss7, Boss8, Boss9 }
+local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6, Boss7, Boss8, Boss9, BossG1 }
 local function level_by_id(id)
     for _, l in ipairs(Levels) do
         if l.id == id then
@@ -240,6 +241,10 @@ function App:on_key(key)
             self:go("hub")
         elseif self.screen == "gate" then
             self:go("hub")
+        elseif self.screen == "district" then
+            self:go("hub")
+        elseif self.screen == "engine" or self.screen == "gleaf" then
+            self:go("district")
         end
     end
 end
@@ -349,6 +354,19 @@ function App:is_done(level)
 end
 
 function App:domain_open(domain)
+    if domain == "g1" then
+        -- The district door law: the Yard opens when the nine
+        -- bosses have fallen (D1 by its own seal, D2-D9 by theirs).
+        if not self.state.boss_done then
+            return false
+        end
+        for i = 2, 9 do
+            if not self.state.sealed[BOSSES[i].id] then
+                return false
+            end
+        end
+        return true
+    end
     if domain <= 1 then
         return true
     end
@@ -495,6 +513,16 @@ function App:render_hub()
         end
         y = y + 76
     end
+    -- The district door: the first geography beyond the hall.
+    local district_open = self:domain_open("g1")
+    self:button(bx + 28, 444, bw - 56, 62, "hub_district_g1", Content.hub.district_g1_button, "body")
+    self.p.draw_text(
+        bx + 44,
+        484,
+        district_open and Content.hub.district_g1_open_note or Content.hub.district_g1_closed_note,
+        "small",
+        district_open and "leaf" or "amber"
+    )
     self:button(bx + 28, 520, 92, 46, "hub_codex", Content.hub.codex_button, "small")
     self:button(bx + 130, 520, 92, 46, "hub_chronicle", Content.hub.chronicle_button, "small")
     self:button(bx + 232, 520, 92, 46, "hub_guestbook", Content.hub.guest_book_button, "small")
@@ -1844,6 +1872,146 @@ function App:render_bell()
     self:button(520, 580, 240, 44, "page_back", Content.gate.to_hall, "body")
 end
 
+-- ---------- the district: the Tablewright's Yard ----------
+
+function App:district_entries()
+    local entries = {}
+    for _, l in ipairs(Levels) do
+        if l.domain == "g1" then
+            entries[#entries + 1] = { level = l, boss = false }
+        end
+    end
+    entries[#entries + 1] = { level = BossG1, boss = true }
+    return entries
+end
+
+function App:render_district()
+    self.p.draw_image("town", 0, 0, W, H, 255)
+    self.p.draw_rect(0, 0, W, H, "ink", 90)
+    -- The Tablewright, at the left of the yard.
+    self:plate(36, 36, 300, 560)
+    self.p.draw_text(52, 60, Content.district_g1.master_title, "display", "ink_blue")
+    self:text_block(52, 110, Content.district_g1.master_lines, "body", "ink", 268)
+    -- The district board: the same rows the hall uses, so a
+    -- commission is reached the same way in either geography.
+    local bx, by, bw = 372, 36, 872
+    self:plate(bx, by, bw, 560)
+    self.p.draw_text(bx + 28, by + 18, Content.district_g1.title, "display", "ink_blue")
+    self.p.draw_text(bx + 28, by + 64, Content.district_g1.board_note, "small", "ink")
+    local y = by + 104
+    for _, e in ipairs(self:district_entries()) do
+        local l = e.level
+        local label, status, locked = nil, "", false
+        if e.boss then
+            if self:is_done(l) then
+                label = l.title .. " — fallen"
+                status = Content.hub.practice_mark
+            elseif self:boss_unlocked(l) then
+                label = Content.district_g1.boss_open
+            else
+                label = Content.district_g1.boss_locked
+                status = "locked"
+                locked = true
+            end
+        else
+            label = ("Level %d — %s (%s)"):format(l.number, l.title, l.mechanism)
+            status = self.state.sealed[l.id] and Content.hub.practice_mark or ""
+        end
+        self:button(bx + 28, y, bw - 56, 62, "board_" .. l.id, label, "body")
+        if status ~= "" then
+            self.p.draw_text(bx + 44, y + 40, status, "small", locked and "amber" or "leaf")
+        end
+        y = y + 76
+    end
+    self:button(bx + 28, 520, 150, 46, "district_engine", Content.district_g1.engine_button, "small")
+    self:button(bx + 190, 520, 150, 46, "district_leaf", Content.district_g1.leaf_button, "small")
+    self:button(bx + 352, 520, 150, 46, "district_hall", Content.district_g1.hall_button, "small")
+end
+
+-- The Engine works in the field: the player's own Engine deals the
+-- Yard's sample matches. A damaged saved draft refuses honestly.
+function App:open_engine()
+    local engine = { state = "closed" }
+    if self.state.sealed[BossG1.id] then
+        local act = BossG1.acts[2]
+        local source = self.state.drafts[act.id]
+        local env = source and Gate.load_program(act, source)
+        if env and type(env.Engine) == "table" and type(env.Engine.new) == "function" then
+            local ok, probe = pcall(env.Engine.new, Content.engine.samples[1].pack)
+            if ok and type(probe) == "table" and type(probe.match) == "function" then
+                engine.state, engine.new = "open", env.Engine.new
+            else
+                engine.state = "broken"
+            end
+        else
+            engine.state = "broken"
+        end
+    end
+    self.engine = engine
+    self:log("engine " .. engine.state)
+    self:go("engine")
+end
+
+function App:engine_inspect(i)
+    local engine = self.engine
+    if not engine or engine.state ~= "open" or not Content.engine.samples[i] then
+        return
+    end
+    local sample = Content.engine.samples[i]
+    local ok, built = pcall(engine.new, sample.pack)
+    if not ok or type(built) ~= "table" or type(built.match) ~= "function" then
+        engine.state = "broken"
+        return
+    end
+    local mok, transcript = pcall(built.match, built, sample.frames)
+    if not mok or type(transcript) ~= "string" then
+        engine.state = "broken"
+        return
+    end
+    engine.picked = i
+    engine.report = transcript:match("([^\n]*)$")
+    self:log("engine sample " .. i .. " " .. engine.report)
+end
+
+function App:render_engine()
+    local engine, C = self.engine, Content.engine
+    self.p.draw_image("town", 0, 0, W, H, 255)
+    self.p.draw_rect(0, 0, W, H, "ink", 150)
+    self:plate(240, 90, 800, 560)
+    self.p.draw_text(276, 120, C.title, "display", "ink_blue")
+    if engine.state == "closed" then
+        self:text_block(276, 176, C.closed_lines, "body", "ink", 730)
+    elseif engine.state == "broken" then
+        self:text_block(276, 176, C.broken_lines, "body", "ink", 730)
+    else
+        self:text_block(276, 176, C.open_lines, "body", "ink", 730)
+        if engine.report then
+            self:text_block(276, 320, { engine.report }, "small", "ink_blue", 730)
+        end
+        for i, sample in ipairs(C.samples) do
+            self:button(256 + (i - 1) * 248, 530, 236, 46, "engine_sample_" .. i, sample.label, "small")
+        end
+    end
+    self:button(520, 580, 240, 44, "engine_back", C.back, "body")
+end
+
+function App:render_gleaf()
+    local C = Content.codex_g1
+    self.p.draw_image("town", 0, 0, W, H, 255)
+    self.p.draw_rect(0, 0, W, H, "ink", 150)
+    self:plate(240, 90, 800, 560)
+    self.p.draw_text(276, 120, C.title, "display", "ink_blue")
+    if self.state.sealed[BossG1.id] then
+        local y = 176
+        self.p.draw_text(276, y, C.entry_title, "body_bold", "ink")
+        y = self:text_block(276, y + 34, C.lines, "body", "ink", 730, 30)
+        self:text_block(276, y + 8, { C.loot_line }, "body_bold", "ink_blue", 730, 30)
+    else
+        self:text_block(276, 176, C.blank_lines, "body", "ink", 730)
+    end
+    self:button(520, 580, 240, 44, "gleaf_back", Content.engine.back, "body")
+end
+
 function App:render_codex()
     self.p.draw_image("town", 0, 0, W, H, 255)
     self.p.draw_rect(0, 0, W, H, "ink", 150)
@@ -1987,6 +2155,10 @@ function App:render_chronicle()
         "d9l2",
         "d9l3",
         "d9boss",
+        "g1l1",
+        "g1l2",
+        "g1l3",
+        "g1boss",
     }
     local page = self.chronicle_page or 1
     local first, last = page == 1 and 1 or 17, page == 1 and 16 or #keys
@@ -2077,6 +2249,22 @@ function App:on_button(id)
         self:open_bell()
     elseif id:sub(1, 12) == "bell_sample_" then
         self:bell_inspect(tonumber(id:sub(13)))
+    elseif id == "hub_district_g1" then
+        if self:domain_open("g1") then
+            self:go("district")
+        end
+    elseif id == "district_engine" then
+        self:open_engine()
+    elseif id:sub(1, 14) == "engine_sample_" then
+        self:engine_inspect(tonumber(id:sub(15)))
+    elseif id == "engine_back" then
+        self:go("district")
+    elseif id == "district_leaf" then
+        self:go("gleaf")
+    elseif id == "gleaf_back" then
+        self:go("district")
+    elseif id == "district_hall" then
+        self:go("hub")
     elseif id == "hub_codex" then
         self:go("codex")
     elseif id:sub(1, 11) == "codex_leaf_" then
@@ -2172,7 +2360,8 @@ function App:on_button(id)
     elseif id == "gate_primary" then
         if self.gate_view.level.acts and not self.practice then
             self.codex_leaf = nil
-            self.completion = (self.gate_view.level.id == Boss9.id and Content.completion_d9)
+            self.completion = (self.gate_view.level.id == BossG1.id and Content.completion_g1)
+                or (self.gate_view.level.id == Boss9.id and Content.completion_d9)
                 or (self.gate_view.level.id == Boss8.id and Content.completion_d8)
                 or (self.gate_view.level.id == Boss7.id and Content.completion_d7)
                 or (self.gate_view.level.id == Boss6.id and Content.completion_d6)
@@ -2237,6 +2426,12 @@ function App:render()
         self:render_customs_house()
     elseif s == "bell" then
         self:render_bell()
+    elseif s == "district" then
+        self:render_district()
+    elseif s == "engine" then
+        self:render_engine()
+    elseif s == "gleaf" then
+        self:render_gleaf()
     elseif s == "keyroom" then
         self:render_key_room()
     elseif s == "codex" then

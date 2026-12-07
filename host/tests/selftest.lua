@@ -35,6 +35,7 @@ function Selftest.run(platform_factory)
     local Boss7 = require("boss7")
     local Boss8 = require("boss8")
     local Boss9 = require("boss9")
+    local BossG1 = require("bossg1")
     local Save = require("save")
     local Effects = require("effects")
     local F = require("fixtures")
@@ -233,6 +234,76 @@ function Selftest.run(platform_factory)
     boss9_unit(F.boss9_act1.wrong, F.boss9_act2.solution, false, "boss9-muffled")
     boss9_unit(F.boss9_act1.solution, F.boss9_act2.wrong, false, "boss9-wrong")
 
+    -- The Yard's boss: both acts, good and broken, five deterministic runs.
+    local function bossg1_unit(src1, src2, want, tag)
+        local sums, verdicts = {}, {}
+        for i = 1, 5 do
+            local record, passed = Gate.run(BossG1, { src1, src2 })
+            sums[i] = Gate.checksum(record)
+            verdicts[i] = passed
+        end
+        local stable = true
+        for i = 2, 5 do
+            if sums[i] ~= sums[1] or verdicts[i] ~= verdicts[1] then
+                stable = false
+            end
+        end
+        check(tag .. " verdict", verdicts[1] == want)
+        check(tag .. " deterministic-x5", stable)
+        emit("unit " .. tag .. " checksum " .. sums[1])
+        return Gate.run(BossG1, { src1, src2 })
+    end
+    bossg1_unit(F.bossg1_act1.solution, F.bossg1_act2.solution, true, "bossg1-solution")
+    bossg1_unit(F.bossg1_act1.wrong, F.bossg1_act2.solution, false, "bossg1-muffled")
+    local bossg1_wrong = bossg1_unit(F.bossg1_act1.solution, F.bossg1_act2.wrong, false, "bossg1-wrong")
+    check(
+        "bossg1-wrong-first-fail",
+        bossg1_wrong:find("test " .. F.bossg1_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
+
+    -- Trusted-side probes for the pump (love-stub 1.0's privileged
+    -- half): hook preservation, room isolation, budget enforced on
+    -- the hosted game's own callbacks, boundary refusals.
+    do
+        local Pump = require("lovestub").pump
+        local game_ok = [[
+game = {}
+function game.load(state) state.world = { ticks = 0 } end
+function game.update(state, dt_ms) state.world.ticks = state.world.ticks + 1 end
+function game.draw(state) return { "ticks:" .. state.world.ticks } end
+]]
+        local before, mask, count = debug.gethook()
+        for _, source in ipairs({ "return true", "while true do end", "return (", 'error("fault")' }) do
+            local result = Pump(source, "teardown", 1000)
+            assert(result ~= nil)
+            local after, amask, acount = debug.gethook()
+            check("pump teardown " .. result.channel, before == after and mask == amask and count == acount)
+        end
+        local dealt = Pump(game_ok, "probe", 100000)
+        assert(dealt ~= nil)
+        check("pump deals the storm", dealt.channel == "dealt" and dealt.states[1] == "ticks=13" and #dealt.draws == 20)
+        local isolated = Pump("assert(os == nil) assert(debug == nil)\n" .. game_ok, "probe", 100000)
+        assert(isolated ~= nil)
+        check("pump room isolation", isolated.channel == "dealt")
+        local spinning = Pump(
+            "game = {}\n"
+                .. "function game.load(state) state.world = {} end\n"
+                .. "function game.update(state, dt_ms) while true do end end\n"
+                .. "function game.draw(state) return {} end\n",
+            "probe",
+            100000
+        )
+        assert(spinning ~= nil)
+        check("pump budget on callbacks", spinning.channel == "budget")
+        local a, e = Pump(string.rep(" ", 65537), "large", 1000)
+        local b, f = Pump("", "", 1000)
+        local c, g = Pump("", "steps", 100001)
+        check(
+            "pump refuses boundaries",
+            a == nil and type(e) == "string" and b == nil and type(f) == "string" and c == nil and type(g) == "string"
+        )
+    end
+
     -- Trusted-side adversarial probes: exact hook preservation, isolation,
     -- hostile objects, canonical order, audit limitations, invalid boundaries.
     do
@@ -397,6 +468,8 @@ function Selftest.run(platform_factory)
         click(1080, 717)
     end -- the Keeper's four pages
     check("hub reached", app.screen == "hub")
+    click(700, 475) -- the district door, still shut
+    check("g1 door closed early", app.screen == "hub")
 
     -- Domain 4's board is present from the start, and locked:
     -- its rows name the reason and do not open.
@@ -1045,6 +1118,103 @@ function Selftest.run(platform_factory)
     click(954, 189)
     check("codex ninth tab", app.codex_leaf == 9)
     click(640, 602)
+
+    -- The district door stands open now: the Yard (Track 1, Games).
+    check("g1 district door open", app:domain_open("g1"))
+    click(700, 475) -- the district door
+    check("g1 district reached", app.screen == "district")
+    click(475, 543) -- The Engine, cold
+    check("engine closed before seal", app.screen == "engine" and app.engine.state == "closed")
+    click(640, 602) -- back to the Yard
+    check("district after cold engine", app.screen == "district")
+
+    local function play_track_level(level, board_y, solution, demo_cards)
+        click(700, board_y) -- the district board
+        check(level.id .. " commission", app.screen == "commission")
+        click(1080, 717) -- the brief
+        check(level.id .. " demo", app.screen == "demo")
+        for _ = 1, demo_cards do
+            click(640, 604)
+        end
+        check(level.id .. " editor", app.screen == "editor")
+        set_buffer(1, solution)
+        click(1045, 82) -- Run the Gate
+        check(level.id .. " gate pass", app.screen == "gate" and app.gate_view.passed)
+        check(level.id .. " sealed", app.state.sealed[level.id] == true)
+        click(640, 714) -- back to the hall
+        check(level.id .. " hub again", app.screen == "hub")
+        click(700, 475) -- the district door
+        check(level.id .. " district again", app.screen == "district")
+    end
+
+    play_track_level(level_by_id.g1l1, 171, F.g1l1.solution, 2)
+    play_track_level(level_by_id.g1l2, 247, F.g1l2.solution, 2)
+    play_track_level(level_by_id.g1l3, 323, F.g1l3.solution, 2)
+
+    click(700, 399) -- the boss of the Yard
+    check("g1boss commission", app.screen == "commission")
+    click(1080, 717)
+    for _ = 1, 2 do
+        click(640, 604)
+    end
+    check("g1boss editor", app.screen == "editor")
+    set_buffer(1, F.bossg1_act1.solution)
+    click(727, 84) -- Act II
+    set_buffer(2, F.bossg1_act2.solution)
+    click(1045, 82)
+    check("g1boss gate pass", app.screen == "gate" and app.gate_view.passed)
+    check("g1boss sealed", app.state.sealed.g1boss == true)
+    click(640, 714) -- See the Seal
+    check("g1 completion reached", app.screen == "completion")
+    click(480, 664) -- The Chronicle
+    check("g1 chronicle reached", app.screen == "chronicle")
+    click(640, 658) -- back to the hall
+    check("hub after g1boss", app.screen == "hub")
+    click(700, 475)
+    check("district after g1boss", app.screen == "district")
+
+    -- The Engine works in the Yard, dealt by the player's own core.
+    click(475, 543) -- The Engine
+    check("engine open after seal", app.screen == "engine" and app.engine.state == "open")
+    local settle_lines = {
+        "settle steps=4 dropped_ms=0 log=4",
+        "settle steps=13 dropped_ms=0 log=4",
+        "settle steps=4 dropped_ms=0 log=11",
+    }
+    for i = 1, 3 do
+        click(374 + (i - 1) * 248, 553)
+        check("engine field sample " .. i, app.engine.picked == i and app.engine.report == settle_lines[i])
+    end
+    click(640, 602)
+    check("district after engine", app.screen == "district")
+    app.state.drafts["g1boss-act2"] = "Engine = {}"
+    app:persist()
+    click(475, 543)
+    check("engine broken draft refused", app.screen == "engine" and app.engine.state == "broken")
+    click(640, 602)
+    app.state.drafts["g1boss-act2"] = F.bossg1_act2.solution
+    app:persist()
+
+    -- The district leaf: filled now that the boss has fallen.
+    click(637, 543) -- The Leaf
+    check("g1 leaf filled", app.screen == "gleaf" and app.state.sealed.g1boss)
+    click(640, 602)
+    check("district after leaf", app.screen == "district")
+    click(799, 543) -- The Hall
+    check("hub after district", app.screen == "hub")
+
+    -- The Yard's seals are kept in the same single save file.
+    local g1_saved = platform.read_save()
+    local g1_parsed = g1_saved and Save.parse(g1_saved)
+    check(
+        "g1 save parses",
+        g1_parsed ~= nil
+            and g1_parsed.sealed.g1l1
+            and g1_parsed.sealed.g1l2
+            and g1_parsed.sealed.g1l3
+            and g1_parsed.sealed.g1boss
+            and g1_parsed.drafts["g1boss-act2"] == F.bossg1_act2.solution
+    )
 
     -- The chronicle survives a restart, in the same single file.
     local saved = platform.read_save()

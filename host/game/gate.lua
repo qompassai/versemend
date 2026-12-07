@@ -177,6 +177,11 @@ local function run_act(act, source, emit, state)
     if act.diagnostic then
         env.watch_bounded = require("watch9").run
     end
+    if act.hosted then
+        local stub = require("lovestub")
+        env.love_stub = stub.stub
+        env.pump_bounded = stub.pump
+    end
 
     local before = {}
     for _, k in ipairs(sorted_keys(env)) do
@@ -262,6 +267,11 @@ local function load_program(act, source)
     local env = make_env(hook)
     if act.diagnostic then
         env.watch_bounded = require("watch9").run
+    end
+    if act.hosted then
+        local stub = require("lovestub")
+        env.love_stub = stub.stub
+        env.pump_bounded = stub.pump
     end
     local chunk, cerr = load(source, "player", "t", env)
     if not chunk then

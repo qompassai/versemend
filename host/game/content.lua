@@ -835,4 +835,128 @@ Content.bell = {
     },
 }
 
+-- ---------- Track 1 (Games): the Tablewright's Yard ----------
+
+Content.hub.district_g1_button = "The Tablewright's Yard"
+Content.hub.district_g1_open_note = "the district door stands open"
+Content.hub.district_g1_closed_note = "the door opens when the nine bosses have fallen"
+
+Content.district_g1 = {
+    title = "The Tablewright's Yard",
+    master_title = "The Tablewright",
+    master_lines = {
+        "The Tablewright deals to houses she will never",
+        "visit, in weather she cannot command. Her law:",
+        "a fixed step, a stated cap, guests with budgets,",
+        "and no lying about the deal.",
+    },
+    board_note = "Track 1 — Games. Runtime: Track (Love, love-stub 1.0).",
+    boss_locked = "The Table That Deals Itself — silent until the three works are sealed",
+    boss_open = "The Table That Deals Itself — the boss of the Yard",
+    engine_button = "The Engine",
+    leaf_button = "The Leaf",
+    hall_button = "The Hall",
+}
+
+Content.codex_g1 = {
+    title = "Track 1 — the technique is yours",
+    entry_title = "A hosted world is a state table, a clock law, and guests with budgets.",
+    lines = {
+        "The host calls you: load, update, draw. dt is weather;",
+        "the fixed step is the law, and excess is dropped by name.",
+        "Content is tables: load packs as data, never as trust,",
+        "and refuse every fault by the field that failed.",
+        "Guests are coroutines with manners: sixteen instructions",
+        "to a step, and the seventeenth parks them by name.",
+        "In the Yard your own Engine deals the matches.",
+    },
+    loot_line = "Kept in the grimoire: The Tablewright's Engine — the fixed-step hosted-game core.",
+    blank_lines = {
+        "The leaf is blank. The Tablewright's page fills when",
+        "the Table That Deals Itself has fallen.",
+    },
+}
+
+Content.completion_g1 = {
+    title = "THE YARD — FIRST DISTRICT STANDING",
+    lines = {
+        "The Tablewright takes back her yard's last table,",
+        "and it deals itself: pack, clock, and guests under",
+        "one honest law, the record written as it runs.",
+        "",
+        '"A table that deals itself still answers to the',
+        'hand that built it, Apprentice. Keep the hand honest."',
+    },
+    to_title = "Return to the Title",
+}
+
+local ENGINE_PACK_TRIO = [[
+return {
+    rooms = { hall = { seats = 4 } },
+    guests = {
+        { name = "Ada", script = { { say = "tea" }, { wait = 200 }, { say = "more" } } },
+        { name = "Wren", script = { { wait = 100 }, { say = "soup" } } },
+        { name = "Cy", script = { { act = "waits" } } },
+    },
+}
+]]
+
+local ENGINE_PACK_STUBBORN = [[
+return {
+    rooms = { hall = { seats = 4 } },
+    guests = {
+        { name = "Ada", script = { { say = "again" }, { loop = true } } },
+        { name = "Wren", script = { { say = "soup" } } },
+        { name = "Cy", script = { { wait = 100 }, { say = "late" } } },
+    },
+}
+]]
+
+local function engine_calm_frames(n)
+    local frames = {}
+    for i = 1, n do
+        frames[i] = 16
+    end
+    return frames
+end
+
+Content.engine = {
+    title = "The Tablewright's Engine",
+    closed_lines = {
+        "The Engine stands cold. Face the Table That Deals",
+        "Itself and keep its core before the Yard can run on it.",
+    },
+    broken_lines = {
+        "The kept inscription cannot deal. Repair your saved",
+        "Engine at the practice bench; your knowledge remains.",
+    },
+    open_lines = {
+        "Your own Engine keeps the Yard's tables. Choose a match:",
+        "a morning deal, the same deal in a storm, or a table",
+        "with a stubborn guest. The settle line below comes",
+        "from the Engine you built.",
+    },
+    samples = {
+        { name = "deal", label = "The morning deal", pack = ENGINE_PACK_TRIO, frames = engine_calm_frames(25) },
+        {
+            name = "storm",
+            label = "The storm table",
+            pack = ENGINE_PACK_TRIO,
+            frames = { 0, 16, 16, 250, 16, 33, 8, 100, 16, 16, 500, 16, 16, 16, 16, 250, 16, 16, 16, 16 },
+        },
+        {
+            name = "stubborn",
+            label = "The stubborn guest",
+            pack = ENGINE_PACK_STUBBORN,
+            frames = engine_calm_frames(25),
+        },
+    },
+    back = "Return to the Yard",
+}
+
+Content.chronicle.g1l1 = "In the Yard, the dealt table learned a clock law the weather cannot bend."
+Content.chronicle.g1l2 = "The set table judged its first pack, field by field, and refused by name."
+Content.chronicle.g1l3 = "The patient guests took their seats; the stubborn one was parked by name."
+Content.chronicle.g1boss = "The Table That Deals Itself fell. The Yard runs on the Apprentice's Engine."
+
 return Content
