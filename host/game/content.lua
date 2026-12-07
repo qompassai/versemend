@@ -835,4 +835,74 @@ Content.bell = {
     },
 }
 
+Content.hub.domain_tab_d10 = "D10"
+Content.hub.board_note_d10 = "Domain 10 — Data & persistence, kept by the Registrar."
+Content.hub.boss_locked_d10 = "The Dry Ledger — silent until the three works are sealed"
+Content.hub.boss_open_d10 = "The Dry Ledger — the boss of Domain 10"
+Content.hub.domain_locked_note_d10 = "The Registrar waits for the Clockmaker's seal."
+Content.hub.store_button = "The Dry Store"
+Content.seal.boss_d10 = "The boss has fallen. Domain 10 is sealed."
+Content.chronicle.d10l1 = "Domain 10 — The Written Guest. Sealed at the gate."
+Content.chronicle.d10l2 = "Domain 10 — The Sealed Pantry. Sealed at the gate."
+Content.chronicle.d10l3 = "Domain 10 — The Dry Store. Sealed at the gate."
+Content.chronicle.d10boss = "Domain 10 — The Dry Ledger has fallen. The Dry Ledger is kept."
+Content.codex_ten = { spread = "The spread: ten leaves filled. Four leaves wait, blank." }
+Content.codex_d10 = {
+    title = "Domain 10 — the technique is yours",
+    spread = "The spread: leaf X is filled.",
+    entry_title = "Keep it dry.",
+    lines = {
+        "A table becomes text by a stated grammar, keys sorted.",
+        "Input is believed only after the schema has walked it.",
+        "Data as code loads fenced, in a room that holds nothing.",
+        "Writes are staged and renamed; versions migrate one step.",
+        "In the Dry Store your own Ledger keeps the road's books.",
+    },
+    loot_line = "Kept in the grimoire: The Dry Ledger — the persistence library.",
+}
+Content.completion_d10 = {
+    title = "DOMAIN 10 — SEALED",
+    lines = {
+        "The Registrar closes the road's book and sets it",
+        "on the dry shelf. Its pages have survived the rain,",
+        "and your Ledger takes its place beside the road's",
+        "earlier gifts.",
+        "",
+        '"A count is evidence, Apprentice. The believing',
+        "is the schema's work, and the keeping is yours.\"",
+    },
+    to_title = "Return to the Title",
+}
+Content.store = {
+    title = "The Registrar's Dry Store",
+    closed_lines = {
+        "The store's shelf is bare. Face The Dry Ledger and keep",
+        "its library before the store can open the road's books.",
+    },
+    broken_lines = {
+        "The kept inscription cannot keep. Repair your saved",
+        "Ledger at the practice bench; your knowledge remains.",
+    },
+    open_lines = {
+        "Your own Ledger keeps the store. Choose a book off",
+        "the morning road: an old book, a current book, or a",
+        "book from a year that has not come. The line below",
+        "is what your Ledger makes of it: guest, days, toll.",
+    },
+    samples = {
+        {
+            label = "The old book",
+            text = "DRYLEDGER\nm3:s5:guests3:Amas6:nightsi3;s7:versioni1;",
+        },
+        {
+            label = "The current book",
+            text = "DRYLEDGER\nm5:s4:daysi2;s4:paidTs4:tolli5;s5:guests4:Bryns7:versioni3;",
+        },
+        {
+            label = "The future book",
+            text = "DRYLEDGER\nm5:s4:daysi1;s4:paidFs4:tolli0;s5:guests2:Cys7:versioni9;",
+        },
+    },
+}
+
 return Content

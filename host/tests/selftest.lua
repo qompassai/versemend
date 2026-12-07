@@ -2,8 +2,8 @@
 -- interpreter (tests/run-all.lua) and inside the shipped binary
 -- (host --selftest): unit gates for the harness, the save, and the
 -- photosafety law, then a full scripted playthrough of the loop —
--- title, hall, twenty-seven commissions, a backlash, nine bosses,
--- nine seals, the codex leaves working in the world as stations — asserting
+-- title, hall, thirty commissions, a backlash, ten bosses,
+-- ten seals, the codex leaves working in the world as stations — asserting
 -- screens, verdicts, and the chronicle as it goes.
 -- Output: a transcript. The two runs' transcripts must be
 -- byte-identical; the harness diffs them.
@@ -35,6 +35,7 @@ function Selftest.run(platform_factory)
     local Boss7 = require("boss7")
     local Boss8 = require("boss8")
     local Boss9 = require("boss9")
+    local Boss10 = require("boss10")
     local Save = require("save")
     local Effects = require("effects")
     local F = require("fixtures")
@@ -232,6 +233,36 @@ function Selftest.run(platform_factory)
     boss9_unit(F.boss9_act1.solution, F.boss9_act2.solution, true, "boss9-solution")
     boss9_unit(F.boss9_act1.wrong, F.boss9_act2.solution, false, "boss9-muffled")
     boss9_unit(F.boss9_act1.solution, F.boss9_act2.wrong, false, "boss9-wrong")
+
+    -- The tenth boss: both acts, good and broken, five deterministic runs.
+    local function boss10_unit(src1, src2, want, tag)
+        local sums, verdicts = {}, {}
+        for i = 1, 5 do
+            local record, passed = Gate.run(Boss10, { src1, src2 })
+            sums[i], verdicts[i] = Gate.checksum(record), passed
+        end
+        local stable = true
+        for i = 2, 5 do
+            if sums[i] ~= sums[1] or verdicts[i] ~= verdicts[1] then
+                stable = false
+            end
+        end
+        check(tag .. " verdict", verdicts[1] == want)
+        check(tag .. " deterministic-x5", stable)
+        emit("unit " .. tag .. " checksum " .. sums[1])
+        return Gate.run(Boss10, { src1, src2 })
+    end
+    boss10_unit(F.boss10_act1.solution, F.boss10_act2.solution, true, "boss10-solution")
+    local boss10_wet = boss10_unit(F.boss10_act1.wrong, F.boss10_act2.solution, false, "boss10-wet")
+    check(
+        "boss10-wet-first-fail",
+        boss10_wet:find("test " .. F.boss10_act1.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
+    local boss10_wrong = boss10_unit(F.boss10_act1.solution, F.boss10_act2.wrong, false, "boss10-wrong")
+    check(
+        "boss10-wrong-first-fail",
+        boss10_wrong:find("test " .. F.boss10_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
 
     -- Trusted-side adversarial probes: exact hook preservation, isolation,
     -- hostile objects, canonical order, audit limitations, invalid boundaries.
@@ -996,7 +1027,7 @@ function Selftest.run(platform_factory)
     app.state.sealed.d6boss = nil
     check("domain9 second prerequisite refuses", not app:domain_open(9))
     app.state.sealed.d6boss = true
-    click(202, 611)
+    click(173, 611) -- The Bell Tower (moved for the tenth tab)
     check("bell closed before seal", app.screen == "bell" and app.bell.state == "closed")
     click(640, 602)
     click(59, 611)
@@ -1024,7 +1055,7 @@ function Selftest.run(platform_factory)
     click(386, 678)
     check("chronicle later page", app.chronicle_page == 2)
     click(640, 658)
-    click(202, 611)
+    click(173, 611) -- The Bell Tower (moved for the tenth tab)
     check("bell open after seal", app.screen == "bell" and app.bell.state == "open")
     local reports =
         { "lamp|clean|-|proven", "gear|invariant|invariant@gear: broken|proven", "keeper|clean|-|unproven:1" }
@@ -1035,7 +1066,7 @@ function Selftest.run(platform_factory)
     click(640, 602)
     app.state.drafts["d9boss-act2"] = "Bell = {}"
     app:persist()
-    click(202, 611)
+    click(173, 611) -- The Bell Tower (moved for the tenth tab)
     check("bell broken draft refused", app.bell.state == "broken" and app.state.sealed.d9boss)
     click(640, 602)
     app.state.drafts["d9boss-act2"] = F.boss9_act2.solution
@@ -1044,6 +1075,55 @@ function Selftest.run(platform_factory)
     check("codex ninth leaf", app.screen == "codex" and app.state.sealed.d9boss)
     click(954, 189)
     check("codex ninth tab", app.codex_leaf == 9)
+    click(640, 602)
+
+    -- Domain 10 follows the ninth seal down the same road.
+    check("domain10 opens after ninth seal", app:domain_open(10))
+    click(278, 611) -- The Dry Store, before the seal
+    check("store closed before seal", app.screen == "store" and app.store.state == "closed")
+    click(640, 602)
+    click(101, 611) -- the Registrar's tab
+    check("domain10 board open", app.hub_domain == 10)
+    play_level(level_by_id.d10l1, 171, F.d10l1.solution, 2)
+    play_level(level_by_id.d10l2, 247, F.d10l2.solution, 2)
+    play_level(level_by_id.d10l3, 323, F.d10l3.solution, 2)
+    click(700, 399)
+    check("boss10 commission", app.screen == "commission")
+    click(1080, 717)
+    for _ = 1, 2 do
+        click(640, 604)
+    end
+    check("boss10 editor", app.screen == "editor")
+    set_buffer(1, F.boss10_act1.solution)
+    click(727, 84)
+    set_buffer(2, F.boss10_act2.solution)
+    click(1045, 82)
+    check("boss10 gate pass", app.screen == "gate" and app.gate_view.passed)
+    check("boss10 sealed", app.state.sealed.d10boss == true)
+    click(640, 714)
+    check("completion10 reached", app.screen == "completion")
+    click(480, 664)
+    check("chronicle10 reached", app.screen == "chronicle")
+    click(640, 658)
+    click(278, 611)
+    check("store open after seal", app.screen == "store" and app.store.state == "open")
+    local store_reports = { "Ama|3|0", "Bryn|2|5", "refused" }
+    for i = 1, 3 do
+        click(374 + (i - 1) * 248, 553)
+        check("store field sample " .. i, app.store.picked == i and app.store.report == store_reports[i])
+    end
+    click(640, 602)
+    app.state.drafts["d10boss-act2"] = "Ledger = {}"
+    app:persist()
+    click(278, 611)
+    check("store broken draft refused", app.store.state == "broken" and app.state.sealed.d10boss)
+    click(640, 602)
+    app.state.drafts["d10boss-act2"] = F.boss10_act2.solution
+    app:persist()
+    click(446, 543)
+    check("codex tenth leaf", app.screen == "codex" and app.state.sealed.d10boss)
+    click(958, 189)
+    check("codex tenth tab", app.codex_leaf == 10)
     click(640, 602)
 
     -- The chronicle survives a restart, in the same single file.
@@ -1089,7 +1169,12 @@ function Selftest.run(platform_factory)
             and parsed.sealed.d9l2
             and parsed.sealed.d9l3
             and parsed.sealed.d9boss
+            and parsed.sealed.d10l1
+            and parsed.sealed.d10l2
+            and parsed.sealed.d10l3
+            and parsed.sealed.d10boss
             and parsed.drafts["d9boss-act2"] == F.boss9_act2.solution
+            and parsed.drafts["d10boss-act2"] == F.boss10_act2.solution
     )
     local app2 = App.new(platform)
     check("restart lands on title", app2.screen == "title")
@@ -1105,6 +1190,10 @@ function Selftest.run(platform_factory)
     app2:open_bell()
     app2:bell_inspect(3)
     check("restart bell works", app2.bell.state == "open" and app2.bell.report == "keeper|clean|-|unproven:1")
+
+    app2:open_store()
+    app2:store_inspect(1)
+    check("restart store works", app2.store.state == "open" and app2.store.report == "Ama|3|0")
 
     -- Reduced motion is a first-class choice, persisted.
     local platform2 = Mock.new()

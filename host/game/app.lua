@@ -1,4 +1,4 @@
--- Versemend — the playable game: Domains 1–9 of the Old Tongue.
+-- Versemend — the playable game: Domains 1–10 of the Old Tongue.
 -- The whole game flow lives here, in plain Lua, against a small
 -- platform interface (draw primitives, events, sound cues, one save
 -- file). Any host that implements the interface runs the same game:
@@ -17,6 +17,7 @@ local Boss6 = require("boss6")
 local Boss7 = require("boss7")
 local Boss8 = require("boss8")
 local Boss9 = require("boss9")
+local Boss10 = require("boss10")
 local Gate = require("gate")
 local Save = require("save")
 local Effects = require("effects")
@@ -26,7 +27,7 @@ local W, H = 1280, 800
 local App = {}
 App.__index = App
 
-local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6, Boss7, Boss8, Boss9 }
+local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6, Boss7, Boss8, Boss9, Boss10 }
 local function level_by_id(id)
     for _, l in ipairs(Levels) do
         if l.id == id then
@@ -407,7 +408,9 @@ function App:render_hub()
     self:button(264, 552, 34, 36, "hub_domain_7", Content.hub.domain_tab_d7, "small")
     self:button(301, 552, 34, 36, "hub_domain_8", Content.hub.domain_tab_d8, "small")
     self:button(42, 596, 34, 30, "hub_domain_9", Content.hub.domain_tab_d9, "small")
-    self:button(84, 596, 236, 30, "hub_bell", Content.hub.bell_button, "small")
+    self:button(84, 596, 34, 30, "hub_domain_10", Content.hub.domain_tab_d10, "small")
+    self:button(126, 596, 94, 30, "hub_bell", Content.hub.bell_button, "small")
+    self:button(228, 596, 100, 30, "hub_store", Content.hub.store_button, "small")
     self:button(52, 520, 130, 30, "hub_letterbox", Content.hub.letter_box_button, "small")
     self:button(190, 520, 130, 30, "hub_mirrorroom", Content.hub.mirror_room_button, "small")
     -- The commission board.
@@ -417,7 +420,8 @@ function App:render_hub()
     self.p.draw_text(
         bx + 28,
         by + 64,
-        self.hub_domain == 9 and Content.hub.board_note_d9
+        self.hub_domain == 10 and Content.hub.board_note_d10
+            or self.hub_domain == 9 and Content.hub.board_note_d9
             or self.hub_domain == 8 and Content.hub.board_note_d8
             or self.hub_domain == 7 and Content.hub.board_note_d7
             or self.hub_domain == 6 and Content.hub.board_note_d6
@@ -436,7 +440,8 @@ function App:render_hub()
         local label, status
         local locked = domain_locked
         if e.boss then
-            local open_text = (l.id == Boss9.id and Content.hub.boss_open_d9)
+            local open_text = (l.id == Boss10.id and Content.hub.boss_open_d10)
+                or (l.id == Boss9.id and Content.hub.boss_open_d9)
                 or (l.id == Boss8.id and Content.hub.boss_open_d8)
                 or (l.id == Boss7.id and Content.hub.boss_open_d7)
                 or (l.id == Boss6.id and Content.hub.boss_open_d6)
@@ -445,7 +450,8 @@ function App:render_hub()
                 or (l.id == Boss3.id and Content.hub.boss_open_d3)
                 or (l.id == Boss2.id and Content.hub.boss_open_d2)
                 or Content.hub.boss_open
-            local locked_text = (l.id == Boss9.id and Content.hub.boss_locked_d9)
+            local locked_text = (l.id == Boss10.id and Content.hub.boss_locked_d10)
+                or (l.id == Boss9.id and Content.hub.boss_locked_d9)
                 or (l.id == Boss8.id and Content.hub.boss_locked_d8)
                 or (l.id == Boss7.id and Content.hub.boss_locked_d7)
                 or (l.id == Boss6.id and Content.hub.boss_locked_d6)
@@ -460,7 +466,8 @@ function App:render_hub()
                 locked = false
             elseif domain_locked then
                 label = locked_text
-                status = (self.hub_domain == 9 and Content.hub.domain_locked_note_d9)
+                status = (self.hub_domain == 10 and Content.hub.domain_locked_note_d10)
+                    or (self.hub_domain == 9 and Content.hub.domain_locked_note_d9)
                     or (self.hub_domain == 8 and Content.hub.domain_locked_note_d8)
                     or (self.hub_domain == 7 and Content.hub.domain_locked_note_d7)
                     or (self.hub_domain == 6 and Content.hub.domain_locked_note_d6)
@@ -478,7 +485,8 @@ function App:render_hub()
         else
             label = ("Level %d — %s (%s)"):format(l.number, l.title, l.mechanism)
             if domain_locked then
-                status = (self.hub_domain == 9 and Content.hub.domain_locked_note_d9)
+                status = (self.hub_domain == 10 and Content.hub.domain_locked_note_d10)
+                    or (self.hub_domain == 9 and Content.hub.domain_locked_note_d9)
                     or (self.hub_domain == 8 and Content.hub.domain_locked_note_d8)
                     or (self.hub_domain == 7 and Content.hub.domain_locked_note_d7)
                     or (self.hub_domain == 6 and Content.hub.domain_locked_note_d6)
@@ -1781,6 +1789,98 @@ function App:render_key_room()
     self:button(520, 584, 240, 44, "page_back", C.back, "body")
 end
 
+-- ---------- the dry store: the tenth leaf, working ----------
+--
+-- The Registrar's station at the guildhall's far end, kept by
+-- the player's own Dry Ledger once The Dry Ledger has fallen:
+-- three books off the morning road rest on an in-memory shelf
+-- the store builds fresh each visit — an old book, migrated
+-- one named step at a time; a current book, opened as written;
+-- a book from the future, refused with dignity. The Ledger in
+-- the world is the Ledger from the gate: nothing here re-judges
+-- it, and the shelf is a table, not a file.
+
+function App:open_store()
+    local store = { state = "closed", picked = nil }
+    if self.state.sealed[Boss10.id] then
+        local act = Boss10.acts[2]
+        local source = self.state.drafts[act.id]
+        local env = source and Gate.load_program(act, source)
+        if env and type(env.Ledger) == "table" and type(env.Ledger.load) == "function" then
+            local files = {}
+            for i, sample in ipairs(Content.store.samples) do
+                files["book" .. i] = sample.text
+            end
+            local fs = { files = files }
+            function fs.read(name)
+                local text = fs.files[name]
+                if text == nil then
+                    return nil, "no file"
+                end
+                return text
+            end
+            function fs.write(name, text)
+                fs.files[name] = text
+                return true
+            end
+            function fs.rename(old, new)
+                if fs.files[old] == nil then
+                    return nil, "no stage"
+                end
+                fs.files[new] = fs.files[old]
+                fs.files[old] = nil
+                return true
+            end
+            store.state, store.fs, store.load = "open", fs, env.Ledger.load
+        else
+            store.state = "broken"
+        end
+    end
+    self.store = store
+    self:log("store " .. store.state)
+    self:go("store")
+end
+
+function App:store_inspect(i)
+    local store = self.store
+    if not store or store.state ~= "open" or not Content.store.samples[i] then
+        return
+    end
+    local ok, doc, err = pcall(store.load, store.fs, "book" .. i)
+    if ok and type(doc) == "table" then
+        store.report = doc.guest .. "|" .. doc.days .. "|" .. doc.toll
+    elseif ok then
+        store.report = "refused"
+    else
+        store.state = "broken"
+        return
+    end
+    store.picked = i
+    self:log("store sample " .. i .. " " .. store.report)
+end
+
+function App:render_store()
+    local store, C = self.store, Content.store
+    self.p.draw_image("town", 0, 0, W, H, 255)
+    self.p.draw_rect(0, 0, W, H, "ink", 150)
+    self:plate(240, 90, 800, 560)
+    self.p.draw_text(276, 120, C.title, "display", "ink_blue")
+    if store.state == "closed" then
+        self:text_block(276, 176, C.closed_lines, "body", "ink", 730)
+    elseif store.state == "broken" then
+        self:text_block(276, 176, C.broken_lines, "body", "ink", 730)
+    else
+        self:text_block(276, 176, C.open_lines, "body", "ink", 730)
+        if store.report then
+            self:text_block(276, 320, { store.report }, "small", "ink_blue", 730)
+        end
+        for i, sample in ipairs(C.samples) do
+            self:button(256 + (i - 1) * 248, 530, 236, 46, "store_sample_" .. i, sample.label, "small")
+        end
+    end
+    self:button(520, 580, 240, 44, "page_back", Content.gate.to_hall, "body")
+end
+
 -- ---------- codex, chronicle, completion ----------
 
 -- The ninth leaf works in the field: the player's Bell diagnoses real
@@ -1857,8 +1957,10 @@ function App:render_codex()
     local have7 = self.state.sealed[Boss7.id] or false
     local have8 = self.state.sealed[Boss8.id] or false
     local have9 = self.state.sealed[Boss9.id] or false
+    local have10 = self.state.sealed[Boss10.id] or false
     if
-        not have1
+        not have10
+        and not have1
         and not have2
         and not have3
         and not have4
@@ -1900,8 +2002,13 @@ function App:render_codex()
         if have9 then
             leaves[#leaves + 1] = Content.codex_d9
         end
+        if have10 then
+            leaves[#leaves + 1] = Content.codex_d10
+        end
         local spread
-        if #leaves >= 9 then
+        if #leaves >= 10 then
+            spread = Content.codex_ten.spread
+        elseif #leaves >= 9 then
             spread = Content.codex_nine.spread
         elseif #leaves >= 8 then
             spread = Content.codex_eight.spread
@@ -1930,8 +2037,8 @@ function App:render_codex()
         local leaf = leaves[sel]
         self.p.draw_text(276, 120, leaf.title, "display", "ink_blue")
         self.p.draw_text(276, 152, spread, "small", "ink")
-        local numerals = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX" }
-        local tab_w = #leaves == 9 and 80 or 92
+        local numerals = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
+        local tab_w = #leaves >= 10 and 72 or #leaves == 9 and 80 or 92
         for i = 1, #leaves do
             self:button(276 + (i - 1) * tab_w, 172, tab_w - 4, 34, "codex_leaf_" .. i, "Leaf " .. numerals[i], "small")
         end
@@ -1987,6 +2094,10 @@ function App:render_chronicle()
         "d9l2",
         "d9l3",
         "d9boss",
+        "d10l1",
+        "d10l2",
+        "d10l3",
+        "d10boss",
     }
     local page = self.chronicle_page or 1
     local first, last = page == 1 and 1 or 17, page == 1 and 16 or #keys
@@ -2010,6 +2121,7 @@ function App:render_chronicle()
         or self.state.sealed[Boss7.id]
         or self.state.sealed[Boss8.id]
         or self.state.sealed[Boss9.id]
+        or self.state.sealed[Boss10.id]
     then
         y = self:text_block(276, y + 6, { Content.chronicle.closing }, "small", "ink_blue", 730, 15)
     end
@@ -2068,6 +2180,7 @@ function App:on_button(id)
         or id == "hub_domain_7"
         or id == "hub_domain_8"
         or id == "hub_domain_9"
+        or id == "hub_domain_10"
     then
         self.hub_domain = tonumber(id:sub(12))
         self:log("hub domain " .. self.hub_domain)
@@ -2075,6 +2188,12 @@ function App:on_button(id)
         self.chronicle_page = (self.chronicle_page or 1) == 1 and 2 or 1
     elseif id == "hub_bell" then
         self:open_bell()
+    elseif id == "hub_store" then
+        self:open_store()
+    elseif id:sub(1, 13) == "store_sample_" then
+        if self.store and self.store.state == "open" then
+            self:store_inspect(tonumber(id:sub(14)))
+        end
     elseif id:sub(1, 12) == "bell_sample_" then
         self:bell_inspect(tonumber(id:sub(13)))
     elseif id == "hub_codex" then
@@ -2172,7 +2291,8 @@ function App:on_button(id)
     elseif id == "gate_primary" then
         if self.gate_view.level.acts and not self.practice then
             self.codex_leaf = nil
-            self.completion = (self.gate_view.level.id == Boss9.id and Content.completion_d9)
+            self.completion = (self.gate_view.level.id == Boss10.id and Content.completion_d10)
+                or (self.gate_view.level.id == Boss9.id and Content.completion_d9)
                 or (self.gate_view.level.id == Boss8.id and Content.completion_d8)
                 or (self.gate_view.level.id == Boss7.id and Content.completion_d7)
                 or (self.gate_view.level.id == Boss6.id and Content.completion_d6)
@@ -2237,6 +2357,8 @@ function App:render()
         self:render_customs_house()
     elseif s == "bell" then
         self:render_bell()
+    elseif s == "store" then
+        self:render_store()
     elseif s == "keyroom" then
         self:render_key_room()
     elseif s == "codex" then

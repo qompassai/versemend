@@ -6362,4 +6362,8 @@ for name, fixture in pairs(require("fixtures9")) do
     F[name] = fixture
 end
 
+for name, fixture in pairs(require("fixtures10")) do
+    F[name] = fixture
+end
+
 return F
