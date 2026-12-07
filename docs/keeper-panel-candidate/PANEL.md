@@ -26,7 +26,7 @@ below). No generative pass touched any frame.
 | Frame | File | sha256 | Derivation |
 |---|---|---|---|
 | keeper_neutral | keeper_neutral.png | (V1a itself) | the shipped image, unchanged |
-| keeper_blink | keeper_blink.png | `79962bf9…` | eyes closed: lid descent of V1a's own lash band, per eye (cure iteration 3: v4 census band + bounded-stretch skin fill) |
+| keeper_blink | keeper_blink.png | `738cfbf3…` | eyes closed: lid descent of V1a's own lash band, per eye (cure iteration 5: v4 census band + v6 geometry repairs + 2D-solved skin field, relaxed invariant) |
 | keeper_weary | keeper_weary.png | `2b4eb7b0…` | brows lowered 1px; lid press 4px fading; mouth corners down 2.5px |
 | keeper_pleased | keeper_pleased.png | `7c26248b…` | lower lids raised 2px fading; mouth corners up 2.5px, centre down 1px |
 
@@ -411,3 +411,122 @@ transcript `2f641026…`) is of record for the identical tree.
    weary / pleased only (or keep the v5 blink as-is, knowing
    the Owner's eye has rejected it; that too is the Owner's
    call, not this lane's).
+
+## Blink cure iteration 5 (2026-12-07) — the relaxed invariant, ruled and tried
+
+**Owner ruling (Matt, 2026-12-07 ~06:56 PT), verbatim:**
+"Relax to cross-column V1a sampling and try again" — exit 1
+of the two the iteration-4 STOP named. The invariant of
+record is now: every output pixel is still a V1a pixel —
+provenance unchanged, no synthetic colour, no patch, no arc;
+skin samples are bilinear blends of V1a pixels inside the eye
+region (the same blend class v5/v6's fractional vertical
+samples already used), and the band remains exact integer
+V1a rows — but the skin field is a true 2D field and the
+sampler a 2D sampler.
+
+**Cure (derive_panel.py v7, script of record):** the band is
+NOT touched — v4's census core, integer 1:1 translation and
+rest line, plus all of v6's geometry repairs (gap fill,
+fallback rest-line clamp, foreign-iris cutoff ending the
+LEFT span at x563, edge taper with its output-tested floor,
+feather extension). Only the skin field changes: the vertical
+displacement A(x,y) is SOLVED on the 2D grid of each eye's
+skin region — discrete Laplace (Gauss-Seidel/SOR, fixed sweep
+order) with Dirichlet data A = 0 at/above the walked stop
+curve and A = tr(x), the column's OWN travel, at its band-top
+curve — so the band meet is imposed per column, not smoothed
+toward, and the interior is the smoothest field honouring
+both curves. Measured on the raw harmonic field first
+(investigate-and-reproduce): interior seam passes (R 0.56 /
+L 0.44) and both stroke traces pass, but the field loiters
+under its low-travel neighbours in the high-travel corner
+columns (RIGHT x475–482, travels 10–16 over 17–20-row spans)
+and sprints to its boundary value in the last rows — fold 27
+rows, boundary mismatch 2.23 at x477, LEFT mismatch 1.71 at
+x560. The shipped field therefore alternates the Laplace
+sweeps with a per-column SLOPE PROJECTION onto increments in
+[0.02, 0.88] with endpoints pinned (A(stop) = 0, A(B) = tr):
+the climb the loiter was deferring is distributed over the
+whole span. The cap is load-bearing — the shipped field's
+worst increment is exactly 0.88, so dsy/dy ≥ 0.12 everywhere
+(fold impossible by construction) and the boundary mismatch
+is ≤ 0.88 by the same construction. A horizontal shear-tilt
+family (sampling tilted toward the smoothed travel gradient;
+kappa 0.5 and 1.0, both signs) was implemented and measured
+during the lane and REJECTED: it only degraded the 2D
+sample-jump seam (0.64 → 1.00 at kappa 1.0), drove the
+Jacobian negative on one sign (min −0.65), and did not move
+the scar trace — so the shipped sampler's horizontal
+component is zero, and the field's 2D-ness is in A itself, a
+2D-solved surface, not a stack of per-column constants. The
+seam gate of record is unchanged in definition and bounds;
+it additionally reports the 2D sample-jump interior measure
+(which reduces to the vertical measure at zero horizontal
+component) and traces both strokes through the actual
+sampler by nearest-sample landing search (untreated columns
+land at identity, the gate's own definition — an earlier
+draft of this lane's trace let a feather column's outputs
+claim an untreated neighbour's scar point and reported a
+spurious 1.07 gap at x536→537; the corrected trace reads
+0.74, the same pair v6 measured at 0.72).
+
+**Gates re-run in full (iteration 5):**
+- Iris coverage: **0 uncovered, both eyes** — the derive
+  script's gate CLEAN both eyes AND an independent recount
+  that finds the output's own descended band per column and
+  counts iris-classified pixels at/below its top edge (0,
+  both eyes, no column missing its band). One recount note:
+  at RIGHT x478 the descended band merges into the brow/hair
+  dark run (the column is dark from row 258 to 289), so the
+  finder takes the merged run whole; its fill is dark
+  hair-shadow (nothing reaches the iris class's r ≥ 130
+  floor), and the band rows themselves are pixel-exact V1a
+  core rows 268–272 at output rows 283–287, verified
+  value-for-value.
+- Seam gate of record: RIGHT interior **0.64** at (487, 277)
+  (bound 1.0) · boundary mismatch **0.88** (bound 1.5) ·
+  fold **0** · crease step **0.62** (bound 1.0) · 2D
+  sample-jump interior 0.64 · edge transition 1.95 at
+  (476, 282) (reported, designed ramp) · top-edge 0.37.
+  LEFT interior **0.53** at (554, 280) · boundary mismatch
+  **0.88** · fold **0** · scar interval gap **0.74** at
+  x536→537 (bound 1.0) · 2D sample-jump 0.53 · edge
+  transition 2.12 at (560, 282) (reported) · top-edge 0.22.
+  Jacobian minimum over the skin grid: +0.120 both eyes
+  (the map is locally invertible everywhere). Stretch proxy
+  (reported, not a verdict): max 8.33× — exactly the slope
+  cap's 1/(1−0.88), at the corner columns — mean R 2.75 /
+  L 2.11, rows ≥ 2×: R 270/575, L 52/292.
+- Outside-box identity: **0 changed pixels** outside the
+  boxes; blink confinement **1,906** changed px.
+- Skin-tone delta vs V1a (5 fixed points): blink **0.00**;
+  positive controls still rejected by the same gate —
+  V1b **76.91**, V1c **186.40**.
+- All other frames byte-identical: neutral = V1a
+  `bc27dd5b…`, weary `2b4eb7b0…`, pleased `7c26248b…`.
+- Twin-run: derive_panel.py v7 run twice — blink
+  `738cfbf32e79599a6d5efa4eba0e04a6521a14059280bd0dc8f1046faed43c7f`
+  both runs.
+- Selftest (branch tree, Lua 5.5 runner over
+  host/game+host/tests): **549 PASS / 0 FAIL**, transcript
+  sha256 `2f641026…` — byte-identical to the standing
+  transcript (the cure touches docs + candidate assets only).
+
+**Landed:** this section + the panel table's blink row +
+keeper_blink.png (hash-verified `738cfbf3…` on both sides
+before commit). New verdict pack:
+`panel/verdict_pack_v5.png` (sha256 `d7d196ec…`) in the
+programme workspace — blink full portrait + LEFT-eye zoom +
+RIGHT-eye zoom incl. the scar region + both-eyes context +
+the gate numbers, captioned CANDIDATE.
+
+**Known remainder of the re-cure (for the Owner's eye):**
+the corner columns' skin still carries the descent's
+stretch — capped at 8.33× by construction, mean ≈2.8× RIGHT
+/ ≈2.1× LEFT over the treated spans — over hair-shadow rows
+at the inner corners, lid skin elsewhere. Whether the solved
+field's redistribution reads as shading or as softness is
+the Owner's eye, as it has been at every iteration. Status
+remains CANDIDATE; the re-cure claims nothing — adoption is
+the Owner's eye, again.
