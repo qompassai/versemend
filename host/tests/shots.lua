@@ -152,7 +152,7 @@ function Shots.run(factory)
     click(446, 543) -- the codex, three leaves filled
     beat("31-codex-three-leaves")
     click(640, 602) -- back to the hall
-    click(117, 535) -- the letter box, kept by the player's own kit
+    click(90, 535) -- the letter box, kept by the player's own kit
     beat("32-letterbox")
     click(360, 493) -- Ada lets the rope go; the bell rings for two
     beat("33-letterbox-bell")
@@ -173,7 +173,7 @@ function Shots.run(factory)
     click(338, 189) -- the Leaf I tab: the first page, still kept
     beat("38-codex-leaf-one")
     click(640, 602) -- back to the hall
-    click(257, 535) -- the mirror room, kept by the player's own mirror
+    click(184, 535) -- the mirror room, kept by the player's own mirror
     beat("39-mirrorroom")
     click(360, 493) -- Pip is touched; its own count moves
     beat("40-mirrorroom-touch")

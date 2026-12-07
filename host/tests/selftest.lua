@@ -2,8 +2,8 @@
 -- interpreter (tests/run-all.lua) and inside the shipped binary
 -- (host --selftest): unit gates for the harness, the save, and the
 -- photosafety law, then a full scripted playthrough of the loop —
--- title, hall, thirty commissions, a backlash, ten bosses,
--- ten seals, the codex leaves working in the world as stations — asserting
+-- title, hall, thirty-three commissions, a backlash, eleven bosses,
+-- eleven seals, the codex leaves working in the world as stations — asserting
 -- screens, verdicts, and the chronicle as it goes.
 -- Output: a transcript. The two runs' transcripts must be
 -- byte-identical; the harness diffs them.
@@ -36,6 +36,7 @@ function Selftest.run(platform_factory)
     local Boss8 = require("boss8")
     local Boss9 = require("boss9")
     local Boss10 = require("boss10")
+    local Boss11 = require("boss11")
     local BossG1 = require("bossg1")
     local Save = require("save")
     local Effects = require("effects")
@@ -334,6 +335,36 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
             a == nil and type(e) == "string" and b == nil and type(f) == "string" and c == nil and type(g) == "string"
         )
     end
+
+    -- The eleventh boss: both acts, good and broken, five deterministic runs.
+    local function boss11_unit(src1, src2, want, tag)
+        local sums, verdicts = {}, {}
+        for i = 1, 5 do
+            local record, passed = Gate.run(Boss11, { src1, src2 })
+            sums[i], verdicts[i] = Gate.checksum(record), passed
+        end
+        local stable = true
+        for i = 2, 5 do
+            if sums[i] ~= sums[1] or verdicts[i] ~= verdicts[1] then
+                stable = false
+            end
+        end
+        check(tag .. " verdict", verdicts[1] == want)
+        check(tag .. " deterministic-x5", stable)
+        emit("unit " .. tag .. " checksum " .. sums[1])
+        return Gate.run(Boss11, { src1, src2 })
+    end
+    boss11_unit(F.boss11_act1.solution, F.boss11_act2.solution, true, "boss11-solution")
+    local boss11_wet = boss11_unit(F.boss11_act1.wrong, F.boss11_act2.solution, false, "boss11-wet")
+    check(
+        "boss11-wet-first-fail",
+        boss11_wet:find("test " .. F.boss11_act1.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
+    local boss11_wrong = boss11_unit(F.boss11_act1.solution, F.boss11_act2.wrong, false, "boss11-wrong")
+    check(
+        "boss11-wrong-first-fail",
+        boss11_wrong:find("test " .. F.boss11_act2.wrong_first_fail .. " FAIL", 1, true) ~= nil
+    )
 
     -- Trusted-side adversarial probes: exact hook preservation, isolation,
     -- hostile objects, canonical order, audit limitations, invalid boundaries.
@@ -702,7 +733,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
 
     -- The mirror room before the fourth seal: present, and
     -- honestly closed.
-    click(257, 535) -- The Mirror Room
+    click(184, 535) -- The Mirror Room
     check("mirrorroom closed before the seal", app.screen == "mirrorroom" and app.mirror_room.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after mirrorroom", app.screen == "hub")
@@ -737,7 +768,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     click(640, 602) -- back to the hall
     check("hub after keyroom", app.screen == "hub")
 
-    click(117, 535) -- The Letter Box
+    click(90, 535) -- The Letter Box
     check("letterbox closed before the seal", app.screen == "letterbox" and app.letter_box.state == "closed")
     click(640, 602) -- back to the hall
     check("hub after letterbox", app.screen == "hub")
@@ -773,7 +804,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
 
     -- The third leaf works in the world: the letter box is
     -- kept by the player's own sealed subscription library.
-    click(117, 535) -- The Letter Box
+    click(90, 535) -- The Letter Box
     check("letterbox open after the seal", app.screen == "letterbox" and app.letter_box.state == "open")
     click(360, 493) -- Ada lets the bell-rope go; the bell rings
     check(
@@ -797,7 +828,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     -- refuses honestly, and nothing crashes.
     app.state.drafts["d3boss-act2"] = "Letters = {}"
     app:persist()
-    click(117, 535)
+    click(90, 535)
     check("letterbox broken draft refused", app.screen == "letterbox" and app.letter_box.state == "broken")
     click(640, 602)
     app.state.drafts["d3boss-act2"] = F.boss3_act2.solution
@@ -834,7 +865,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
 
     -- The fourth leaf works in the world: the mirror room is
     -- kept by the player's own sealed class system.
-    click(257, 535) -- The Mirror Room
+    click(184, 535) -- The Mirror Room
     check("mirrorroom open after the seal", app.screen == "mirrorroom" and app.mirror_room.state == "open")
     click(360, 493) -- Pip is touched; the count is Pip's own
     check(
@@ -857,7 +888,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     -- refuses honestly, and nothing crashes.
     app.state.drafts["d4boss-act2"] = "Mirror = {}"
     app:persist()
-    click(257, 535)
+    click(184, 535)
     check("mirrorroom broken draft refused", app.screen == "mirrorroom" and app.mirror_room.state == "broken")
     click(640, 602)
     app.state.drafts["d4boss-act2"] = F.boss4_act2.solution
@@ -1100,7 +1131,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     app.state.sealed.d6boss = nil
     check("domain9 second prerequisite refuses", not app:domain_open(9))
     app.state.sealed.d6boss = true
-    click(173, 611) -- The Bell Tower (moved for the tenth tab)
+    click(278, 535) -- The Bell Tower (moved up for the eleventh tab)
     check("bell closed before seal", app.screen == "bell" and app.bell.state == "closed")
     click(640, 602)
     click(59, 611)
@@ -1128,7 +1159,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     click(386, 678)
     check("chronicle later page", app.chronicle_page == 2)
     click(640, 658)
-    click(173, 611) -- The Bell Tower (moved for the tenth tab)
+    click(278, 535) -- The Bell Tower (moved up for the eleventh tab)
     check("bell open after seal", app.screen == "bell" and app.bell.state == "open")
     local reports =
         { "lamp|clean|-|proven", "gear|invariant|invariant@gear: broken|proven", "keeper|clean|-|unproven:1" }
@@ -1139,7 +1170,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     click(640, 602)
     app.state.drafts["d9boss-act2"] = "Bell = {}"
     app:persist()
-    click(173, 611) -- The Bell Tower (moved for the tenth tab)
+    click(278, 535) -- The Bell Tower (moved up for the eleventh tab)
     check("bell broken draft refused", app.bell.state == "broken" and app.state.sealed.d9boss)
     click(640, 602)
     app.state.drafts["d9boss-act2"] = F.boss9_act2.solution
@@ -1152,7 +1183,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
 
     -- Domain 10 follows the ninth seal down the same road.
     check("domain10 opens after ninth seal", app:domain_open(10))
-    click(278, 611) -- The Dry Store, before the seal
+    click(206, 611) -- The Dry Store, before the seal
     check("store closed before seal", app.screen == "store" and app.store.state == "closed")
     click(640, 602)
     click(101, 611) -- the Registrar's tab
@@ -1178,7 +1209,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     click(480, 664)
     check("chronicle10 reached", app.screen == "chronicle")
     click(640, 658)
-    click(278, 611)
+    click(206, 611)
     check("store open after seal", app.screen == "store" and app.store.state == "open")
     local store_reports = { "Ama|3|0", "Bryn|2|5", "refused" }
     for i = 1, 3 do
@@ -1188,7 +1219,7 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     click(640, 602)
     app.state.drafts["d10boss-act2"] = "Ledger = {}"
     app:persist()
-    click(278, 611)
+    click(206, 611)
     check("store broken draft refused", app.store.state == "broken" and app.state.sealed.d10boss)
     click(640, 602)
     app.state.drafts["d10boss-act2"] = F.boss10_act2.solution
@@ -1296,6 +1327,75 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
             and g1_parsed.drafts["g1boss-act2"] == F.bossg1_act2.solution
     )
 
+    -- Domain 11 follows the tenth seal down the same road, and
+    -- the Region III seal leg stands up behind it: the law the
+    -- curriculum states — the eighth boss and the tenth, plus
+    -- any one more of Region III's four. The ninth's evidence
+    -- is already on the table when the leg is first asked.
+    check("region3 seal leg stands on the ninth", app:domain_open(12))
+    check("domain11 opens after tenth seal", app:domain_open(11))
+    click(290, 611) -- The Garden, before the seal
+    check("garden closed before seal", app.screen == "garden" and app.garden.state == "closed")
+    click(640, 602)
+    click(143, 611) -- the Gardener's tab
+    check("domain11 board open", app.hub_domain == 11)
+    play_level(level_by_id.d11l1, 171, F.d11l1.solution, 2)
+    play_level(level_by_id.d11l2, 247, F.d11l2.solution, 2)
+    play_level(level_by_id.d11l3, 323, F.d11l3.solution, 2)
+    click(700, 399)
+    check("boss11 commission", app.screen == "commission")
+    click(1080, 717)
+    for _ = 1, 2 do
+        click(640, 604)
+    end
+    check("boss11 editor", app.screen == "editor")
+    set_buffer(1, F.boss11_act1.solution)
+    click(727, 84)
+    set_buffer(2, F.boss11_act2.solution)
+    click(1045, 82)
+    check("boss11 gate pass", app.screen == "gate" and app.gate_view.passed)
+    check("boss11 sealed", app.state.sealed.d11boss == true)
+    click(640, 714)
+    check("completion11 reached", app.screen == "completion")
+    click(480, 664)
+    check("chronicle11 reached", app.screen == "chronicle")
+    click(640, 658)
+    click(290, 611)
+    check("garden open after seal", app.screen == "garden" and app.garden.state == "open")
+    local garden_reports = { "600|0|held", "5000|904|queue", "3000|0|held" }
+    for i = 1, 3 do
+        click(374 + (i - 1) * 248, 553)
+        check("garden field sample " .. i, app.garden.picked == i and app.garden.report == garden_reports[i])
+    end
+    click(640, 602)
+    app.state.drafts["d11boss-act2"] = "Measure = {}"
+    app:persist()
+    click(290, 611)
+    check("garden broken draft refused", app.garden.state == "broken" and app.state.sealed.d11boss)
+    click(640, 602)
+    app.state.drafts["d11boss-act2"] = F.boss11_act2.solution
+    app:persist()
+    click(446, 543)
+    check("codex eleventh leaf", app.screen == "codex" and app.state.sealed.d11boss)
+    click(967, 189)
+    check("codex eleventh tab", app.codex_leaf == 11)
+    click(640, 602)
+
+    -- The seal leg's planted controls: one condition removed at
+    -- a time, the leg refuses; restored, it stands.
+    app.state.sealed.d9boss = nil
+    check("region3 seal leg stands on the eleventh", app:domain_open(12))
+    app.state.sealed.d11boss = nil
+    check("region3 seal leg refuses without a third", not app:domain_open(12))
+    app.state.sealed.d11boss = true
+    app.state.sealed.d8boss = nil
+    check("region3 seal leg refuses without the eighth", not app:domain_open(12))
+    app.state.sealed.d8boss = true
+    app.state.sealed.d10boss = nil
+    check("region3 seal leg refuses without the tenth", not app:domain_open(12))
+    app.state.sealed.d10boss = true
+    check("region3 seal leg restored", app:domain_open(12))
+
     -- The chronicle survives a restart, in the same single file.
     local saved = platform.read_save()
     check("save exists", type(saved) == "string")
@@ -1343,8 +1443,13 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
             and parsed.sealed.d10l2
             and parsed.sealed.d10l3
             and parsed.sealed.d10boss
+            and parsed.sealed.d11l1
+            and parsed.sealed.d11l2
+            and parsed.sealed.d11l3
+            and parsed.sealed.d11boss
             and parsed.drafts["d9boss-act2"] == F.boss9_act2.solution
             and parsed.drafts["d10boss-act2"] == F.boss10_act2.solution
+            and parsed.drafts["d11boss-act2"] == F.boss11_act2.solution
     )
     local app2 = App.new(platform)
     check("restart lands on title", app2.screen == "title")
@@ -1364,6 +1469,10 @@ function game.draw(state) return { "ticks:" .. state.world.ticks } end
     app2:open_store()
     app2:store_inspect(1)
     check("restart store works", app2.store.state == "open" and app2.store.report == "Ama|3|0")
+
+    app2:open_garden()
+    app2:garden_inspect(2)
+    check("restart garden works", app2.garden.state == "open" and app2.garden.report == "5000|904|queue")
 
     -- Reduced motion is a first-class choice, persisted.
     local platform2 = Mock.new()
