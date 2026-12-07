@@ -905,4 +905,73 @@ Content.store = {
     },
 }
 
+-- Domain 11's surface: the Gardener's board, the eleventh
+-- codex leaf, and the Night Garden — the station the
+-- Gardener's Measure keeps, where three sample nights off
+-- the road are run through the player's own Measure and the
+-- line below is what it makes of them: sticks, turned away,
+-- and the bound that fired, or "held".
+Content.hub.domain_tab_d11 = "D11"
+Content.hub.board_note_d11 = "Domain 11 — Garbage collection & performance, kept by the Gardener."
+Content.hub.boss_locked_d11 = "The Feast That Eats the House — silent until the three works are sealed"
+Content.hub.boss_open_d11 = "The Feast That Eats the House — the boss of Domain 11"
+Content.hub.domain_locked_note_d11 = "Domain 11 waits on the tenth seal: The Dry Ledger has not fallen."
+Content.hub.garden_button = "The Garden"
+Content.seal.boss_d11 = "The boss has fallen. Domain 11 is sealed."
+Content.chronicle.d11l1 = "Domain 11 — The Census of the Living. Sealed at the gate."
+Content.chronicle.d11l2 = "Domain 11 — The Garden of Departing Guests. Sealed at the gate."
+Content.chronicle.d11l3 = "Domain 11 — The Lean Kitchen. Sealed at the gate."
+Content.chronicle.d11boss = "Domain 11 — The Feast That Eats the House has fallen. The Gardener's Measure is kept."
+Content.codex_eleven = { spread = "The spread: eleven leaves filled. Three leaves wait, blank." }
+Content.codex_d11 = {
+    title = "Domain 11 — the technique is yours",
+    spread = "The spread: leaf XI is filled.",
+    entry_title = "Keep the garden.",
+    lines = {
+        "Reachability is life, and the census reads it off the panel.",
+        "Weakness is a promise about who decides a departure.",
+        "The finalizer is a smoke alarm, never the teardown.",
+        "In a hot loop, garbage is a decision; the budget is evidence.",
+        "In the Night Garden your own Measure runs the road's nights.",
+    },
+    loot_line = "Kept in the grimoire: The Gardener's Measure — the instrumentation and budget harness.",
+}
+Content.completion_d11 = {
+    title = "DOMAIN 11 — SEALED",
+    lines = {
+        "The Gardener walks the hall at dawn and finds it",
+        "standing: every guest accounted for, every departed",
+        "guest departed, and the feast's leavings swept. Your",
+        "Measure takes its place among the road's gifts.",
+        "",
+        '"Nothing here is kept by accident, Apprentice. That',
+        'is the whole of the craft: the keeping is a decision."',
+    },
+    to_title = "Return to the Title",
+}
+Content.garden = {
+    title = "The Gardener's Night Garden",
+    closed_lines = {
+        "The garden gate is shut. Face The Feast That Eats the",
+        "House and keep its Measure before the garden can run",
+        "the road's nights for you.",
+    },
+    broken_lines = {
+        "The kept inscription cannot measure. Repair your saved",
+        "Measure at the practice bench; your knowledge remains.",
+    },
+    open_lines = {
+        "Your own Measure keeps the garden. Choose a night off",
+        "the road: a calm night, a flood night, or a long night.",
+        "The clerk runs it under the feast's bounds, and the",
+        "line below is what your Measure makes of it: sticks,",
+        "turned away, and the bound that fired — or held.",
+    },
+    samples = {
+        { label = "The calm night", seed = 11, sticks = 600 },
+        { label = "The flood night", seed = 29, sticks = 5000 },
+        { label = "The long night", seed = 47, sticks = 3000 },
+    },
+}
+
 return Content

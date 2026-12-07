@@ -1,4 +1,4 @@
--- Versemend — the playable game: Domains 1–10 of the Old Tongue.
+-- Versemend — the playable game: Domains 1–11 of the Old Tongue.
 -- The whole game flow lives here, in plain Lua, against a small
 -- platform interface (draw primitives, events, sound cues, one save
 -- file). Any host that implements the interface runs the same game:
@@ -18,6 +18,7 @@ local Boss7 = require("boss7")
 local Boss8 = require("boss8")
 local Boss9 = require("boss9")
 local Boss10 = require("boss10")
+local Boss11 = require("boss11")
 local Gate = require("gate")
 local Save = require("save")
 local Effects = require("effects")
@@ -27,7 +28,7 @@ local W, H = 1280, 800
 local App = {}
 App.__index = App
 
-local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6, Boss7, Boss8, Boss9, Boss10 }
+local BOSSES = { Boss, Boss2, Boss3, Boss4, Boss5, Boss6, Boss7, Boss8, Boss9, Boss10, Boss11 }
 local function level_by_id(id)
     for _, l in ipairs(Levels) do
         if l.id == id then
@@ -356,6 +357,16 @@ function App:domain_open(domain)
     if domain == 9 then
         return self.state.sealed[Boss3.id] == true and self.state.sealed[Boss6.id] == true
     end
+    if domain == 12 then
+        -- The Region III seal, in the curriculum's own words:
+        -- the boss of Domain 8 and the boss of Domain 10, plus
+        -- any one more of Region III's four. The leg could not
+        -- be stood up before Domain 11's boss existed to be
+        -- named among its choices.
+        return self.state.sealed[Boss8.id] == true
+            and self.state.sealed[Boss10.id] == true
+            and (self.state.sealed[Boss9.id] == true or self.state.sealed[Boss11.id] == true)
+    end
     local prev = boss_of(domain - 1)
     if prev == nil then
         return false
@@ -396,9 +407,12 @@ function App:render_hub()
     -- The domain tabs: whose board the hall shows. Eight of
     -- them stand side by side at the plate's foot, labelled
     -- short (D1..D8), a breath narrower so eight fit the
-    -- plate the four once shared. The letter box and the
-    -- mirror room share the row above them, half and half;
-    -- the stations are reached from the board's station row.
+    -- plate the four once shared. The ninth, tenth, and
+    -- eleventh tabs share the row below with the Dry Store
+    -- and the Garden; the letter box, the mirror room, and
+    -- the bell tower share the row above them, in thirds;
+    -- the remaining stations are reached from the board's
+    -- station row.
     self:button(42, 552, 34, 36, "hub_domain_1", Content.hub.domain_tab_d1, "small")
     self:button(79, 552, 34, 36, "hub_domain_2", Content.hub.domain_tab_d2, "small")
     self:button(116, 552, 34, 36, "hub_domain_3", Content.hub.domain_tab_d3, "small")
@@ -409,10 +423,12 @@ function App:render_hub()
     self:button(301, 552, 34, 36, "hub_domain_8", Content.hub.domain_tab_d8, "small")
     self:button(42, 596, 34, 30, "hub_domain_9", Content.hub.domain_tab_d9, "small")
     self:button(84, 596, 34, 30, "hub_domain_10", Content.hub.domain_tab_d10, "small")
-    self:button(126, 596, 94, 30, "hub_bell", Content.hub.bell_button, "small")
-    self:button(228, 596, 100, 30, "hub_store", Content.hub.store_button, "small")
-    self:button(52, 520, 130, 30, "hub_letterbox", Content.hub.letter_box_button, "small")
-    self:button(190, 520, 130, 30, "hub_mirrorroom", Content.hub.mirror_room_button, "small")
+    self:button(126, 596, 34, 30, "hub_domain_11", Content.hub.domain_tab_d11, "small")
+    self:button(168, 596, 76, 30, "hub_store", Content.hub.store_button, "small")
+    self:button(252, 596, 76, 30, "hub_garden", Content.hub.garden_button, "small")
+    self:button(46, 520, 88, 30, "hub_letterbox", Content.hub.letter_box_button, "small")
+    self:button(140, 520, 88, 30, "hub_mirrorroom", Content.hub.mirror_room_button, "small")
+    self:button(234, 520, 88, 30, "hub_bell", Content.hub.bell_button, "small")
     -- The commission board.
     local bx, by, bw = 372, 36, 872
     self:plate(bx, by, bw, 560)
@@ -420,7 +436,8 @@ function App:render_hub()
     self.p.draw_text(
         bx + 28,
         by + 64,
-        self.hub_domain == 10 and Content.hub.board_note_d10
+        self.hub_domain == 11 and Content.hub.board_note_d11
+            or self.hub_domain == 10 and Content.hub.board_note_d10
             or self.hub_domain == 9 and Content.hub.board_note_d9
             or self.hub_domain == 8 and Content.hub.board_note_d8
             or self.hub_domain == 7 and Content.hub.board_note_d7
@@ -440,7 +457,8 @@ function App:render_hub()
         local label, status
         local locked = domain_locked
         if e.boss then
-            local open_text = (l.id == Boss10.id and Content.hub.boss_open_d10)
+            local open_text = (l.id == Boss11.id and Content.hub.boss_open_d11)
+                or (l.id == Boss10.id and Content.hub.boss_open_d10)
                 or (l.id == Boss9.id and Content.hub.boss_open_d9)
                 or (l.id == Boss8.id and Content.hub.boss_open_d8)
                 or (l.id == Boss7.id and Content.hub.boss_open_d7)
@@ -450,7 +468,8 @@ function App:render_hub()
                 or (l.id == Boss3.id and Content.hub.boss_open_d3)
                 or (l.id == Boss2.id and Content.hub.boss_open_d2)
                 or Content.hub.boss_open
-            local locked_text = (l.id == Boss10.id and Content.hub.boss_locked_d10)
+            local locked_text = (l.id == Boss11.id and Content.hub.boss_locked_d11)
+                or (l.id == Boss10.id and Content.hub.boss_locked_d10)
                 or (l.id == Boss9.id and Content.hub.boss_locked_d9)
                 or (l.id == Boss8.id and Content.hub.boss_locked_d8)
                 or (l.id == Boss7.id and Content.hub.boss_locked_d7)
@@ -466,7 +485,8 @@ function App:render_hub()
                 locked = false
             elseif domain_locked then
                 label = locked_text
-                status = (self.hub_domain == 10 and Content.hub.domain_locked_note_d10)
+                status = (self.hub_domain == 11 and Content.hub.domain_locked_note_d11)
+                    or (self.hub_domain == 10 and Content.hub.domain_locked_note_d10)
                     or (self.hub_domain == 9 and Content.hub.domain_locked_note_d9)
                     or (self.hub_domain == 8 and Content.hub.domain_locked_note_d8)
                     or (self.hub_domain == 7 and Content.hub.domain_locked_note_d7)
@@ -485,7 +505,8 @@ function App:render_hub()
         else
             label = ("Level %d — %s (%s)"):format(l.number, l.title, l.mechanism)
             if domain_locked then
-                status = (self.hub_domain == 10 and Content.hub.domain_locked_note_d10)
+                status = (self.hub_domain == 11 and Content.hub.domain_locked_note_d11)
+                    or (self.hub_domain == 10 and Content.hub.domain_locked_note_d10)
                     or (self.hub_domain == 9 and Content.hub.domain_locked_note_d9)
                     or (self.hub_domain == 8 and Content.hub.domain_locked_note_d8)
                     or (self.hub_domain == 7 and Content.hub.domain_locked_note_d7)
@@ -1881,6 +1902,82 @@ function App:render_store()
     self:button(520, 580, 240, 44, "page_back", Content.gate.to_hall, "body")
 end
 
+-- The Night Garden works in the field on the same terms: the
+-- player's own Gardener's Measure once The Feast That Eats the
+-- House has fallen. Three nights off the road rest in the
+-- garden — a calm night, a flood night, a long night — each
+-- generated by the contract's own stick law from its stated
+-- seed, and run through a fresh clerk of the player's Measure.
+-- The line the garden shows is the clerk's closed report:
+-- sticks, turned away, and the bound that fired, or "held".
+
+function App:open_garden()
+    local garden = { state = "closed", picked = nil }
+    if self.state.sealed[Boss11.id] then
+        local act = Boss11.acts[2]
+        local source = self.state.drafts[act.id]
+        local env = source and Gate.load_program(act, source)
+        if env and type(env.Measure) == "table" and type(env.Measure.clerk) == "function" then
+            garden.state, garden.measure = "open", env.Measure
+        else
+            garden.state = "broken"
+        end
+    end
+    self.garden = garden
+    self:log("garden " .. garden.state)
+    self:go("garden")
+end
+
+function App:garden_inspect(i)
+    local garden = self.garden
+    if not garden or garden.state ~= "open" or not Content.garden.samples[i] then
+        return
+    end
+    local sample = Content.garden.samples[i]
+    local sticks = {}
+    local x = sample.seed
+    for n = 1, sample.sticks do
+        x = (x * 1103515245 + 12345) % 2147483648
+        sticks[n] = x % 256
+    end
+    local ok, clerk = pcall(garden.measure.clerk)
+    if not ok or type(clerk) ~= "table" then
+        garden.state = "broken"
+        return
+    end
+    local wok, admitted = pcall(clerk.watch, clerk, sticks)
+    local cok, report = pcall(clerk.close, clerk)
+    if not wok or admitted == nil or not cok or type(report) ~= "table" then
+        garden.state = "broken"
+        return
+    end
+    garden.report = (report.admitted + report.turned) .. "|" .. report.turned .. "|" .. (report.bound or "held")
+    garden.picked = i
+    self:log("garden sample " .. i .. " " .. garden.report)
+end
+
+function App:render_garden()
+    local garden, C = self.garden, Content.garden
+    self.p.draw_image("town", 0, 0, W, H, 255)
+    self.p.draw_rect(0, 0, W, H, "ink", 150)
+    self:plate(240, 90, 800, 560)
+    self.p.draw_text(276, 120, C.title, "display", "ink_blue")
+    if garden.state == "closed" then
+        self:text_block(276, 176, C.closed_lines, "body", "ink", 730)
+    elseif garden.state == "broken" then
+        self:text_block(276, 176, C.broken_lines, "body", "ink", 730)
+    else
+        self:text_block(276, 176, C.open_lines, "body", "ink", 730)
+        if garden.report then
+            self:text_block(276, 320, { garden.report }, "small", "ink_blue", 730)
+        end
+        for i, sample in ipairs(C.samples) do
+            self:button(256 + (i - 1) * 248, 530, 236, 46, "garden_sample_" .. i, sample.label, "small")
+        end
+    end
+    self:button(520, 580, 240, 44, "page_back", Content.gate.to_hall, "body")
+end
+
 -- ---------- codex, chronicle, completion ----------
 
 -- The ninth leaf works in the field: the player's Bell diagnoses real
@@ -1958,8 +2055,10 @@ function App:render_codex()
     local have8 = self.state.sealed[Boss8.id] or false
     local have9 = self.state.sealed[Boss9.id] or false
     local have10 = self.state.sealed[Boss10.id] or false
+    local have11 = self.state.sealed[Boss11.id] or false
     if
-        not have10
+        not have11
+        and not have10
         and not have1
         and not have2
         and not have3
@@ -2005,8 +2104,13 @@ function App:render_codex()
         if have10 then
             leaves[#leaves + 1] = Content.codex_d10
         end
+        if have11 then
+            leaves[#leaves + 1] = Content.codex_d11
+        end
         local spread
-        if #leaves >= 10 then
+        if #leaves >= 11 then
+            spread = Content.codex_eleven.spread
+        elseif #leaves >= 10 then
             spread = Content.codex_ten.spread
         elseif #leaves >= 9 then
             spread = Content.codex_nine.spread
@@ -2037,8 +2141,8 @@ function App:render_codex()
         local leaf = leaves[sel]
         self.p.draw_text(276, 120, leaf.title, "display", "ink_blue")
         self.p.draw_text(276, 152, spread, "small", "ink")
-        local numerals = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
-        local tab_w = #leaves >= 10 and 72 or #leaves == 9 and 80 or 92
+        local numerals = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI" }
+        local tab_w = #leaves >= 11 and 66 or #leaves >= 10 and 72 or #leaves == 9 and 80 or 92
         for i = 1, #leaves do
             self:button(276 + (i - 1) * tab_w, 172, tab_w - 4, 34, "codex_leaf_" .. i, "Leaf " .. numerals[i], "small")
         end
@@ -2098,6 +2202,10 @@ function App:render_chronicle()
         "d10l2",
         "d10l3",
         "d10boss",
+        "d11l1",
+        "d11l2",
+        "d11l3",
+        "d11boss",
     }
     local page = self.chronicle_page or 1
     local first, last = page == 1 and 1 or 17, page == 1 and 16 or #keys
@@ -2122,6 +2230,7 @@ function App:render_chronicle()
         or self.state.sealed[Boss8.id]
         or self.state.sealed[Boss9.id]
         or self.state.sealed[Boss10.id]
+        or self.state.sealed[Boss11.id]
     then
         y = self:text_block(276, y + 6, { Content.chronicle.closing }, "small", "ink_blue", 730, 15)
     end
@@ -2181,6 +2290,7 @@ function App:on_button(id)
         or id == "hub_domain_8"
         or id == "hub_domain_9"
         or id == "hub_domain_10"
+        or id == "hub_domain_11"
     then
         self.hub_domain = tonumber(id:sub(12))
         self:log("hub domain " .. self.hub_domain)
@@ -2190,9 +2300,15 @@ function App:on_button(id)
         self:open_bell()
     elseif id == "hub_store" then
         self:open_store()
+    elseif id == "hub_garden" then
+        self:open_garden()
     elseif id:sub(1, 13) == "store_sample_" then
         if self.store and self.store.state == "open" then
             self:store_inspect(tonumber(id:sub(14)))
+        end
+    elseif id:sub(1, 14) == "garden_sample_" then
+        if self.garden and self.garden.state == "open" then
+            self:garden_inspect(tonumber(id:sub(15)))
         end
     elseif id:sub(1, 12) == "bell_sample_" then
         self:bell_inspect(tonumber(id:sub(13)))
@@ -2291,7 +2407,8 @@ function App:on_button(id)
     elseif id == "gate_primary" then
         if self.gate_view.level.acts and not self.practice then
             self.codex_leaf = nil
-            self.completion = (self.gate_view.level.id == Boss10.id and Content.completion_d10)
+            self.completion = (self.gate_view.level.id == Boss11.id and Content.completion_d11)
+                or (self.gate_view.level.id == Boss10.id and Content.completion_d10)
                 or (self.gate_view.level.id == Boss9.id and Content.completion_d9)
                 or (self.gate_view.level.id == Boss8.id and Content.completion_d8)
                 or (self.gate_view.level.id == Boss7.id and Content.completion_d7)
@@ -2359,6 +2476,8 @@ function App:render()
         self:render_bell()
     elseif s == "store" then
         self:render_store()
+    elseif s == "garden" then
+        self:render_garden()
     elseif s == "keyroom" then
         self:render_key_room()
     elseif s == "codex" then

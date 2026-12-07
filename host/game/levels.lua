@@ -6695,4 +6695,8 @@ for _, level in ipairs(require("domain10")) do
     Levels[#Levels + 1] = level
 end
 
+for _, level in ipairs(require("domain11")) do
+    Levels[#Levels + 1] = level
+end
+
 return Levels

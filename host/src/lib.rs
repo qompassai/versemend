@@ -50,9 +50,11 @@ const MODULES: &[(&str, &str)] = &[
     ("boss8", include_str!("../game/boss8.lua")),
     ("boss9", include_str!("../game/boss9.lua")),
     ("boss10", include_str!("../game/boss10.lua")),
+    ("boss11", include_str!("../game/boss11.lua")),
     ("content", include_str!("../game/content.lua")),
     ("domain9", include_str!("../game/domain9.lua")),
     ("domain10", include_str!("../game/domain10.lua")),
+    ("domain11", include_str!("../game/domain11.lua")),
     ("effects", include_str!("../game/effects.lua")),
     ("gate", include_str!("../game/gate.lua")),
     ("levels", include_str!("../game/levels.lua")),
@@ -61,6 +63,7 @@ const MODULES: &[(&str, &str)] = &[
     ("fixtures", include_str!("../tests/fixtures.lua")),
     ("fixtures9", include_str!("../tests/fixtures9.lua")),
     ("fixtures10", include_str!("../tests/fixtures10.lua")),
+    ("fixtures11", include_str!("../tests/fixtures11.lua")),
     ("mock_platform", include_str!("../tests/mock_platform.lua")),
     ("selftest", include_str!("../tests/selftest.lua")),
     ("shots", include_str!("../tests/shots.lua")),
@@ -1177,8 +1180,8 @@ mod tests {
         assert_eq!(metrics_of("small"), (8.0, 20.0));
     }
 
-    /// The adoption gate in miniature: all thirty-six gate records
-    /// (twenty-seven commissions, nine bosses) reproduce inside this
+    /// The adoption gate in miniature: all forty gate records
+    /// (thirty commissions, ten bosses) reproduce inside this
     /// host's Lua 5.5 state, at their recorded checksums.
     #[test]
     fn slice_gate_records_reproduce() {
@@ -1214,6 +1217,9 @@ mod tests {
             ("d10l1", "c291f7ce"),
             ("d10l2", "4c357263"),
             ("d10l3", "22fbcfd4"),
+            ("d11l1", "06338e2d"),
+            ("d11l2", "2f2430ac"),
+            ("d11l3", "2b8d44db"),
         ] {
             let (_, passed, sum) = game_gate_check(&lua, level).expect("gate runs");
             assert!(passed, "{level} solution must pass");
@@ -1232,6 +1238,7 @@ mod tests {
             ("boss8", "boss8_act1", "boss8_act2", "30d441b3"),
             ("boss9", "boss9_act1", "boss9_act2", "cc6d9cfc"),
             ("boss10", "boss10_act1", "boss10_act2", "3b90d884"),
+            ("boss11", "boss11_act1", "boss11_act2", "dae4d4cb"),
         ] {
             let boss = require(&lua, module).expect("boss module");
             let a1: LuaTable = fixtures.get(act1_key).expect("act1");
@@ -1250,7 +1257,7 @@ mod tests {
         }
     }
 
-    /// The full 607-check harness, in-process: zero failures and
+    /// The full 671-check harness, in-process: zero failures and
     /// the unit checksums present in the transcript.
     #[test]
     fn selftest_transcript_is_clean() {
@@ -1263,8 +1270,8 @@ mod tests {
             "5c649bc9", "3d2ddfea", "8d0d3afc", "621ab908", "43a17c75", "ee1fcb86", "8426edf3",
             "9613992d", "ec751880", "d27172a7", "82acb542", "ae810c2e", "f6c4e5f7", "56750d50",
             "9c2463b2", "6b14e92b", "c18bf872", "df3f1941", "30d441b3", "70510486", "ee4b89fb",
-            "331269cc", "cc6d9cfc", "c291f7ce", "4c357263", "22fbcfd4", "3b90d884", "c2823e56",
-            "da230990",
+            "331269cc", "cc6d9cfc", "c291f7ce", "4c357263", "22fbcfd4", "3b90d884", "06338e2d",
+            "2f2430ac", "2b8d44db", "dae4d4cb", "c2823e56", "da230990",
         ] {
             assert!(transcript.contains(sum), "missing {sum}");
         }
@@ -1276,7 +1283,7 @@ mod tests {
             .lines()
             .filter(|l| l.starts_with("check ") && l.ends_with(" FAIL"))
             .count();
-        assert_eq!(passes, 607, "expected 607 check PASS lines, got {passes}");
+        assert_eq!(passes, 671, "expected 671 check PASS lines, got {passes}");
         assert_eq!(fails, 0, "expected no check FAIL lines, got {fails}");
     }
 }

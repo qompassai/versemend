@@ -50,6 +50,13 @@ local BASE_NAMES = {
     -- and this name is part of the environment from birth, so
     -- the audit's baseline includes it.
     "load",
+    -- The collector (Domain 11's subject): a program that
+    -- teaches garbage collection must be able to run the
+    -- collector and read its panel. Reading is not steering:
+    -- the budget and the leak audit are unchanged, and this
+    -- name is part of the environment from birth, so the
+    -- audit's baseline includes it.
+    "collectgarbage",
 }
 local LIB_NAMES = { "string", "table", "math", "utf8" }
 
