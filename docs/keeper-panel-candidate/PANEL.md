@@ -290,3 +290,124 @@ face_status from candidate to shipped, and unblocks the wiring
 tranche (T3 spec §7). Until then they are candidates in docs/,
 and the game's one static Keeper image remains the whole truth
 of her face.
+
+## Blink cure iteration 4 (2026-12-07) — Owner eye verdict on iteration 3, banked; diagnosis in progress
+
+**Owner eye verdict on verdict_pack_v4 (Matt, 2026-12-07
+~06:22 PT), verbatim:** "now there's a vertical line on the
+right eye lid and the scar and on left its still melting" —
+iteration 3's fold cure holds in part (the star is not
+re-reported) but the v5 blink FAILS the eye again: a vertical
+line on the right lid, a defect at the scar, and the left lid
+still reads as melting. (Rule 13: this verdict stands in the
+record beside the candidate it judged — the iteration-3
+section above, whose own known remainder named the uniform
+stretch's softening as the same-column floor; the Owner's
+eye does not accept that floor as shading.)
+
+**Diagnosis (measured on v5's own field/geometry before any
+cure; full account in BLINK-V6-STATUS.md):** (1) The vertical
+line is a 1-px UNTREATED stripe at RIGHT x506: its fallback
+band interval rounds to thickness 1 and the v4 rules drop the
+column, so the open eye stands verbatim inside the descended
+lid (displacement steps ~6.00/5.29 px at its edges) — and the
+iris gate never saw it, because the gate iterates treated
+columns only. Secondary: span-edge shear 8.00 px at x471→472
+and per-column stretch-factor jumps. (2) The scar is on the
+LEFT eye (code LEFT = viewer's right), bbox ~x536–572,
+y252–280, sheared by v5's per-column stretch variance
+(1.4→4.0) and by the strand-zone fallback — whose rest lines
+dive to y296–301 because the column census warm-classifies
+the hair strand's lit edge as iris (iris_bot 294–299 at
+x564–569), forcing v4/v5's rest line there. (3) The left
+"melting" decomposes into uniform-stretch softening (mean
+1.67×, the same-column floor), per-column phase disagreement
+(factors 1.400–1.857), and the strand-zone stretch chaos
+(up to 4.000×).
+
+**Cure attempt (derive_panel.py v6, workspace, uncommitted):**
+v4's census band and integer 1:1 translation kept; the field
+around it rebuilt — gap fill for dropped interior columns,
+fallback rest-line clamp at census-max-land + 3, a foreign-
+iris cutoff ending the LEFT span at x563 (the strand columns
+x564–575 leave the span untreated), an edge taper with an
+output-tested coverage floor, a feather extension past the
+span ends, and ONE displacement field D = PHI(u)·T_s(x)
+(smoothed travel everywhere in the skin), plus the
+seam-continuity gate of record this iteration adds (bounds
+stated in advance: interior seam ≤ 1.0 px, boundary mismatch
+≤ 1.5 rows, scar interval gap ≤ 1.0, crease step ≤ 1.0,
+fold 0). Gate state of the v6 field (BLINK-V6-STATUS.md §5,
+reproduced on the restored script): iris gate CLEAN both
+eyes, outside-box 0, confinement 1,910 px, scar gap 0.72,
+crease step 0.68, fold 0 — but boundary mismatch RIGHT 3.42 /
+LEFT 1.93 against the 1.5 bound: the wide-smoothed field lags
+the floor-raised and tapered travels at the band edge.
+
+**Final in-family attempt — the u∈[0.8, 1.0] travel blend
+(Owner ruling, Matt, 2026-12-07 ~06:49 PT: "Try the last
+in-family shape (the travel blend)"): TRIED, and it FAILS.**
+Shape as specified in BLINK-V6-STATUS.md §5:
+T~(x,u) = T_s(x) + w(u)·(tr(x) − T_s(x)), w a clipped linear
+ramp on u in [0.8, 1.0]. Full battery on the blend output
+(workspace blink sha256 `de44263b…`): twin-run byte-identical;
+iris gate CLEAN both eyes AND independent recount 0/0;
+outside-box 0 changed; confinement 1,910 px; skin-tone delta
+0.00 with V1b 76.91 / V1c 186.40 still rejected; other frames
+byte-identical (neutral = V1a `bc27dd5b…`, weary `2b4eb7b0…`,
+pleased `7c26248b…`); scar interval gap 0.72 ✓; crease step
+0.68 ✓; LEFT interior seam improved 1.32 → 0.81 ✓. Failures,
+all measured per-column:
+- **Fold 12 rows RIGHT / 5 rows LEFT (bound 0).** The ramp's
+  slope term folds the deep-travel columns where the
+  displacement must climb to the column's own travel inside
+  the ramp: RIGHT x477, x479–481 at rows 280–282; LEFT
+  x558–560 at rows 281–282.
+- **RIGHT interior seam 1.19 px at (487, 277) (bound 1.0).**
+  Pulling each column toward its own travel near the band
+  re-introduces the census travel step at x487→488 (9→7)
+  that the wide smoothing existed to spread (pre-blend:
+  0.95, marginal pass).
+- **Boundary mismatch unmoved at its maxima: RIGHT 3.42 /
+  LEFT 1.93 (bound 1.5)** — and the cause is structural, not
+  tuning: the maxima sit at the edge-taper columns (RIGHT
+  x472: own travel 2 vs smoothed 7.75; LEFT x563: 2 vs 5.94),
+  where u at the last skin row is 0.688 / 0.651 — BELOW the
+  ramp's 0.8 start — because u is normalised by the smoothed
+  band-top (bto_s ≈ 280) while the taper pulled the column's
+  own band-top to 276–277. Where the blend does engage it
+  works (mismatch x482 0.99, x486 0.82, LEFT x555 0.67,
+  x544 0.61 — all inside bound); by its own definition it
+  cannot engage where the mismatch is worst.
+
+**STOP — the same-column family is exhausted on this
+descent.** The seesaw is now measured at both ends and the
+last designed in-family shape is spent: a field smooth
+enough across columns to pass the interior bound carries
+its smoothing lag at the band edge (mismatch 3.42/1.93 >
+1.5); a field that meets the band with each column's own
+travel folds (the blend) or steps per column (v5's
+constants, the iteration-3 artefact the Owner rejected).
+No further shape will be tried under this brief.
+
+**Disposition:** NO new candidate image. The blend output
+was a workspace artefact only — never transferred, never
+presented; the workspace script and blink were restored to
+the pre-blend v6 state (blink `56be1b3d…`, uncommitted, not
+a candidate). The panel's blink of record remains the v5
+frame (`79962bf9…`, primo branch `pax/teaching-update-t4-
+20261207` @ `043424c`); the panel as a whole remains
+CANDIDATE and unadopted. Selftest NOT RUN on this path: the
+primo branch tree is untouched by this outcome (records-only
+commit), and its standing result (549 PASS / 0 FAIL,
+transcript `2f641026…`) is of record for the identical tree.
+
+**The two exits — Owner decisions, neither taken here:**
+1. **Relax the invariant** every iteration has held (every
+   output pixel a V1a pixel from the same column) to
+   cross-column V1a sampling, letting the field borrow
+   neighbouring columns' pixels to break the seesaw.
+2. **Ship the panel without a blink frame** — neutral /
+   weary / pleased only (or keep the v5 blink as-is, knowing
+   the Owner's eye has rejected it; that too is the Owner's
+   call, not this lane's).
