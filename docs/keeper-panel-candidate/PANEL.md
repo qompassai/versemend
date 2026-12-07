@@ -26,7 +26,7 @@ below). No generative pass touched any frame.
 | Frame | File | sha256 | Derivation |
 |---|---|---|---|
 | keeper_neutral | keeper_neutral.png | (V1a itself) | the shipped image, unchanged |
-| keeper_blink | keeper_blink.png | `738cfbf3…` | eyes closed: lid descent of V1a's own lash band, per eye (cure iteration 5: v4 census band + v6 geometry repairs + 2D-solved skin field, relaxed invariant) |
+| keeper_blink | keeper_blink.png | `b02f8523…` | eyes closed: lid descent of V1a's own lash band, per eye (cure iteration 6: the iteration-5 field, with the RIGHT eye's profiles blended toward their uniform-increment ramps; LEFT eye byte-identical to iteration 5) |
 | keeper_weary | keeper_weary.png | `2b4eb7b0…` | brows lowered 1px; lid press 4px fading; mouth corners down 2.5px |
 | keeper_pleased | keeper_pleased.png | `7c26248b…` | lower lids raised 2px fading; mouth corners up 2.5px, centre down 1px |
 
@@ -530,3 +530,127 @@ field's redistribution reads as shading or as softness is
 the Owner's eye, as it has been at every iteration. Status
 remains CANDIDATE; the re-cure claims nothing — adoption is
 the Owner's eye, again.
+
+## Blink cure iteration 6 (2026-12-07) — Owner eye verdict on iteration 5, banked; RIGHT-eye cleanup
+
+**Owner eye verdict on verdict pack v5 (Matt, 2026-12-07
+~07:19 PT), verbatim:** *"this one is way closer, just need
+to clean up the right eyelid"* — iteration 5's field is
+accepted as the family; the one named residue is the right
+eyelid. (Rule 13: the verdict stands beside the candidate it
+judged — the iteration-5 section above, whose known
+remainder named the corner columns' capped stretch over
+hair-shadow rows; the Owner's eye confirms that remainder is
+the visible dirt and asks for its cleanup, on that eye.)
+
+**Which eyelid (the labelling trap, stated plainly):** the
+pack's zooms are labelled by code side. The cured eye is the
+code-RIGHT eye — the pack's RIGHT zoom, the character's
+right eye, viewer's left. The code-LEFT eye (scar side,
+viewer's right — the other candidate reading of "right") was
+measured too and is cleaner on every proxy, so the evidence
+and the pack label agree; the LEFT eye is untouched and its
+output is byte-identical to iteration 5 (verified below).
+
+**Diagnosis (measured on v7's own field before any cure):**
+the RIGHT corner columns x473–487 carry travels 9–16 over
+14–20-row spans, sourced from a 4–6-row strip of hair-shadow
+edge rows — at x477, V1a rows 264–267 are (43,13,6),
+(32,8,0), (52,18,6), (117,71,57): the hair mass's lit edge,
+not lid skin; that strip is all the source the corner has.
+The v7 field's increments ramp 0.57 → 0.88 across those
+columns and sit AT the 0.88 slope cap for the back half of
+the span — 65 cap-hit rows in the eye (LEFT: 21); columns
+x477–482 sit at ≥ 2× stretch on essentially every skin row
+(output vertical detail 3–9 there vs 18–30 mid-eye). The
+sprint is systematically in the LAST increments before the
+band, so the strip's last rows — the lit hair-edge row among
+them — are smeared over ~8 output rows directly above the
+lash band: the banded, mottled patch the eye reads as dirt.
+Increment spread (population sd) in the corner zone:
+mean 0.096, worst columns 0.165–0.211.
+
+**Cure (derive_panel.py v8; RIGHT eye only, inside the v7
+family):** the band, the geometry repairs and the LEFT
+eye's solve are untouched. In the RIGHT eye's
+sweep/projection alternation, each profile is additionally
+blended toward its own uniform-increment ramp (constant
+increment = the column's mean m, same pinned endpoints)
+with factor 0.35. A convex blend of two feasible profiles
+is feasible — increments stay inside [0.02, 0.88] by
+construction, endpoints pinned — so the slope projection's
+guarantees (fold impossible, mismatch ≤ 0.88) survive while
+the sprint is redistributed over the whole span. Measured
+on the cure: cap-hit rows **65 → 0** (worst increment 0.85);
+max stretch **8.33× → 6.76×**; mean **2.75× → 2.50×**;
+rows ≥ 2× **270 → 233** of 575; corner-zone increment sd
+**0.096 → 0.032** (worst column 0.211 → 0.086); x477's
+increments flatten from the 0.57 → 0.88 ramp (12 rows at
+cap) to 0.75–0.78 over the first 12 rows and 0.85 over the
+last 7. Two stronger shapes were implemented, measured and
+REJECTED in-lane: a detail-weighted projection (increments
+inversely weighted by sampled source detail — unbounded and
+banded variants) broke the seam battery (interior
+1.56–1.58, crease 1.57–2.24: the weights' phase differs per
+column and the coupled field tears) and raised mean stretch
+to 3.31× (by convexity, extreme increments cost more than
+they hide); the pure ramp (blend factor 1.0) broke the
+crease trace (1.41 at x506→x507 — independent ramps ignore
+the neighbour coupling the trace measures). The factor was
+set by measurement: 0.25 / 0.30 / 0.35 pass with crease
+0.78 / 0.80 / 0.81; 0.50 fails the crease at 1.04; 0.35 is
+the largest passing factor.
+
+**Gates re-run in full (iteration 6):**
+- Iris coverage: **0 uncovered, both eyes** — the derive
+  script's gate CLEAN both eyes AND the independent recount
+  (0, both eyes).
+- Seam gate of record: RIGHT interior **0.73** at (487, 277)
+  (bound 1.0) · boundary mismatch **0.85** (bound 1.5) ·
+  fold **0** · crease step **0.81** at x504→x505 (bound 1.0)
+  · 2D sample-jump 0.73 · edge transition 2.03 at (472, 275)
+  (reported, designed ramp) · top-edge 0.49. LEFT interior
+  **0.53** · mismatch **0.88** · fold **0** · scar gap
+  **0.74** — every LEFT number identical to iteration 5, as
+  is its field.
+- Untouched-eye identity: the LEFT eye region (x525–615,
+  y250–310, feather margins included) differs from the
+  iteration-5 blink in **0 pixels**; the whole-image diff
+  against iteration 5 is 582 px, all inside the RIGHT eye's
+  field.
+- Outside-box identity: **0 changed pixels**; blink
+  confinement **1,896** changed px.
+- Skin-tone delta vs V1a (5 fixed points): blink **0.00**;
+  controls V1b **76.91** / V1c **186.40** still rejected.
+- All other frames byte-identical: neutral = V1a
+  `bc27dd5b…`, weary `2b4eb7b0…`, pleased `7c26248b…`.
+- Twin-run: derive_panel.py v8 run twice — blink
+  `b02f85230c417fe673febc169c2ba9320463b0e346b1902fd4858467b64206fa`
+  both runs.
+- Selftest (branch tree, Lua 5.5 runner over
+  host/game+host/tests): **549 PASS / 0 FAIL**, transcript
+  sha256 `2f641026…` — reproduced on the untouched tree
+  before landing and byte-identical after (the cure touches
+  docs + candidate assets only).
+
+**Landed:** this section + the panel table's blink row +
+keeper_blink.png (hash-verified `b02f8523…` on both sides
+before commit). New verdict pack:
+`panel/verdict_pack_v6.png` (sha256 `721f1dc0…`) in the
+programme workspace — blink full portrait + RIGHT-eye zoom
++ LEFT-eye zoom incl. the scar region + both-eyes context +
+a before/after zoom of the cured RIGHT eyelid + the gate
+numbers, captioned CANDIDATE.
+
+**Known remainder of the cleanup (for the Owner's eye):**
+the corner fill's detail content is source-limited — the
+strip is 4 rows of hair-shadow tones, and no field shape
+creates detail that is not in V1a (output vertical detail
+in the corner columns is unchanged, mean 9.9 before and
+after). What the cure removes is the banded sprint: the
+stretch is still there (mean 2.50× RIGHT) but it is now
+spread evenly instead of saturating at the cap above the
+lash band. Whether the evened field reads as clean is the
+Owner's eye, as at every iteration. Status remains
+CANDIDATE; the cleanup claims nothing — adoption is the
+Owner's eye, again.
