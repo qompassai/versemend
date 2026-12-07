@@ -26,7 +26,7 @@ below). No generative pass touched any frame.
 | Frame | File | sha256 | Derivation |
 |---|---|---|---|
 | keeper_neutral | keeper_neutral.png | (V1a itself) | the shipped image, unchanged |
-| keeper_blink | keeper_blink.png | `3fb7db0b…` | eyes closed: lid descent of V1a's own lash band, per eye (cure v2) |
+| keeper_blink | keeper_blink.png | `7068cb86…` | eyes closed: lid descent of V1a's own lash band, per eye (cure iteration 2, census-driven band) |
 | keeper_weary | keeper_weary.png | `2b4eb7b0…` | brows lowered 1px; lid press 4px fading; mouth corners down 2.5px |
 | keeper_pleased | keeper_pleased.png | `7c26248b…` | lower lids raised 2px fading; mouth corners up 2.5px, centre down 1px |
 
@@ -48,7 +48,7 @@ Keeper — as a CANDIDATE:
 | Gate | Result |
 |---|---|
 | Outside-edit-box identity | **0 changed pixels** outside the eye/brow/mouth boxes, all three derived frames (mechanical full-image count) |
-| Change confinement | changed pixels: blink 2,138 · weary 4,752 · pleased 3,590 — all inside the boxes (≤0.38% of the image) |
+| Change confinement | changed pixels: blink 2,118 · weary 4,752 · pleased 3,590 — all inside the boxes (≤0.38% of the image) |
 | Skin-tone (palette) | mean skin delta vs V1a over 5 fixed sample points: neutral 0.00 · blink 0.00 · weary 0.13 · pleased 0.00 |
 | Positive control — V1c (skin-tone drift of record) | skin delta **146.93**, image diff 100% → the gate **rejects** it by two orders of magnitude |
 | Positive control — V1b (identity drift of record) | skin delta **31.67**, image diff 99.99% → **rejected** |
@@ -109,6 +109,79 @@ lineage — the check count is unchanged at 549/0).
 New verdict pack: `panel/verdict_pack_v2.png` in the programme
 workspace. Status remains CANDIDATE — the cure claims nothing;
 the Owner's eye decides again.
+
+
+## Blink cure iteration 2 (2026-12-07) — Owner eye verdict on the cure, and the re-cure
+
+The lid-descent cure above was presented in verdict pack v2.
+The Owner's eye (Matt, 2026-12-07 ~05:53 PT), verbatim: *"this
+is better but you can still see some of the iris at the bottom
+of the left eye lid"* — the v3 blink is better and still FAILS
+on residual iris. (Rule 13: the verdict stands here beside the
+candidate it judged.)
+
+Reproduction (census before cure, per column, both eyes): the
+leak is in the iris-mass columns — LEFT x540–550 (iris rows 1–2
+deep directly under the descended band's bottom edge) and RIGHT
+x493–496 plus x477 (a single boundary row). Confirmed cause, two
+parts: (1) the hand-read band-bottom curve cuts 2–3 rows INTO
+the iris in the mass columns — at x548 the true lash core is
+rows 275–278 and V1a rows 279–280 are already iris, but the
+curve read bb≈280.6, so the translated "band" carried the
+iris's own top rows to its bottom edge (the v3 output's x548
+rows 284–285 sample V1a rows ≈279.5/280.5 — iris, not band);
+(2) fractional resampling blends the boundary row into the
+band's last row elsewhere (x494: last band row samples
+sy≈274.7, half iris-top). The v3 check looked for bright orange
+BELOW the rest line; the leak sat INSIDE the band's landing
+interval, at its bottom edge — which is why it passed that gate
+and failed the eye. The slanted-rim hypothesis (rest line above
+the rim's lowest rows at x564–574) was tested and does NOT
+hold: that zone is the lit edge of the hair strand crossing the
+cheek, and the descent already covers it (0 uncovered there in
+v3 as well).
+
+The re-cure (script of record, `panel/derive_panel.py` v4)
+keeps the descent and changes where the band comes from: a
+per-column census of V1a finds the lash dark core directly
+above the iris mass (classifier stated in the script; cores
+LEFT tops 275–276, bottoms 278–281 · RIGHT tops 267–271,
+bottoms 272–275); the core — never an iris row — is translated
+with INTEGER 1:1 sampling (no blend fringe) to rest at
+land = max(v3 eye-bottom line, iris lowest extent + 1,
+eye-opening bottom + 1) in every column, max-dilated by one
+column so no single-column notch remains. Columns the census
+cannot read (hair merges, the strand zone) keep the v3 curves
+as fallback geometry under the same integer mapping and the
+same coverage floor. Edit boxes unchanged from the cure:
+`(456,264,536,296)` and `(532,268,604,302)`.
+
+Gates re-run in full for the re-cure: iris coverage — **0
+iris-classified pixels at or below the descended band's top
+edge in every treated column, both eyes** (independent recount
+agrees; the only iris-classified pixels remaining inside the
+generous boxes are untouched V1a brow/hair paint outside the
+treated spans and brow tones stretched above the lash line —
+both present in V1a itself) · outside-box identity **0
+changed** · confinement: blink 2,118 changed px, all inside
+the boxes · skin-tone delta blink 0.00, with V1b/V1c controls
+still rejected at 76.91/186.40 · twin-run identical (blink
+`7068cb86…`) · all other frames byte-identical (neutral = V1a
+`bc27dd5b…`, weary `2b4eb7b0…`, pleased `7c26248b…`) ·
+selftest **549/0**, transcript sha256 `2f641026…` —
+byte-identical to the iteration-1 transcript. New verdict
+pack: `panel/verdict_pack_v3.png` in the programme workspace
+(blink full portrait + LEFT-eye zoom). Status remains
+CANDIDATE — the re-cure claims nothing; the Owner's eye
+decides again.
+
+Known remainder of the re-cure (stated, not hidden): the lid
+skin above each lash line carries the stretch of the descent —
+a soft mottled wash, the same family as the cure's shadow
+wash and slightly deeper, because the true core is thinner
+than the hand-read band it replaces. Visible in the pack's
+zoom row; at the game's 268px display width it reads as lid
+shading.
 
 ## What adoption would mean (not done)
 
