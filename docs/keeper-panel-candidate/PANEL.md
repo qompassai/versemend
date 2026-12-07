@@ -4,6 +4,11 @@
 is claimed. Nothing here is wired into the game; `host/assets/`
 is untouched.**
 
+**Status update (2026-12-07 ~07:48 PT): ADOPTED-PROVISIONAL
+by Owner ruling — see the closing section of this record.
+The CANDIDATE status above stands as the state this panel
+was in until that ruling (rule 13).**
+
 ## Provenance (identity lock, Step 0)
 
 Every frame derives from canon **V1a only** (D-843 adopted anchor,
@@ -654,3 +659,32 @@ lash band. Whether the evened field reads as clean is the
 Owner's eye, as at every iteration. Status remains
 CANDIDATE; the cleanup claims nothing — adoption is the
 Owner's eye, again.
+
+## Owner ruling (2026-12-07 ~07:48 PT) — blink PASSES FOR NOW; panel ADOPTED-PROVISIONAL
+
+**Owner ruling (Matt, 2026-12-07 ~07:48 PT), verbatim:**
+"lets have it pass for now- as we build out the animation
+tooling we can come back to it later but i dont want to get
+stuck on a small detail thats going to keep the overall game
+from moving forward"
+
+**Effect of the ruling:** the iteration-6 blink (verdict
+pack v6, keeper_blink.png `b02f8523…`) PASSES FOR NOW and
+the panel as a whole is **ADOPTED-PROVISIONAL** — adopted
+so this detail does not block the game from moving forward.
+This is a provisional adoption, not a final acceptance.
+
+**Revisit trigger (named by the ruling):** revisit the
+blink when the animation tooling is built out. Until that
+revisit, no further blink iteration is commissioned.
+
+**Standing remainder — kept visible, NOT struck:** the
+iteration-6 known remainder stands exactly as recorded
+above: the RIGHT corner fill's detail content is
+source-limited (4 rows of hair-shadow tones; no field shape
+creates detail that is not in V1a; output vertical detail
+in the corner columns unchanged, mean 9.9), and the corner
+stretch remains at mean 2.50× (RIGHT), now evenly spread
+rather than saturating at the cap. The provisional adoption
+does not cure, soften, or strike that remainder; it is the
+first thing the revisit re-examines.
