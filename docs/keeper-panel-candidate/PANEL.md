@@ -26,7 +26,7 @@ below). No generative pass touched any frame.
 | Frame | File | sha256 | Derivation |
 |---|---|---|---|
 | keeper_neutral | keeper_neutral.png | (V1a itself) | the shipped image, unchanged |
-| keeper_blink | keeper_blink.png | `7068cb86…` | eyes closed: lid descent of V1a's own lash band, per eye (cure iteration 2, census-driven band) |
+| keeper_blink | keeper_blink.png | `79962bf9…` | eyes closed: lid descent of V1a's own lash band, per eye (cure iteration 3: v4 census band + bounded-stretch skin fill) |
 | keeper_weary | keeper_weary.png | `2b4eb7b0…` | brows lowered 1px; lid press 4px fading; mouth corners down 2.5px |
 | keeper_pleased | keeper_pleased.png | `7c26248b…` | lower lids raised 2px fading; mouth corners up 2.5px, centre down 1px |
 
@@ -182,6 +182,105 @@ wash and slightly deeper, because the true core is thinner
 than the hand-read band it replaces. Visible in the pack's
 zoom row; at the game's 268px display width it reads as lid
 shading.
+
+## Blink cure iteration 3 (2026-12-07) — Owner eye verdicts on iteration 2, banked; re-cure
+
+**Owner eye verdicts on verdict_pack_v3 (Matt, 2026-12-07
+~06:09–06:10 PT), verbatim:** "now it looks like the top of
+the left eyelid is melting" and "and the top of the right has
+a star" — iteration 2's band cure holds (no iris complaint)
+but its skin fill FAILS the eye on both lids. (Rule 13: these
+verdicts stand in the record beside the candidate they judged
+— the iteration-2 section above, whose own "known remainder"
+named the lid stretch a soft mottled wash; the Owner reads it
+at the left lid's top as melting.)
+
+**Diagnosis (measured on v4's own geometry, before any
+cure):** v4 filled the lid skin with the eased profile
+sy = y − travel·(1−(1−u)²). Its sampling derivative
+dsy/dy = 1 − 2·travel·(1−u)/span is at its worst at the box's
+TOP row — exactly where the Owner reads the melting — and
+wherever 2·travel ≥ span it reaches zero or goes negative:
+the map FOLDS, sampling source rows in reverse and smearing
+them flat. Counted per eye over treated columns: fold rows
+R 103 / L 118; local stretch ≥ 2× on 37–38% of skin rows,
+concentrated at each lid's top; peak finite stretch 36–50×.
+The mottled wash is this fold zone dragging the lid's shading
+features (crease shadow, soft mottling) unevenly, each column
+at a different phase. **The star:** V1a's own warm upper-lid
+crease line (source row 268, (173,104,67)-family, x≈495–506)
+passes through the right lid's fold zone and is smeared into
+a blotchy cross at output rows 273–275 — traced value-for-
+value (output (500,274) sampled source ≈267.6, the crease
+row, at a column-dependent phase). It is not a displaced
+highlight and not a resampling sparkle: it is the crease
+stroke, fold-smeared.
+
+**Cure (derive_panel.py v5, script of record):** the band is
+NOT touched — census core, integer 1:1 translation and the
+rest line are v4's exactly, so the iris-coverage gate's terms
+are unchanged. Only the skin fill changes: per column, the
+source skin interval [stop, top) maps onto [stop,
+band_top_out) at a CONSTANT local stretch factor
+(out_len/src_len) — the minimum possible peak for a monotone
+same-column map, with no fold and no within-column stretch
+gradient. stop is the column's top walked UP from the old box
+top through skin-classified rows only (cap 6; the brow stroke
+and hair stop the walk — the walk reaches 262 at the right
+mass columns; on the left the brow's lower edge blocks most
+columns at 266–268), so where a column offers taller lid skin
+the source is compressively taller and the factor drops. The
+blink boxes' tops are re-declared upward by the same 6 rows
+(R `(456,258,536,296)`, L `(532,262,604,302)`) to contain the
+walked interval; brow/hair pixels are never sampled.
+Invariants kept: every output pixel is a V1a pixel from the
+same column; no patch, arc, or new colour.
+
+**Melting proxy (a proxy — the Owner's eye remains the
+verdict), local stretch of the skin fill, census-read (mass)
+columns:** LEFT v4 fold 0 / max 13.0× / mean 2.61× → v5 fold
+0 / max 1.86× / mean 1.67×, rows ≥ 2×: 68 → 0. RIGHT v4 fold
+35 / max 36.0× / mean 3.42× → v5 fold 0 / max 4.75× / mean
+2.22× (the high factors sit in the eye's inner-corner span
+x475–487 — 4.75× at the census-read x477–478, 5.0× at the
+fallback x479–480 — whose source interval is 4–7 rows of
+hair-shadow tones, not lid skin; the central columns x490–505
+sit at 1.6–2.0×).
+All-treated-columns figures, for the record: fold rows
+R 103 → 0, L 118 → 0. The crease line now maps to a coherent
+1-row line at output y273 across x495–505 (sy trace uniform),
+its own colour carried from V1a row 268.
+
+**Gates re-run in full (iteration 3):** iris coverage **0
+uncovered, both eyes** — the derive script's gate AND an
+independent recount that finds the output's own descended
+band per column and counts iris-classified pixels at/below
+its top edge (0, both eyes) · outside-box identity **0
+changed** (against the re-declared boxes) · confinement:
+blink 2,168 changed px · skin-tone delta blink **0.00**;
+controls still rejected — V1b **76.91**, V1c **186.40** (mean
+Euclidean over the 5 fixed points, the iteration-1/2 method)
+· all other frames byte-identical (neutral = V1a
+`bc27dd5b…`, weary `2b4eb7b0…`, pleased `7c26248b…`) ·
+twin-run identical (blink
+`79962bf9ad8cd86db6eedda03f61c81e60c5bf5ad49a73cc55608cf7e3d050f5`)
+· selftest (branch tree, Lua 5.5 runner) **549 PASS / 0
+FAIL**, transcript sha256 `2f641026…` — byte-identical to
+the iteration-1/2 transcript (the cure touches docs +
+candidate assets only). New verdict pack:
+`panel/verdict_pack_v4.png` (sha256 `f06675c3…`) — blink
+full portrait + LEFT-eye zoom + RIGHT-eye zoom + both-eyes
+context + the proxy numbers, captioned CANDIDATE.
+
+**Known remainder of the re-cure (stated, not hidden):** the
+uniform stretch still softens the lid's shading vertically —
+≈1.7× LEFT / ≈2.2× RIGHT mean on the mass columns; that is
+the floor for any same-column fill of this descent, and
+whether it reads as shading or as softness is the Owner's
+eye. The inner-corner span (R x475–487) and the LEFT
+strand-zone columns carry higher factors (≤5×) over
+hair-shadow rows, not skin. Status remains CANDIDATE; the
+re-cure claims nothing — adoption is the Owner's eye, again.
 
 ## What adoption would mean (not done)
 
